@@ -1,0 +1,46 @@
+name: Tracker Healthcheck
+
+on:
+  schedule:
+    - cron: "0 4 * * *"   # 07:00 Riyadh, daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  healthcheck:
+    name: Tests + site reachability
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+      - name: Check GitHub Pages site
+        shell: bash
+        run: |
+          URL=$(python - <<'PY'
+          import re
+          s = open('site/config.js', encoding='utf-8').read()
+          m = re.search(r'pagesUrl:\s*"([^"]+)"', s)
+          print(m.group(1) if m else '')
+          PY
+          )
+          if [ -n "$URL" ]; then
+            code=$(curl -s -o /dev/null -w "%{http_code}" -L "$URL")
+            echo "Pages $URL -> HTTP $code"
+            test "$code" = "200"
+          else
+            echo "pagesUrl not configured yet - skipping reachability check"
+          fi
+      - name: Check public repo exposes no snapshot data
+        shell: bash
+        run: |
+          if [ -f site/data/snapshot.json ] || [ -f data/snapshot.json ]; then
+            echo "ERROR: snapshot data must never be committed to the public repo" >&2
+            exit 1
+          fi
+          echo "OK: no snapshot data in public repo"

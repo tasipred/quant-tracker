@@ -1,0 +1,102 @@
+"""Static QA tests for the public dashboard assets (run in GitHub Actions, no data needed)."""
+from __future__ import annotations
+
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "site"
+
+
+class TestSiteAssets(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.index = (SITE / "index.html").read_text(encoding="utf-8")
+        cls.app = (SITE / "app.js").read_text(encoding="utf-8")
+        cls.charts = (SITE / "charts.js").read_text(encoding="utf-8")
+        cls.styles = (SITE / "styles.css").read_text(encoding="utf-8")
+        cls.config = (SITE / "config.js").read_text(encoding="utf-8")
+
+    def test_required_assets_exist(self):
+        for name in ("index.html", "app.js", "charts.js", "styles.css", "config.js", ".nojekyll"):
+            self.assertTrue((SITE / name).exists(), f"missing site/{name}")
+
+    def test_index_wires_scripts_and_meta(self):
+        for needle in ('charset="utf-8"', 'name="viewport"', "styles.css", "config.js", "charts.js", "app.js", "i-bolt"):
+            self.assertIn(needle, self.index)
+        # no external JS/CSS/font dependencies (privacy + offline-friendly, no CDN)
+        externals = re.findall(r'<(?:script|link)[^>]+(?:src|href)="(https?://[^"]+)"', self.index)
+        self.assertEqual(externals, [], f"unexpected external assets: {externals}")
+
+    def test_i18n_dictionary_complete(self):
+        m_ar = re.search(r"ar: \{(.*?)\n    \},\n    en: \{", self.app, re.S)
+        m_en = re.search(r"en: \{(.*?)\n    \}\n  \};", self.app, re.S)
+        self.assertIsNotNone(m_ar, "ar dictionary not found")
+        self.assertIsNotNone(m_en, "en dictionary not found")
+        ar = set(re.findall(r'(?:^|\s)"?([A-Za-z_][A-Za-z0-9_]*)"?:\s*"', m_ar.group(1)))
+        en = set(re.findall(r'(?:^|\s)"?([A-Za-z_][A-Za-z0-9_]*)"?:\s*"', m_en.group(1)))
+        used = {k for k in re.findall(r'\bt\("([A-Za-z0-9_]+)"', self.app) if not k.endswith("_")}
+        missing_ar = sorted(used - ar)
+        missing_en = sorted(used - en)
+        self.assertEqual(missing_ar, [], f"keys missing from ar: {missing_ar}")
+        self.assertEqual(missing_en, [], f"keys missing from en: {missing_en}")
+        self.assertGreater(len(ar), 250)
+        self.assertEqual(ar - {"distribution"}, en - {"distribution"})
+
+    def test_config_contract(self):
+        for key in ("dataRepo", "publicRepo", "allowedUsers", "dataPath", "tokenUrl", "refreshSeconds", "pagesUrl"):
+            self.assertIn(key + ":", self.config, f"config.js missing key {key}")
+        self.assertIn("personal-access-tokens/new", self.config)
+        # never ship a real token in the public repo
+        self.assertNotRegex(self.config, r"github_pat_[A-Za-z0-9_]{20,}")
+        self.assertNotRegex(self.config, r"ghp_[A-Za-z0-9]{20,}")
+
+    def test_no_secrets_or_private_paths_in_public_files(self):
+        blob = self.index + self.app + self.charts + self.styles + self.config
+        self.assertNotIn("swcc2", blob)
+        self.assertNotIn("telegram_token", blob.replace("token_name", ""))
+        self.assertNotRegex(blob, r"9164801999")  # bot token prefix must never appear
+
+    def test_github_api_only_endpoint(self):
+        urls = set(re.findall(r"https://[a-zA-Z0-9.\-]+", self.app))
+        allowed = {"https://api.github.com", "https://github.com", "https://github.com/settings/personal-access-tokens",
+                   "https://github.com/settings/personal-access-tokens/new"}
+        extra = {u for u in urls if u not in allowed and not u.startswith("https://github.com/")}
+        self.assertEqual(extra, set(), f"unexpected external origins in app.js: {extra}")
+
+    def test_security_hygiene_in_frontend(self):
+        # token kept in browser storage only; never appended to arbitrary URLs
+        self.assertIn("localStorage", self.app)
+        self.assertIn("sessionStorage", self.app)
+        self.assertNotIn("document.cookie", self.app)
+        self.assertNotIn("eval(", self.app)
+        # markdown renderer escapes user/report content before injecting HTML
+        self.assertIn("function mdInline", self.app)
+        self.assertIn("esc(s)", self.app)
+
+
+class TestWorkflowsAndDocs(unittest.TestCase):
+    def test_workflows_present(self):
+        wf = ROOT / ".github" / "workflows"
+        deploy = (wf / "deploy.yml").read_text(encoding="utf-8")
+        health = (wf / "healthcheck.yml").read_text(encoding="utf-8")
+        self.assertIn("actions/deploy-pages", deploy)
+        self.assertIn("actions/upload-pages-artifact", deploy)
+        self.assertIn("pages: write", deploy)
+        self.assertIn("python -m unittest", deploy)
+        self.assertIn("schedule", health)
+        self.assertIn("workflow_dispatch", health)
+
+    def test_gitignore_protects_data(self):
+        gi = (ROOT / ".gitignore").read_text(encoding="utf-8")
+        for pat in ("data/", "data_repo/", "site/data/", "cache/"):
+            self.assertIn(pat, gi)
+
+    def test_readme_exists(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertGreater(len(readme), 500)
+
+
+if __name__ == "__main__":
+    unittest.main()

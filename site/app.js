@@ -1,0 +1,1345 @@
+/* Quant Command Center — front-end application (no build step, no external deps) */
+(function () {
+  "use strict";
+  const CFG = window.QC_CONFIG || {};
+  const CH = window.QCCharts;
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // ------------------------------------------------------------------ i18n
+  const I = {
+    ar: {
+      dir: "rtl", brandSub: "مركز القيادة الكمي", nav_overview: "النظرة العامة", nav_market: "عدسة السوق", nav_production: "الإنتاج",
+      nav_lab: "المختبر", nav_forward: "الاختبار الأمامي", nav_data: "البيانات والمجمع", nav_system: "النظام والاختبارات",
+      refresh: "تحديث", signout: "خروج", langBtn: "EN", autoRefresh: "تحديث تلقائي", lastSync: "آخر مزامنة", sync: "مزامنة",
+      localMode: "وضع محلي — لم يُربط مستودع البيانات الخاص على GitHub بعد؛ البيانات من ملف محلي.",
+      localModeShort: "بيانات محلية", privateData: "بيانات خاصة", refreshed: "تم التحديث", refreshFail: "فشل التحديث",
+      footerNote: "لوحة قراءة فقط · لا تنفّذ أوامر ولا تعدّل الإنتاج · الاعتماد يتطلب موافقة أبو عمر الصريحة",
+      footerAuto: "التحديث التلقائي بعد", sec: "ث",
+      loading: "جارٍ التحميل…", noData: "لا توجد بيانات", close: "إغلاق", viewAll: "عرض الكل", open: "فتح", copy: "نسخ",
+      markSeen: "تعليم الكل كمقروء", newItems: "جديد",
+      // login
+      loginTitle: "كل ما يفعله النظام…", loginTitle2: "من المتصفح إلى الإشارة.",
+      loginLead: "لوحة متابعة شاملة لخط الإنتاج الكمي: المتصفح الآلي، المجمع، الإشارات، المختبر، والاختبار الأمامي — في مكان واحد، مع بيانات خاصة على GitHub.",
+      f1t: "خط الأنابيب كاملاً", f1s: "Agent-Browser ← قراءة الصفحة ← Parquet ← V3 ← تيليجرام ← المخارج ← المختبر",
+      f2t: "ماذا يرى النظام الآن", f2s: "251 سهماً مؤهلاً، هبوط المزاد AucJ، جدار العرض، OBI، ومرشحات V3 لحظة بلحظة",
+      f3t: "مختبر أبحاث واختبار OOS", f3s: "نتائج التدريب/الاختبار 50/50، لوحة الصدارة، دراسة الحافة، ومكتبة الأبحاث",
+      f4t: "محمي بحساب GitHub", f4s: "رمز وصول دقيق الصلاحية للقراءة فقط على مستودع البيانات الخاص؛ الكود العام لا يحوي أي بيانات",
+      loginCardTitle: "تسجيل الدخول بـ GitHub", loginCardSub: "استخدم رمز وصول دقيق الصلاحية (Fine-grained token) للقراءة فقط من مستودع البيانات الخاص. يبقى الرمز في متصفحك فقط ويُرسل إلى api.github.com حصراً.",
+      step1: "افتح رابط إنشاء الرمز على GitHub وسجّل الدخول.",
+      step2: "الاسم: <code>quant-tracker-dashboard</code> · الصلاحية: 30–90 يوماً.",
+      step3: "صلاحيات المستودع: Only select repositories ← <code>{repo}</code> · الصلاحية: <code>Contents: Read-only</code> (وMetadata تُضاف تلقائياً).",
+      step4: "أنشئ الرمز وانسخه والصقه هنا.",
+      openTokenLink: "فتح رابط GitHub وتوليد الرمز", tokenPlaceholder: "github_pat_… أو ghp_… الصق الرمز هنا",
+      signInBtn: "تسجيل الدخول وعرض اللوحة", signingIn: "جارٍ التحقق من GitHub…", remember: "تذكرني على هذا الجهاز (localStorage)",
+      loginFoot: "لا نحتفظ بأي شيء على أي خادم · يمكنك إلغاء الرمز في أي وقت من إعدادات GitHub",
+      errNoToken: "الصق رمز GitHub أولاً.", errBadToken: "الرمز غير صالح أو منتهي (401). أنشئ رمزاً جديداً.", errForbidden: "هذا الحساب غير مسموح له بعرض اللوحة.", errNoRepo: "الرمز لا يستطيع قراءة مستودع البيانات (404). تأكد من المستودع وصلاحية Contents: Read-only.", errNoData: "ملف اللقطة snapshot.json غير موجود في المستودع بعد.", errGeneric: "تعذّر الاتصال بـ GitHub. تحقق من الشبكة وحاول مجدداً.",
+      demoLink: "عرض بيانات محلية (وضع التجربة)", localNoteTitle: "وضع محلي / تجريبي", localNoteBody: "لم يتم تعيين dataRepo في config.js. اللوحة تعرض ملف اللقطة المحلي ولا تتصل بـ GitHub.",
+      // common
+      system: "النظام", collector: "المجمع", browser: "المتصفح الآلي", production: "الإنتاج", lab: "المختبر", forward: "الاختبار الأمامي",
+      status: "الحالة", nextOpen: "الافتتاح القادم", inLabel: "بعد", scheduled: "مجدول", ready: "جاهز", running: "يعمل", idle: "خامل",
+      recording: "يسجّل الآن", stale: "متوقف عن الكتابة", notStarted: "لم يبدأ", unknown: "غير معروف", session: "الجلسة", latest: "الأحدث",
+      archive: "الأرشيف", sessions: "جلسات", complete: "مكتملة", incomplete: "ناقصة", legacyExcluded: "مستبعدة (بلا book_flow)",
+      trades: "صفقات", winRate: "نسبة الفوز", profitFactor: "معامل الربح", maxDD: "أقصى تراجع", netSAR: "صافي SAR", grossSAR: "إجمالي SAR",
+      costs: "التكاليف", backtest: "الاختبار التاريخي", baseline: "خط الأساس V3", train: "تدريب", test: "اختبار OOS", purge: "تطهير",
+      oosTest: "اختبار خارج العينة", shadow: "ظل — غير معتمد", notApproved: "غير معتمد", eligible: "مؤهل", notEligible: "غير مؤهل",
+      source: "المصدر", archetype: "العائلة", description: "الوصف", score: "النتيجة", kept: "محتفظ به", rejected: "مرفوض", runs: "تجارب",
+      llm: "LLM", fallback: "طفرات", manual: "يدوي", avgTrade: "متوسط الصفقة", exit: "الخروج", reason: "السبب", entry: "الدخول", qty: "الكمية",
+      alloc: "المخصص", invested: "المستثمر", stop: "وقف الحماية", trigger: "تفعيل التتبع", arms: "الأذرع", value: "القيمة", close: "الإغلاق",
+      dayret: "تغير اليوم", aucj: "AucJ", obi: "OBI", execbuy: "شراء تنفيذي", sizeratio: "نسبة الحجم", askwall: "جدار العرض", clv: "CLV",
+      nif: "تدفق مؤسسي", name: "الاسم", symbol: "الرمز", date: "التاريخ", time: "الوقت", type: "النوع", details: "التفاصيل",
+      // overview
+      kpiSystem: "حالة النظام", kpiArchive: "الأرشيف", kpiV3: "V3 — الاختبار التاريخي", kpiChampion: "بطل المختبر (ظل)", kpiPlan: "خطة الجلسة القادمة", kpiHealth: "صحة النظام والاختبارات",
+      kpiSystemSubIdle: "المجمع جاهز للجلسة القادمة", kpiSystemSubRec: "المجمع يسجّل الآن", kpiArchiveSub: "آخر جلسة {d} · {c}/{t} مكتملة",
+      kpiV3Sub: "{wr}% فوز · PF {pf} · {n} صفقة", kpiChampionSub: "خارج العينة {test} · تدريب {train}", kpiPlanSubV3: "{n} أسهم V3 · {h} كمائن هازم",
+      kpiPlanSubNone: "لا توجد اختيارات لهذه الجلسة", kpiHealthSub: "{p}/{t} فحص ناجح", kpiHealthSubGh: "آخر GitHub Action: {s}",
+      pipelineTitle: "من المتصفح إلى الإشارة", pipelineSub: "نظرة شاملة على كل طبقة: المتصفح الآلي ← قراءة الصفحة ← مخزن Parquet ← V3 ← تيليجرام ← المخارج ← الأرشيف ← المختبر ← الاختبار الأمامي",
+      legendOk: "يعمل", legendIdle: "خامل/ينتظر", legendWarn: "تحذير", liveFlow: "تدفّق الإنتاج", clickNode: "اضغط على أي عقدة للانتقال إلى قسمها",
+      latestLens: "عدسة آخر جلسة", latestLensSub: "ما رآه النظام عند 15:11:30 بتوقيت الرياض", funnelV3: "قمع V3 الإنتاجية", funnelShadow: "قمع مرشح الظل (4M wall)",
+      funnel_universe: "الكون المؤهل", funnel_close: "الإغلاق ≥ 8", funnel_value: "السيولة ≥ الحد", funnel_arms: "اجتاز الأذرع", funnel_aucj: "AucJ ≤ -0.60", funnel_picks: "الاختيارات",
+      breadth: "اتساع السوق", advancers: "صاعدة", decliners: "هابطة", totalValue: "إجمالي قيمة السوق", eligibleUniverse: "الأسهم المؤهلة", scoredAt: "الوقت",
+      nextPlan: "خطة الجلسة القادمة", nextPlanSub: "V3 الإنتاجية + كمائن هازم الصباحية (بناءً على آخر جلسة)", v3Planned: "اختيارات V3 المخططة", hazimTraps: "كمائن هازم", noPicks: "لا توجد اختيارات",
+      shadowPicks: "اختيارات الظل (غير منفذة)", livePositions: "المراكز الحية", replayNote: "إعادة تشغيل ميزات {d} — تتطابق مع الاختيارات الرسمية المفتوحة",
+      equityTitle: "منحنى حقوق الملكية — V3", equitySub: "رأس مال 10,000 ر.س · صافي بعد عمولة 0.31% · إعادة استثمار تراكمية", dailyTitle: "الأداء اليومي — V3",
+      whatsNew: "أحدث ما جدّ", whatsNewSub: "خط زمني موحّد للإنتاج والمختبر والأبحاث والاختبار الأمامي", noNew: "لا جديد منذ آخر زيارة",
+      sessionActivityTitle: "نشاط الجلسات", sessionActivitySub: "عدد التيكات المسجلة لكل جلسة (بنفسجي=تدريب، كهرماني=تطهير، سماوي=اختبار، رمادي=قديم ناقص)",
+      edgeTitle: "قصة الحافة المكتشفة", edgeSub: "الجولة 1: ML انهار خارج العينة · الجولة 2: عائلة auction_drop صمدت",
+      edgeR1: "الجولة 1 — ML Ridge (فرط تخصيص)", edgeR2: "الجولة 2 — Auction Drop (صمدت)", edgeBase: "خط الأساس V3",
+      trainShort: "تدريب", testShort: "اختبار", openLab: "فتح المختبر", openForward: "الاختبار الأمامي",
+      // market
+      marketTitle: "عدسة السوق", marketSub: "كل ما رآه النظام في آخر جلسة عند 15:11:30 — الميزات النقطية، الأذرع، والمرشحات",
+      marketTopValue: "أعلى سيولة", marketTopDrops: "أعمق هبوط مزاد (AucJ)", marketTopPeaks: "أعلى إغلاق في المدى (CLV)",
+      universeTitle: "مستكشف الكون", universeSub: "ابحث وصفِّ ورتّب كل الأسهم المؤهلة الرئيسية (بلا ريت/صكوك/نمّو/صناديق)",
+      fAll: "الكل", fV3: "أذرع V3", fChamp: "مرشح الظل", fLiq: "سيولة ≥ 1.5M", fGain: "صاعدة", fLose: "هابطة",
+      searchPlaceholder: "ابحث بالرمز أو الاسم…", showMore: "عرض المزيد", showAll: "عرض الكل", showing: "عرض {a} من {b}", flagV3: "V3", flagShadow: "ظل",
+      col_askwallpct: "جدار العرض %", col_flags: "إشارات",
+      // production
+      prodTitle: "الإنتاج", prodSub: "المحرّكات المعتمدة فقط: V3 Operations Room (المزاد الختامي) وهازم الصانع (كسر الصانع الصباحي)",
+      v3Card: "V3 Operations Room", v3Rules: "القواعد", v3BacktestTitle: "الاختبار التاريخي الرسمي — 18 جلسة مكتملة", v3BacktestSub: "من 2026-12-06 إلى 2026-12-29 · بدون خميس · العمولة 0.310%",
+      plannedPicksTitle: "اختيارات V3 للجلسة القادمة", plannedPicksSub: "{d} · 4 مراكز كحد أقصى · توزيع متساوٍ بحد 4,000 ر.س للسهم",
+      backtestMeta: "{n} صفقة · {w} ربح / {l} خسارة · {days} يوم إشارة ({pos} موجب)",
+      armsDist: "توزيع الأذرع", exitsDist: "أسباب الخروج", exit_trailing: "وقف متحرك", exit_stop: "وقف حماية", exit_time: "خروج وقتي",
+      tradesTitle: "سجل الصفقات", tradesSub: "كل صفقات V3 التاريخية (37) — اضغط للتصفية", tAll: "الكل", tWins: "رابحة", tLosses: "خاسرة",
+      hazimTitle: "هازم الصانع — كمائن الصباح", hazimSub: "جلسة {d} · شراء Limit-On-Open عند سعر الكمين · وقف -1.60% · تتبع +0.75% ← -0.35% · خروج 10:55",
+      hazimType: "النوع", hazimCut: "هبوط مزاد", hazimInst: "إغلاق مؤسسي", hazimTrap: "سعر الكمين", hazimYc: "إغلاق الأمس",
+      telegramTitle: "تيليجرام وسجل التشغيل", telegramSub: "بوت {bot} · القناة {chat} · وضع الإنتاج فقط (رسائل الاختبار ممنوعة)", tgEvents: "أحداث تيليجرام في السجل", tgNoLogs: "لا توجد سجلات تشغيل حية بعد — أول جلسة حية 2026-12-30 09:25",
+      logEmpty: "لا توجد سجلات لهذا اليوم بعد", liveLog: "سجل المجمع",
+      // lab
+      labTitle: "مختبر الأبحاث الكمي", labSub: "بحث على نصف التدريب فقط · اختبار خارج العينة مجمّد · لا تُعتمد أي استراتيجية بدون موافقة أبو عمر",
+      splitTitle: "بروتوكول التقسيم 50/50 (بدون رؤية المستقبل)", splitSub: "{n} جلسة مكتملة · تطهير الحدود {p} · تدريب {tr} جلسات · اختبار {te} جلسات",
+      splitLegacy: "قديم", splitTrain: "تدريب", splitPurge: "تطهير", splitTest: "اختبار",
+      labCounts: "إحصاءات البحث", labRuns: "تجارب مسجلة", labKept: "محتفظ بها", labEligible: "مؤهلة", labLlm: "مقترحات LLM", labFallback: "طفرات برمجية",
+      oosTitle: "خارج العينة — التدريب مقابل الاختبار", oosSub: "المرشحون اختيروا على التدريب فقط ثم جمّدوا وقُيّموا مرة واحدة على نصف الاختبار",
+      r1Title: "الجولة 1 — فشل فرط التخصيص", r1Sub: "عائلات ML Ridge و V3 rules تفوقت على التدريب ثم انهارت في الاختبار",
+      r1Run: "المرشح", r1Note: "الخلاصة: ML +316.86 تدريب ← +58.71 اختبار فقط. تم استبعاده.",
+      featureTitle: "فحص الميزات على نصف التدريب", featureSub: "ارتباط رتبي مستعرض (Rank IC) مع صافي عائد الخروج لليوم التالي — أقوى إشارة: AucJ سالب",
+      featureOutcome: "توزيع النتائج على نصف التدريب:",
+      leaderboardTitle: "لوحة الصدارة (نصف التدريب)", leaderboardSub: "أفضل 20 نتيجة فريدة مؤهلة — عمود OOS يظهر نتيجة الاختبار إن وُجدت",
+      runsTitle: "آخر التجارب", runsSub: "سجل نتائج نصف التدريب (results_split.tsv)",
+      libraryTitle: "مكتبة الأبحاث والتقارير", librarySub: "الدراسات والوثائق المحفوظة في المختبر — اضغط للقراءة داخل اللوحة",
+      col_testNet: "صافي OOS", col_testWr: "فوز OOS", col_testPf: "PF OOS", col_testDd: "DD OOS",
+      docOpen: "قراءة", reportsTitle: "أحدث تقارير المختبر", reportsSub: "ملفات المخرجات البحثية مرتبة بالأحدث",
+      // forward
+      fwdTitle: "الاختبار الأمامي (ورقي)", fwdSub: "تتبّع المرشحين المجمّدين على جلسات جديدة فقط بعد 2026-12-29 — لا تنفيذ ولا تعديل للإنتاج",
+      fwdWaitTitle: "بانتظار جلسات جديدة", fwdWaitBody: "لم تُسجَّل أي جلسة بعد 2026-12-29. ستبدأ أول جلسة أمامية تلقائياً عند تسجيل 2026-12-30 من المجمع. شغّل studies/forward_tracker.py بعد كل جلسة.",
+      fwdStatus: "حالة الاختبار الأمامي", fwdSessions: "جلسات أمامية", fwdCandidates: "المرشحون المجمّدون", fwdStartAfter: "تبدأ بعد",
+      fwdApproval: "حالة الاعتماد", fwdNotApproved: "لا يوجد اعتماد — الإنتاج لم يُلمس", fwdNotApprovedBody: "أي نقل للإنتاج يتطلب موافقة أبو عمر الصريحة عبر lab.py approve ثم النقل اليدوي. حتى ذلك الحين تبقى هذه الاستراتيجيات ظلاً ورقيّاً.",
+      fwdRules: "قواعد المرشح", fwdLedgerTitle: "سجل التتبّع", fwdDoc: "قراءة تقرير الاختبار الأمامي",
+      // data
+      dataTitle: "البيانات والمجمع", dataSub: "من المتصفح الآلي إلى ملفات Parquet — حالة الطبقة الخلفية وسلامة الأرشيف",
+      collectorTitle: "المجمع — الحالة الحية", collectorSub: "Collector V2 عبر agent-browser على TickerChart Net",
+      browserTitle: "المتصفح الآلي والملف الشخصي", browserSub: "vercel-labs/agent-browser — جلسة tcnet",
+      logTitle: "سجل اليوم", logSub: "آخر 50 سطراً من أحدث ملف سجل",
+      filesTitle: "ملفات آخر جلسة", filesSub: "المخططات الثلاثة الأساسية — كتابة ذرية كل 5 ثوانٍ",
+      sessionsTitle: "جدول الجلسات", sessionsSub: "كل الجلسات المسجلة: التغطية، الأحجام، الصفوف، وتقسيم المختبر",
+      dataRange: "المدى", filesCount: "الملفات", span: "المدة", gaps: "فجوات > 90ث", rawSymbols: "رموز خام", fillRate: "التغطية",
+      // system
+      sysTitle: "النظام والاختبارات", sysSub: "فحوصات الصحة، GitHub Actions، حالة الجهاز، والأمان",
+      checksTitle: "فحوصات الصحة (اختبارات محلية)", checksSub: "تُنفَّذ عند كل تصدير للقطة — {p} ناجح · {w} تحذير · {f} فشل",
+      ghTitle: "GitHub Actions والنشر", ghSub: "مستودع الكود العام (بلا بيانات) · مستودع البيانات الخاص · GitHub Pages",
+      ghRun: "التشغيل", ghWorkflow: "سير العمل", ghEvent: "الحدث", ghConclusion: "النتيجة", ghWhen: "الوقت", ghOpen: "فتح على GitHub",
+      ghNoRuns: "لا توجد تشغيلات بعد", ghNotConfigured: "publicRepo غير مهيأ في config.js", ghRepo: "المستودع", ghActions: "Actions", ghPages: "الصفحة",
+      ghCommit: "آخر Commit", ghEnv: "بيئة النشر",
+      machineTitle: "الجهاز والجدولة", machineSub: "Mini-PC · Windows · Asia/Riyadh",
+      privacyTitle: "الأمان والخصوصية", privacySub: "كيف تُحمى البيانات والرموز",
+      p1: "الكود العام يحتوي HTML/CSS/JS فقط — لا أسرار ولا بيانات إشارات ولا رمز تيليجرام.", p2: "البيانات (snapshot.json) في مستودع GitHub خاص منفصل، ويُقرأ برمز وصول دقيق الصلاحية (Contents: Read-only) يبقى في متصفحك.", p3: "المُصدِّر يحذف رمز تيليجرام ومعرّف المحادثة واسم مستخدم Windows من اللقطة، ويفحص ذلك آلياً قبل النشر.", p4: "لا تنفّذ اللوحة أي أوامر تداول ولا تعدّل أي ملف إنتاجي؛ الاعتماد والنقل يدويان وبموافقة صريحة.",
+      revoke: "إلغاء الرمز من GitHub", signoutBtn: "تسجيل الخروج من اللوحة",
+      taskMain: "المهمة المجدولة", taskGuard: "مهمة الحارس", taskNext: "التشغيل القادم", taskLast: "آخر تشغيل", taskState: "الحالة",
+      powerSleep: "السكون (AC / DC)", powerHib: "الإسبات (AC / DC)", disabled: "معطّل", minutes: "دقيقة",
+      // misc units
+      tradesWord: "صفقة", daysWord: "يوم", fromWord: "من", toWord: "إلى", atWord: "عند",
+      "return": "العائد على 10k", first_live: "أول جلسة حية",
+    },
+    en: {
+      dir: "ltr", brandSub: "QUANT COMMAND CENTER", nav_overview: "Overview", nav_market: "Market Lens", nav_production: "Production",
+      nav_lab: "Lab", nav_forward: "Forward", nav_data: "Data & Collector", nav_system: "System & Tests",
+      refresh: "Refresh", signout: "Sign out", langBtn: "ع", autoRefresh: "Auto-refresh", lastSync: "Last sync", sync: "Sync",
+      localMode: "Local mode — GitHub private data repo is not configured yet; showing the local snapshot file.",
+      localModeShort: "Local data", privateData: "Private data", refreshed: "Refreshed", refreshFail: "Refresh failed",
+      footerNote: "Read-only dashboard · never executes orders or modifies production · adoption requires Abu Omar's explicit approval",
+      footerAuto: "Auto-refresh in", sec: "s",
+      loading: "Loading…", noData: "No data", close: "Close", viewAll: "View all", open: "Open", copy: "Copy",
+      markSeen: "Mark all read", newItems: "new",
+      loginTitle: "Everything the system does…", loginTitle2: "from browser to signal.",
+      loginLead: "A single tracker for the whole quant stack: agent-browser, collector, signals, research lab and forward validation — with private data hosted on GitHub.",
+      f1t: "The entire pipeline", f1s: "Agent-Browser → page read → Parquet → V3 → Telegram → exits → lab → forward",
+      f2t: "What the system sees now", f2s: "Eligible universe, auction drop AucJ, ask-wall ratio, OBI and V3 arm filters at 15:11:30",
+      f3t: "Research lab & OOS tests", f3s: "50/50 train/test results, leaderboard, edge validation and research library",
+      f4t: "Protected by GitHub auth", f4s: "Fine-grained read-only token for the private data repo; the public repo contains zero data",
+      loginCardTitle: "Sign in with GitHub", loginCardSub: "Use a fine-grained read-only token for the private data repo. The token stays in your browser and is only ever sent to api.github.com.",
+      step1: "Open the GitHub token link and sign in.",
+      step2: "Name: <code>quant-tracker-dashboard</code> · expiration: 30–90 days.",
+      step3: "Repository access: Only select repositories → <code>{repo}</code> · Permissions: <code>Contents: Read-only</code> (Metadata is added automatically).",
+      step4: "Generate the token, copy it and paste it here.",
+      openTokenLink: "Open GitHub to create the token", tokenPlaceholder: "github_pat_… or ghp_… paste token here",
+      signInBtn: "Sign in and open the dashboard", signingIn: "Verifying with GitHub…", remember: "Remember me on this device (localStorage)",
+      loginFoot: "Nothing is stored on any server · revoke the token anytime in GitHub settings",
+      errNoToken: "Paste a GitHub token first.", errBadToken: "Invalid or expired token (401). Create a new one.", errForbidden: "This GitHub account is not allowed to view the dashboard.", errNoRepo: "Token cannot read the data repo (404). Check repo name and Contents: Read-only.", errNoData: "snapshot.json does not exist in the data repo yet.", errGeneric: "Could not reach GitHub. Check your connection and try again.",
+      demoLink: "View local data (demo mode)", localNoteTitle: "Local / demo mode", localNoteBody: "dataRepo is not set in config.js. Showing the local snapshot file without calling GitHub.",
+      system: "System", collector: "Collector", browser: "Agent-browser", production: "Production", lab: "Lab", forward: "Forward",
+      status: "Status", nextOpen: "Next open", inLabel: "in", scheduled: "Scheduled", ready: "Ready", running: "Running", idle: "Idle",
+      recording: "Recording", stale: "Log stale", notStarted: "Not started", unknown: "Unknown", session: "Session", latest: "Latest",
+      archive: "Archive", sessions: "sessions", complete: "complete", incomplete: "incomplete", legacyExcluded: "excluded (no book_flow)",
+      trades: "Trades", winRate: "Win rate", profitFactor: "Profit factor", maxDD: "Max drawdown", netSAR: "Net SAR", grossSAR: "Gross SAR",
+      costs: "Costs", backtest: "Backtest", baseline: "V3 baseline", train: "Train", test: "OOS test", purge: "Purge",
+      oosTest: "Out-of-sample test", shadow: "Shadow — not approved", notApproved: "NOT APPROVED", eligible: "Eligible", notEligible: "Ineligible",
+      source: "Source", archetype: "Archetype", description: "Description", score: "Score", kept: "Kept", rejected: "Rejected", runs: "Runs",
+      llm: "LLM", fallback: "Fallback", manual: "Manual", avgTrade: "Avg trade", exit: "Exit", reason: "Reason", entry: "Entry", qty: "Qty",
+      alloc: "Alloc", invested: "Invested", stop: "Stop", trigger: "Trail trigger", arms: "Arms", value: "Value", close: "Close",
+      dayret: "Day ret", aucj: "AucJ", obi: "OBI", execbuy: "Exec buy", sizeratio: "Size ratio", askwall: "Ask wall", clv: "CLV",
+      nif: "NIF", name: "Name", symbol: "Symbol", date: "Date", time: "Time", type: "Type", details: "Details",
+      kpiSystem: "System status", kpiArchive: "Archive", kpiV3: "V3 backtest", kpiChampion: "Lab champion (shadow)", kpiPlan: "Next-session plan", kpiHealth: "Health & tests",
+      kpiSystemSubIdle: "Collector ready for next session", kpiSystemSubRec: "Collector is recording now", kpiArchiveSub: "Latest {d} · {c}/{t} complete",
+      kpiV3Sub: "{wr}% WR · PF {pf} · {n} trades", kpiChampionSub: "OOS {test} · train {train}", kpiPlanSubV3: "{n} V3 picks · {h} Hazim traps",
+      kpiPlanSubNone: "No picks for this session", kpiHealthSub: "{p}/{t} checks passed", kpiHealthSubGh: "Last GitHub Action: {s}",
+      pipelineTitle: "From browser to signal", pipelineSub: "Bird's-eye view of every layer: agent-browser → page read → Parquet store → V3 → Telegram → exits → archive → lab → forward",
+      legendOk: "Working", legendIdle: "Idle / waiting", legendWarn: "Warning", liveFlow: "Production flow", clickNode: "Click any node to jump to its section",
+      latestLens: "Latest session lens", latestLensSub: "What the system saw at 15:11:30 Riyadh", funnelV3: "Production V3 funnel", funnelShadow: "Shadow candidate funnel (4M wall)",
+      funnel_universe: "Eligible universe", funnel_close: "Close ≥ 8", funnel_value: "Value ≥ threshold", funnel_arms: "Arms passed", funnel_aucj: "AucJ ≤ -0.60", funnel_picks: "Picks",
+      breadth: "Market breadth", advancers: "Advancers", decliners: "Decliners", totalValue: "Total market value", eligibleUniverse: "Eligible symbols", scoredAt: "Time",
+      nextPlan: "Next-session plan", nextPlanSub: "Production V3 + Hazim morning traps (from latest session)", v3Planned: "Planned V3 picks", hazimTraps: "Hazim traps", noPicks: "No picks",
+      shadowPicks: "Shadow picks (not executed)", livePositions: "Live positions", replayNote: "Replay of {d} features — matches the official open picks",
+      equityTitle: "Equity curve — V3", equitySub: "10,000 SAR capital · net of 0.31% cost · cumulative compounded", dailyTitle: "Daily PnL — V3",
+      whatsNew: "What's new", whatsNewSub: "Unified timeline of production, lab, research and forward validation", noNew: "Nothing new since your last visit",
+      sessionActivityTitle: "Session activity", sessionActivitySub: "Recorded ticks per session (violet=train, amber=purge, cyan=test, grey=legacy incomplete)",
+      edgeTitle: "The edge discovery story", edgeSub: "Round 1: ML collapsed out-of-sample · Round 2: the auction_drop family held",
+      edgeR1: "Round 1 — ML Ridge (overfit)", edgeR2: "Round 2 — Auction Drop (held OOS)", edgeBase: "V3 baseline",
+      trainShort: "Train", testShort: "Test", openLab: "Open lab", openForward: "Forward validation",
+      marketTitle: "Market lens", marketSub: "Everything the system saw in the latest session at 15:11:30 — point-in-time features, arms and filters",
+      marketTopValue: "Top value", marketTopDrops: "Deepest auction drops (AucJ)", marketTopPeaks: "Best close location (CLV)",
+      universeTitle: "Universe explorer", universeSub: "Search, filter and sort every eligible main-market stock (no REITs/sukuk/Nomu/funds)",
+      fAll: "All", fV3: "V3 arms", fChamp: "Shadow candidate", fLiq: "Value ≥ 1.5M", fGain: "Gainers", fLose: "Losers",
+      searchPlaceholder: "Search symbol or name…", showMore: "Show more", showAll: "Show all", showing: "Showing {a} of {b}", flagV3: "V3", flagShadow: "Shadow",
+      col_askwallpct: "Ask wall %", col_flags: "Flags",
+      prodTitle: "Production", prodSub: "Approved live engines only: V3 Operations Room (closing auction) and Hazim Al-Sane breaker (morning)",
+      v3Card: "V3 Operations Room", v3Rules: "Rules", v3BacktestTitle: "Official backtest — 18 complete sessions", v3BacktestSub: "2026-12-06 → 2026-12-29 · no Thursdays · 0.310% cost",
+      plannedPicksTitle: "V3 picks for the next session", plannedPicksSub: "{d} · max 4 positions · equal weight capped at 4,000 SAR per stock",
+      backtestMeta: "{n} trades · {w} wins / {l} losses · {days} signal days ({pos} positive)",
+      armsDist: "Arm distribution", exitsDist: "Exit reasons", exit_trailing: "Trailing stop", exit_stop: "Protective stop", exit_time: "Time exit",
+      tradesTitle: "Trade ledger", tradesSub: "All 37 historical V3 trades — click to filter", tAll: "All", tWins: "Wins", tLosses: "Losses",
+      hazimTitle: "Hazim Al-Sane — morning traps", hazimSub: "Session {d} · Limit-On-Open at trap price · stop -1.60% · trail +0.75% → -0.35% · time exit 10:55",
+      hazimType: "Type", hazimCut: "Auction drop", hazimInst: "Institutional close", hazimTrap: "Trap price", hazimYc: "Prev close",
+      telegramTitle: "Telegram & run log", telegramSub: "Bot {bot} · chat {chat} · production only (test messages banned)", tgEvents: "Telegram log events", tgNoLogs: "No live logs yet — first live session 2026-12-30 09:25",
+      logEmpty: "No logs for today yet", liveLog: "Collector log",
+      labTitle: "Quant research lab", labSub: "Train-half-only search · frozen out-of-sample test · nothing adopted without Abu Omar's approval",
+      splitTitle: "50/50 split protocol (no look-ahead)", splitSub: "{n} complete sessions · boundary purge {p} · train {tr} sessions · test {te} sessions",
+      splitLegacy: "legacy", splitTrain: "train", splitPurge: "purge", splitTest: "test",
+      labCounts: "Research counters", labRuns: "Logged runs", labKept: "Kept", labEligible: "Eligible", labLlm: "LLM proposals", labFallback: "Fallback mutations",
+      oosTitle: "Out-of-sample — train vs test", oosSub: "Candidates were chosen on train only, frozen, then evaluated once on the test half",
+      r1Title: "Round 1 — overfitting failed", r1Sub: "ML Ridge and V3 rule variants beat train then collapsed on test",
+      r1Run: "Candidate", r1Note: "Takeaway: ML +316.86 train → +58.71 test only. Rejected.",
+      featureTitle: "Train-half feature screen", featureSub: "Cross-sectional rank IC vs next-day net exit return — strongest signal: negative AucJ",
+      featureOutcome: "Train-half outcome distribution:",
+      leaderboardTitle: "Leaderboard (train half)", leaderboardSub: "Top 20 unique eligible runs — OOS column shows test result when evaluated",
+      runsTitle: "Latest runs", runsSub: "Train-half research log (results_split.tsv)",
+      libraryTitle: "Research library & reports", librarySub: "Studies and documents from the lab — click to read inside the dashboard",
+      col_testNet: "OOS net", col_testWr: "OOS WR", col_testPf: "OOS PF", col_testDd: "OOS DD",
+      docOpen: "Read", reportsTitle: "Latest lab reports", reportsSub: "Research output files, newest first",
+      fwdTitle: "Forward validation (paper)", fwdSub: "Frozen candidates tracked only on new sessions after 2026-12-29 — no execution, no production changes",
+      fwdWaitTitle: "Waiting for new sessions", fwdWaitBody: "No sessions have been recorded after 2026-12-29 yet. The first forward session starts automatically when 2026-12-30 is recorded. Run studies/forward_tracker.py after each session.",
+      fwdStatus: "Forward status", fwdSessions: "Forward sessions", fwdCandidates: "Frozen candidates", fwdStartAfter: "Starts after",
+      fwdApproval: "Approval status", fwdNotApproved: "No approval on record — production untouched", fwdNotApprovedBody: "Any production adoption requires Abu Omar's explicit approval via lab.py approve followed by manual transfer. Until then these remain paper shadows.",
+      fwdRules: "Candidate rules", fwdLedgerTitle: "Tracking ledger", fwdDoc: "Read forward report",
+      dataTitle: "Data & collector", dataSub: "From agent-browser to Parquet files — backend health and archive integrity",
+      collectorTitle: "Collector — live state", collectorSub: "Collector V2 via agent-browser on TickerChart Net",
+      browserTitle: "Agent-browser & profile", browserSub: "vercel-labs/agent-browser — session tcnet",
+      logTitle: "Today's log", logSub: "Last 50 lines of the newest log file",
+      filesTitle: "Latest session files", filesSub: "Three core tables — atomic writes every 5 seconds",
+      sessionsTitle: "Sessions table", sessionsSub: "Every archived session: coverage, sizes, rows and lab split",
+      dataRange: "Range", filesCount: "Files", span: "Span", gaps: "Gaps > 90s", rawSymbols: "Raw symbols", fillRate: "Coverage",
+      sysTitle: "System & tests", sysSub: "Health checks, GitHub Actions, machine state and security",
+      checksTitle: "Health checks (local tests)", checksSub: "Executed on every snapshot export — {p} pass · {w} warn · {f} fail",
+      ghTitle: "GitHub Actions & deployment", ghSub: "Public code repo (no data) · private data repo · GitHub Pages",
+      ghRun: "Run", ghWorkflow: "Workflow", ghEvent: "Event", ghConclusion: "Result", ghWhen: "When", ghOpen: "Open on GitHub",
+      ghNoRuns: "No runs yet", ghNotConfigured: "publicRepo is not configured in config.js", ghRepo: "Repository", ghActions: "Actions", ghPages: "Site",
+      ghCommit: "Latest commit", ghEnv: "Deploy environment",
+      machineTitle: "Machine & scheduling", machineSub: "Mini-PC · Windows · Asia/Riyadh",
+      privacyTitle: "Security & privacy", privacySub: "How data and tokens are protected",
+      p1: "The public repo contains HTML/CSS/JS only — no secrets, no signal data, no Telegram token.", p2: "Data (snapshot.json) lives in a separate private GitHub repo and is read with a fine-grained token (Contents: Read-only) that stays in your browser.", p3: "The exporter strips the Telegram token, chat id and Windows username from the snapshot and scans for them before every publish.", p4: "The dashboard never executes trades or edits production files; approval and transfer are manual and explicit.",
+      revoke: "Revoke token on GitHub", signoutBtn: "Sign out of dashboard",
+      taskMain: "Main task", taskGuard: "Guard task", taskNext: "Next run", taskLast: "Last run", taskState: "State",
+      powerSleep: "Sleep (AC / DC)", powerHib: "Hibernate (AC / DC)", disabled: "disabled", minutes: "min",
+      tradesWord: "trades", daysWord: "days", fromWord: "from", toWord: "to", atWord: "at",
+      "return": "Return on 10k", first_live: "First live session",
+    }
+  };
+
+  function t(key, vars) {
+    let s = (I[state.lang] && I[state.lang][key] != null) ? I[state.lang][key] : (I.en[key] != null ? I.en[key] : key);
+    if (vars) for (const k in vars) s = s.replace(new RegExp("\\{" + k + "\\}", "g"), vars[k]);
+    return s;
+  }
+  function L(obj, key) { return state.lang === "ar" ? (obj[key + "_ar"] || obj[key] || "") : (obj[key] || obj[key + "_ar"] || ""); }
+
+  // ------------------------------------------------------------------ state
+  const state = {
+    lang: localStorage.getItem("qc_lang") || "ar",
+    tab: (location.hash || "#overview").replace("#", "") || "overview",
+    snapshot: null, snapshotAt: 0, token: null, user: null,
+    localMode: !CFG.dataRepo, busy: false, authError: null, authBusy: false,
+    ghRuns: null, ghCommit: null, ghError: null, ghLoaded: false,
+    marketFilter: { q: "", filter: "all", sort: "aucj", dir: "asc", limit: 60 },
+    tradesFilter: "all", lbFilter: "all", runsFilter: "all", sessFilter: "all",
+    nextRefresh: 0, newCount: 0, lastSeen: localStorage.getItem("qc_last_seen") || "",
+    lastSync: null, refreshing: false, modalDoc: null, modalTitle: null, modalHtml: null,
+    tickTimer: null, refreshingMeta: false
+  };
+
+  // ------------------------------------------------------------------ helpers
+  const nf = (v, d = 0) => {
+    if (v == null || v === "" || !isFinite(v)) return "—";
+    return Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  };
+  const sgn = (v, d = 2, suffix = "") => {
+    if (v == null || !isFinite(v)) return "—";
+    const n = Number(v);
+    return (n > 0 ? "+" : n < 0 ? "−" : "") + nf(Math.abs(n), d) + suffix;
+  };
+  const clsOf = (v, inv = false) => v == null ? "muted" : ((v > 0) !== inv ? "pos" : (v < 0 ? "neg" : "muted"));
+  const fmtVal = v => {
+    if (v == null || !isFinite(v)) return "—";
+    v = Number(v);
+    if (Math.abs(v) >= 1e9) return (v / 1e9).toFixed(2) + "B";
+    if (Math.abs(v) >= 1e6) return (v / 1e6).toFixed(2) + "M";
+    if (Math.abs(v) >= 1e3) return (v / 1e3).toFixed(1) + "K";
+    return nf(v, 0);
+  };
+  const fmtTimeShort = s => String(s || "").slice(11, 19) || String(s || "").slice(0, 16);
+  const fmtDateShort = s => String(s || "").slice(5, 10) || "—";
+  const fmtCountdown = sec => {
+    sec = Math.max(0, Math.floor(sec));
+    const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return (d > 0 ? d + "d " : "") + String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  };
+  const riyadhNow = () => {
+    try {
+      const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).formatToParts(new Date());
+      const m = {}; parts.forEach(p => m[p.type] = p.value);
+      return `${m.year}-${m.month}-${m.day} ${m.hour}:${m.minute}:${m.second}`;
+    } catch (e) { return new Date().toISOString().slice(0, 19).replace("T", " "); }
+  };
+  const escAttr = s => esc(s).replace(/\n/g, " ");
+  const icon = (name, cls = "") => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  const badge = (text, cls = "muted", ico = "") => `<span class="badge ${cls}">${ico ? icon(ico) : ""}${esc(text)}</span>`;
+  const statusOf = s => ({ ok: "ok", idle: "idle", warn: "warn", error: "bad" }[s] || "idle");
+  const dotFor = s => `<span class="live-dot ${statusOf(s)}"></span>`;
+  const armBadges = arms => `<span class="arm-badges">${(arms || []).map(a => `<span class="arm-badge a${a}" title="${esc((I.en && ARM_NAME[a]) || "")}">${a}</span>`).join("")}</span>`;
+  const ARM_NAME = { 1: "Ask Vacuum", 2: "Auction Peak", 3: "Institutional Flow", 4: "Revived Book" };
+
+  // ------------------------------------------------------------------ GitHub API
+  async function ghFetch(path, opts = {}) {
+    const headers = Object.assign({ "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }, opts.headers || {});
+    if (state.token) headers.Authorization = "Bearer " + state.token;
+    const res = await fetch("https://api.github.com" + path, { headers, cache: "no-store" });
+    if (!res.ok) { const e = new Error("GitHub HTTP " + res.status); e.status = res.status; throw e; }
+    return res;
+  }
+  async function fetchSnapshot() {
+    if (state.localMode) {
+      const res = await fetch((CFG.localSnapshotUrl || "./data/snapshot.json") + "?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) throw new Error("local snapshot HTTP " + res.status);
+      return res.json();
+    }
+    const branch = CFG.dataBranch || "main";
+    const path = CFG.dataPath || "data/snapshot.json";
+    const res = await fetch(`https://api.github.com/repos/${CFG.dataRepo}/contents/${path}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`, {
+      headers: { "Accept": "application/vnd.github.raw+json", "Authorization": "Bearer " + state.token, "X-GitHub-Api-Version": "2022-11-28" }, cache: "no-store"
+    });
+    if (res.status === 404) { const e = new Error("not found"); e.code = "NODATA"; throw e; }
+    if (res.status === 401) { const e = new Error("unauthorized"); e.code = "BADTOKEN"; throw e; }
+    if (!res.ok) throw new Error("snapshot HTTP " + res.status);
+    return res.json();
+  }
+  async function loadGitHubMeta() {
+    if (!CFG.publicRepo || state.refreshingMeta) return;
+    state.refreshingMeta = true;
+    try {
+      const [runsRes, commitRes] = await Promise.all([
+        fetch(`https://api.github.com/repos/${CFG.publicRepo}/actions/runs?per_page=10`, { headers: Object.assign({ "Accept": "application/vnd.github+json" }, state.token ? { Authorization: "Bearer " + state.token } : {}), cache: "no-store" }).catch(() => null),
+        fetch(`https://api.github.com/repos/${CFG.publicRepo}/commits?per_page=1`, { headers: Object.assign({ "Accept": "application/vnd.github+json" }, state.token ? { Authorization: "Bearer " + state.token } : {}), cache: "no-store" }).catch(() => null)
+      ]);
+      if (runsRes && runsRes.ok) { const j = await runsRes.json(); state.ghRuns = (j.workflow_runs || []).map(r => ({ id: r.id, name: r.name, title: r.display_title, event: r.event, status: r.status, conclusion: r.conclusion, created_at: r.created_at, html_url: r.html_url, run_number: r.run_number, branch: r.head_branch })); state.ghError = null; }
+      else if (runsRes) state.ghError = "HTTP " + runsRes.status;
+      if (commitRes && commitRes.ok) { const j = await commitRes.json(); if (Array.isArray(j) && j[0]) state.ghCommit = { sha: (j[0].sha || "").slice(0, 7), message: (j[0].commit?.message || "").split("\n")[0], date: j[0].commit?.committer?.date || j[0].commit?.author?.date, url: j[0].html_url }; }
+      state.ghLoaded = true;
+    } finally { state.refreshingMeta = false; }
+  }
+  async function applySnapshot(snap, opts = {}) {
+    state.snapshot = snap; state.snapshotAt = Date.now(); state.lastRefreshUiAt = Date.now();
+    state.lastSync = riyadhNow().slice(11);
+    state.nextRefresh = (CFG.refreshSeconds || 60);
+    const meta = snap.meta || {};
+    if (!state.lastSeen) { state.lastSeen = meta.generated_at || riyadhNow(); localStorage.setItem("qc_last_seen", state.lastSeen); }
+    const tl = snap.timeline || [];
+    state.newCount = tl.filter(x => String(x.ts || "") > state.lastSeen).length;
+    if (!opts.silent) { await loadGitHubMeta(); if (state.tab === "overview" || state.tab === "system") { /* re-render once meta arrives */ } }
+    render();
+  }
+  async function refresh(manual = false) {
+    if (state.refreshing) return;
+    state.refreshing = true;
+    const btn = $("#refresh-btn"); if (btn) btn.classList.add("spinning");
+    try {
+      const snap = await fetchSnapshot();
+      await applySnapshot(snap, { silent: !manual });
+      if (manual) toast(t("refreshed"), "good");
+    } catch (e) {
+      if (e.code === "BADTOKEN") { doLogout(true); toast(t("errBadToken"), "bad"); return; }
+      if (e.code === "NODATA") { toast(t("errNoData"), "bad"); return; }
+      toast(t("refreshFail") + ": " + (e.message || e), "bad");
+    } finally {
+      state.refreshing = false; state.lastRefreshUiAt = Date.now(); state.nextRefresh = CFG.refreshSeconds || 60;
+      const b = $("#refresh-btn"); if (b) b.classList.remove("spinning");
+    }
+  }
+
+  // ------------------------------------------------------------------ auth
+  function pickToken() { return localStorage.getItem("qc_gh_token") || sessionStorage.getItem("qc_gh_token") || ""; }
+  function storeToken(tok, remember) { (remember ? localStorage : sessionStorage).setItem("qc_gh_token", tok); localStorage.removeItem("qc_gh_token_old"); }
+  function doLogout(silent = false) {
+    state.token = null; state.user = null; state.snapshot = null; state.ghRuns = null; state.ghCommit = null; state.ghLoaded = false;
+    localStorage.removeItem("qc_gh_token"); sessionStorage.removeItem("qc_gh_token");
+    if (!silent) toast(t("signout"), ""); render();
+  }
+  async function signInWithToken(rawToken, remember) {
+    const tok = (rawToken || "").trim();
+    state.authError = null;
+    if (!tok) { state.authError = "errNoToken"; render(); return; }
+    state.authBusy = true; render();
+    try {
+      state.token = tok;
+      const ures = await ghFetch("/user");
+      const user = await ures.json();
+      if (Array.isArray(CFG.allowedUsers) && CFG.allowedUsers.length && !CFG.allowedUsers.map(x => x.toLowerCase()).includes((user.login || "").toLowerCase())) {
+        state.token = null; state.authError = "errForbidden"; state.authBusy = false; render(); return;
+      }
+      state.user = { login: user.login, name: user.name, avatar: user.avatar_url };
+      let snap;
+      try { snap = await fetchSnapshot(); }
+      catch (e) {
+        state.token = null; state.user = null;
+        state.authError = e.code === "BADTOKEN" ? "errBadToken" : e.code === "NODATA" ? "errNoData" : (e.status === 404 ? "errNoRepo" : "errGeneric");
+        state.authBusy = false; render(); return;
+      }
+      storeToken(tok, remember);
+      state.authBusy = false; state.authError = null;
+      await applySnapshot(snap);
+    } catch (e) {
+      state.token = null; state.user = null; state.authBusy = false;
+      state.authError = e.status === 401 ? "errBadToken" : "errGeneric";
+      render();
+    }
+  }
+  async function boot() {
+    document.documentElement.lang = state.lang; document.documentElement.dir = I[state.lang].dir;
+    if (state.localMode) {
+      try { const snap = await fetchSnapshot(); await applySnapshot(snap); }
+      catch (e) { console.error(e); renderBoot((state.lang === "ar" ? "تعذّر تحميل اللقطة المحلية — " : "Failed to load local snapshot — ") + (e && e.message ? e.message : "")); }
+      return;
+    }
+    const tok = pickToken();
+    if (tok) { state.token = tok; await signInWithToken(tok, !!localStorage.getItem("qc_gh_token")); return; }
+    render();
+  }
+  function renderBoot(msg) {
+    $("#app").innerHTML = `<div class="boot"><div class="boot-logo">${icon("bolt")}</div><div class="boot-bar"><span></span></div><div class="boot-text">${esc(msg || t("loading"))}</div></div>`;
+  }
+
+  // ------------------------------------------------------------------ toast
+  function toast(msg, cls = "") {
+    const root = $("#toast-root"); if (!root) return;
+    const el = document.createElement("div"); el.className = "toast " + cls; el.textContent = msg; root.appendChild(el);
+    setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity .3s"; setTimeout(() => el.remove(), 320); }, 2600);
+  }
+
+  // ------------------------------------------------------------------ markdown renderer (for docs)
+  function mdInline(s) {
+    s = esc(s);
+    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    return s;
+  }
+  function splitMdRow(ln) { return ln.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(x => x.trim()); }
+  function mdToHtml(src) {
+    const lines = String(src || "").replace(/\r/g, "").split("\n");
+    let html = "", i = 0, inCode = false, codeBuf = [];
+    while (i < lines.length) {
+      const ln = lines[i];
+      if (/^\s*```/.test(ln)) { if (!inCode) { inCode = true; codeBuf = []; } else { html += `<pre><code>${esc(codeBuf.join("\n"))}</code></pre>`; inCode = false; } i++; continue; }
+      if (inCode) { codeBuf.push(ln); i++; continue; }
+      if (/^\s*\|/.test(ln) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+        const header = splitMdRow(ln); i += 2; const rows = [];
+        while (i < lines.length && /^\s*\|/.test(lines[i])) { rows.push(splitMdRow(lines[i])); i++; }
+        html += `<table><thead><tr>${header.map(h => `<th>${mdInline(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${mdInline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+        continue;
+      }
+      if (/^#{1,4}\s/.test(ln)) { const lvl = Math.min(4, ln.match(/^#+/)[0].length); html += `<h${lvl}>${mdInline(ln.replace(/^#+\s*/, ""))}</h${lvl}>`; i++; continue; }
+      if (/^\s*---+\s*$/.test(ln)) { html += "<hr/>"; i++; continue; }
+      if (/^>\s?/.test(ln)) { html += `<blockquote>${mdInline(ln.replace(/^>\s?/, ""))}</blockquote>`; i++; continue; }
+      if (/^\s*([-*]|\d+\.)\s+/.test(ln)) {
+        const ordered = /^\s*\d+\./.test(ln); const items = [];
+        while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) { items.push(`<li>${mdInline(lines[i].replace(/^\s*([-*]|\d+\.)\s+/, ""))}</li>`); i++; }
+        html += ordered ? `<ol>${items.join("")}</ol>` : `<ul>${items.join("")}</ul>`; continue;
+      }
+      if (!ln.trim()) { i++; continue; }
+      const para = [ln]; i++;
+      while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|\||>|---|\s*```|\s*([-*]|\d+\.)\s)/.test(lines[i])) { para.push(lines[i]); i++; }
+      html += `<p>${mdInline(para.join(" "))}</p>`;
+    }
+    if (inCode) html += `<pre><code>${esc(codeBuf.join("\n"))}</code></pre>`;
+    return html;
+  }
+
+  // ------------------------------------------------------------------ derived data
+  function derive() {
+    const d = state.snapshot || {};
+    const sys = d.system || {}, prod = d.production || {}, lab = d.lab || {}, fwd = d.forward || {}, ls = d.latest_session || {}, tests = d.tests || {};
+    const col = sys.collector || {}, br = sys.browser || {}, tg = sys.telegram || {};
+    const v3 = prod.v3 || {}, v3b = v3.backtest || {}, haz = prod.hazim || {};
+    const oos = lab.oos || [];
+    const base = oos.find(e => e.run_id === "baseline") || null;
+    const testBest = oos.reduce((a, e) => (!a || (e.test?.net || -1e9) > (a.test?.net || -1e9) ? e : a), null);
+    const trainBest = oos.reduce((a, e) => (!a || (e.train?.net || -1e9) > (a.train?.net || -1e9) ? e : a), null);
+    const sortedSessions = (d.sessions || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    const complete = (d.sessions || []).filter(s => s.core_complete);
+    const picks = v3.planned_for_next_session?.picks || [];
+    const champPicks = ls.champion_picks || [];
+    return { d, sys, prod, lab, fwd, ls, tests, col, br, tg, v3, v3b, haz, oos, base, testBest, trainBest, sortedSessions, complete, picks, champPicks };
+  }
+  function statusKeyOfCollector(dv) {
+    const s = dv.col.collector?.status || dv.col.status;
+    return ({ RECORDING: "recording", STALE: "stale", NOT_STARTED: "notStarted", IDLE: "idle" }[s] || "unknown");
+  }
+
+  // ------------------------------------------------------------------ topbar / shell
+  function tabsHtml(dv) {
+    const list = [["overview", "activity", "nav_overview"], ["market", "eye", "nav_market"], ["production", "target", "nav_production"], ["lab", "flask", "nav_lab"], ["forward", "rocket", "nav_forward"], ["data", "db", "nav_data"], ["system", "cpu", "nav_system"]];
+    return list.map(([id, ic, key]) => `<button class="tab ${state.tab === id ? "active" : ""}" data-act="tab" data-tab="${id}" title="${esc(t(key))}">${icon(ic)}<span>${esc(t(key))}</span>${id === "overview" && state.newCount > 0 ? `<span class="tab-badge">${state.newCount}</span>` : ""}</button>`).join("");
+  }
+  function topbarHtml(dv) {
+    const user = state.user;
+    const u = user ? `<span class="user-chip">${user.avatar ? `<img src="${escAttr(user.avatar)}" alt="">` : `<span class="u-avatar">${esc((user.login || "?").slice(0, 1).toUpperCase())}</span>`}<span class="ltr">@${esc(user.login)}</span></span><button class="icon-btn" data-act="logout" title="${esc(t("signout"))}">${icon("logout")}</button>` : "";
+    return `<header class="topbar"><div class="topbar-inner">
+      <div class="brand"><div class="brand-mark">${icon("bolt")}</div><div class="brand-text"><span class="brand-name">Quant Command Center</span><span class="brand-sub">${esc(t("brandSub"))}</span></div></div>
+      <nav class="tabs">${tabsHtml(dv)}</nav>
+      <div class="top-actions">
+        <span class="clock-pill"><span class="live-dot ${state.localMode ? "idle" : ""}"></span><span id="riyadh-clock">${riyadhNow().slice(11)}</span></span>
+        <button class="icon-btn" id="refresh-btn" data-act="refresh" title="${esc(t("refresh"))}">${icon("refresh")}</button>
+        <button class="icon-btn lang-btn" data-act="lang" title="Language">${state.lang === "ar" ? "EN" : "ع"}</button>
+        ${u}
+      </div>
+    </div></header>`;
+  }
+  function footerHtml(dv) {
+    const meta = dv.d.meta || {};
+    return `<footer class="footer"><span>${icon("shield")} ${esc(t("footerNote"))}</span><span class="ltr mono">${esc(meta.generated_at || "")} · ${esc(state.localMode ? t("localModeShort") : t("privateData"))} · <span id="auto-refresh-label"></span></span></footer>`;
+  }
+  function alertsHtml(dv) {
+    const list = dv.d.alerts || [];
+    if (!list.length) return "";
+    return `<div class="alerts">${list.map(a => `<div class="alert ${esc(a.level || "info")}">${icon(a.level === "error" ? "alert" : a.level === "info" ? "info" : "alert")}<div><div class="alert-title">${esc(a.title)}</div><div class="alert-detail">${esc(a.detail || "")}</div></div></div>`).join("")}</div>`;
+  }
+  function localBannerHtml() {
+    if (!state.localMode) return "";
+    return `<div class="local-banner"><span>${icon("info")} <b>${esc(t("localNoteTitle"))}</b> — ${esc(t("localNoteBody"))}</span><span class="mono">${esc(CFG.dataRepo || "dataRepo = ''")}</span></div>`;
+  }
+
+  // ------------------------------------------------------------------ overview blocks
+  function kpiCard({ accent = "cyan", ico, label, value, unit = "", sub = "", foot = "", spark = "", valueCls = "" }) {
+    return `<div class="kpi accent-${accent}">
+      <div class="kpi-top"><span class="kpi-ico">${icon(ico)}</span><span>${esc(label)}</span></div>
+      <div class="kpi-value ${valueCls}">${value}${unit ? `<small>${esc(unit)}</small>` : ""}</div>
+      ${sub ? `<div class="kpi-sub">${sub}</div>` : ""}
+      ${spark ? `<div class="spark-wrap">${spark}</div>` : ""}
+      ${foot ? `<div class="kpi-foot">${foot}</div>` : ""}
+    </div>`;
+  }
+  function heroHtml(dv) {
+    const { col, br, v3b, ls, tests, picks, haz, testBest, base, oos } = dv;
+    const colKey = dv.col.status || dv.col.collector?.status;
+    const stMap = { RECORDING: ["recording", "green", "ok"], IDLE: ["idle", "idle", "muted"], STALE: ["stale", "warn", "amber"], NOT_STARTED: ["notStarted", "warn", "amber"] };
+    const [stKey, stAccent] = stMap[colKey] || ["unknown", "idle"];
+    const secLeft = Math.max(0, (col.seconds_to_next_open ?? 0) - (Date.now() - state.snapshotAt) / 1000);
+    const sysSub = colKey === "RECORDING" ? t("kpiSystemSubRec") : `${t("kpiSystemSubIdle")} · ${esc(col.next_open || "—")}`;
+    const sp = (dv.complete || []).slice(-8).map(s => s.quotes_rows || 0);
+    const eq = (v3b.equity_curve || []).map(p => p.equity);
+    const archiveSpark = CH.sparkline(sp, { color: CH.C.violet, w: 150, h: 30 });
+    const eqSpark = CH.sparkline(eq, { color: CH.C.green, w: 150, h: 30 });
+    const lastAction = state.ghRuns && state.ghRuns[0] ? `${state.ghRuns[0].name || ""} · ${state.ghRuns[0].conclusion || state.ghRuns[0].status || ""}` : null;
+    const healthSub = lastAction ? t("kpiHealthSubGh", { s: lastAction }) : t("kpiHealthSub", { p: tests.passed || 0, t: tests.total || 0 });
+    const planFoot = `<span class="chip-row">${picks.slice(0, 4).map(p => `<span class="sym">${esc(p.sym)}</span>`).join("")}${picks.length ? "" : `<span class="muted small">${esc(t("noPicks"))}</span>`}</span>`;
+    const championFoot = testBest ? `<span class="badge violet lg">${icon("award")}${esc(t("shadow"))}</span>` : "";
+    return `<div class="hero-grid">
+      ${kpiCard({ accent: stAccent, ico: "activity", label: t("kpiSystem"), value: esc(t(stKey)), sub: sysSub + ` <span class="muted mono" id="hero-countdown">· ${esc(fmtCountdown(secLeft))}</span>`, foot: `${col.schedule?.state === "Ready" ? badge(t("scheduled") + " " + (col.schedule?.next_run || ""), "good", "clock") : badge(t("scheduled") + " —", "warn")}${br.process_running ? badge("browser · on", "info", "browser") : badge("browser · off", "muted", "browser")}` })}
+      ${kpiCard({ accent: "violet", ico: "db", label: t("kpiArchive"), value: `${dv.complete.length}<small> / ${(dv.d.sessions || []).length}</small>`, sub: esc(t("kpiArchiveSub", { d: ls.date || "—", c: dv.complete.length, t: (dv.d.sessions || []).length })), spark: archiveSpark, foot: `${badge(ls.weekday || "", "muted")}${badge(esc(ls.segment || ""), ls.segment === "test" ? "info" : ls.segment === "train" ? "violet" : "amber")}` })}
+      ${kpiCard({ accent: "green", ico: "target", label: t("kpiV3"), value: `<span class="pos">${sgn(v3b.net_pnl_sar ?? v3b.net, 1)}</span><small>SAR</small>`, sub: esc(t("kpiV3Sub", { wr: v3b.win_rate_pct ?? "—", pf: v3b.profit_factor ?? "—", n: v3b.closed_trades ?? "—" })), spark: eqSpark, foot: `${badge("+" + (v3b.return_on_capital_pct ?? "—") + "%", "good")}${badge("DD " + (v3b.max_drawdown_pct ?? "—") + "%", "muted")}` })}
+      ${kpiCard({ accent: "violet", ico: "award", label: t("kpiChampion"), value: testBest ? `<span class="pos">${sgn(testBest.test?.net, 1)}</span><small>SAR</small>` : "—", sub: testBest ? esc(t("kpiChampionSub", { test: sgn(testBest.test?.net, 2), train: sgn(testBest.train?.net, 2) })) + `<br><span class="mono ltr small">${esc(testBest.run_id)}</span>` : "", foot: championFoot })}
+      ${kpiCard({ accent: "blue", ico: "flag", label: t("kpiPlan"), value: `${picks.length}<small>V3</small>`, sub: esc(t("kpiPlanSubV3", { n: picks.length, h: (haz.candidates || []).length })) + ` · ${esc(t("session"))} ${esc(dv.v3.planned_for_next_session?.session_date || "—")}`, foot: planFoot })}
+      ${kpiCard({ accent: "cyan", ico: "shield", label: t("kpiHealth"), value: `${tests.passed || 0}<small>/ ${tests.total || 0}</small>`, sub: esc(healthSub), foot: `${badge((tests.failed || 0) === 0 ? "all clear" : (tests.failed + " failed"), (tests.failed || 0) === 0 ? "good" : "bad", "check")}${state.localMode ? badge(t("localModeShort"), "violet") : badge(state.user ? "@" + state.user.login : t("privateData"), "info", "github")}` })}
+    </div>`;
+  }
+  function pipelineHtml(dv) {
+    const nodes = dv.d.pipeline || [];
+    const nodeHtml = (n, idx) => {
+      const stateTxt = { ok: "OK", idle: "IDLE", warn: "WARN", error: "ERR" }[n.status] || String(n.status || "").toUpperCase();
+      const facts = (n.facts || []).map(([k, v]) => `<div><span>${esc(k)}</span><b title="${escAttr(v)}">${esc(v)}</b></div>`).join("");
+      return `<button class="flow-node" data-status="${esc(n.status)}" data-act="jump" data-target="${esc(n.jump || (n.id === "browser" || n.id === "read" || n.id === "store" ? "data" : n.id === "lab" ? "lab" : n.id === "forward" ? "forward" : "production"))}" title="${escAttr(n.detail || "")}">
+        <div class="node-top"><span class="node-ico">${icon(n.icon === "read" ? "eye" : n.icon === "database" ? "db" : n.icon === "target" ? "target" : n.icon === "send" ? "send" : n.icon === "shield" ? "shield" : n.icon === "chart" ? "chart" : n.icon === "flask" ? "flask" : n.icon === "rocket" ? "rocket" : "browser")}</span>
+          <span class="node-state"><span class="node-step">${String(idx + 1).padStart(2, "0")}</span><span class="live-dot ${statusOf(n.status)}"></span>${esc(stateTxt)}</span></div>
+        <div class="node-title">${esc(L(n, "label"))}<small>${esc(state.lang === "ar" ? n.label : (n.label_ar || ""))}</small></div>
+        <div class="node-metric">${esc(n.metric || "")}</div>
+        <div class="node-facts">${facts}</div>
+        <div class="node-detail">${esc(n.detail || "")}</div>
+      </button>`;
+    };
+    let flow = "";
+    nodes.forEach((n, i) => { flow += nodeHtml(n, i); });
+    return `<div class="card pipeline-card">
+      <div class="pipeline-head">
+        <div><div class="card-title">${icon("layers")}${esc(t("pipelineTitle"))}<span class="hint">${esc(t("clickNode"))}</span></div><div class="card-sub">${esc(t("pipelineSub"))}</div></div>
+        <div class="pipeline-legend"><span><span class="live-dot"></span>${esc(t("legendOk"))}</span><span><span class="live-dot idle"></span>${esc(t("legendIdle"))}</span><span><span class="live-dot warn"></span>${esc(t("legendWarn"))}</span></div>
+      </div>
+      <div class="flow">${flow}</div>
+    </div>`;
+  }
+  function funnelHtml(stages, total, champ = false) {
+    return `<div class="funnel ${champ ? "champ-funnel" : ""}">${(stages || []).map(s => {
+      const pct = total ? Math.max(1.5, (s.count / total) * 100) : 0;
+      const label = t("funnel_" + s.stage) === "funnel_" + s.stage ? s.stage : t("funnel_" + s.stage);
+      return `<div class="funnel-row ${champ ? "champ" : ""}"><span class="funnel-label">${esc(label)}</span><div class="funnel-track"><div class="funnel-fill" style="width:${pct.toFixed(1)}%"></div></div><span class="funnel-count">${nf(s.count, 0)}</span></div>`;
+    }).join("")}</div>`;
+  }
+  function pickRowHtml(p, i, kind = "v3") {
+    if (kind === "shadow") {
+      return `<div class="pick-row shadow"><span class="pick-rank">${i + 1}</span><div class="pick-main"><div class="pick-name"><b class="ltr">${esc(p.sym)}</b><span class="ar">${esc(p.name || "")}</span>${badge(t("shadow"), "violet")}</div><div class="pick-meta"><span>${esc(t("aucj"))} <b>${sgn(p.aucj, 2)}%</b></span><span>${esc(t("askwall"))} <b>${nf((p.askwall_ratio || 0) * 100, 2)}%</b></span><span>${esc(t("value"))} <b>${fmtVal(p.value)}</b></span></div></div><div class="pick-price"><div class="p">${nf(p.entry, 2)}</div><div class="q">${nf(p.qty, 0)} sh · ${nf(p.alloc, 0)} SAR</div></div></div>`;
+    }
+    return `<div class="pick-row"><span class="pick-rank">${i + 1}</span><div class="pick-main"><div class="pick-name"><b class="ltr">${esc(p.sym)}</b><span class="ar">${esc(p.name || "")}</span>${armBadges(p.arms)}</div><div class="pick-meta"><span>${esc(t("stop"))} <b>${nf(p.stop_initial, 2)}</b></span><span>${esc(t("trigger"))} <b>${nf(p.trigger, 2)}</b></span><span>${esc(t("aucj"))} <b>${sgn(p.aucj, 2)}%</b></span></div></div><div class="pick-price"><div class="p">${nf(p.entry, 2)}</div><div class="q">${nf(p.qty, 0)} sh · ${nf(p.alloc, 0)} SAR</div></div></div>`;
+  }
+  function latestLensHtml(dv) {
+    const ls = dv.ls, mkt = ls.market || {}, stagesV3 = ls.funnel_v3 || [], stagesCh = ls.funnel_champion || [];
+    const total = stagesV3[0]?.count || 0;
+    const cov = ls.coverage || {};
+    return `<div class="card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("eye")}${esc(t("latestLens"))}${badge(ls.date || "—", "info")}</div><div class="card-sub">${esc(t("latestLensSub"))} · ${esc(ls.weekday || "")}</div></div><span class="badge muted">15:11:30</span></div>
+      <div class="card-body">
+        <div class="stat-strip mb12">
+          <div class="stat"><div class="stat-label">${esc(t("eligibleUniverse"))}</div><div class="stat-value">${nf(total, 0)}</div></div>
+          <div class="stat"><div class="stat-label">${esc(t("totalValue"))}</div><div class="stat-value">${fmtVal(mkt.total_value)} <small>SAR</small></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("breadth"))}</div><div class="stat-value"><span class="pos">${nf(mkt.advancers, 0)}</span> <small>/</small> <span class="neg">${nf(mkt.decliners, 0)}</span></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("span"))}</div><div class="stat-value">${esc(cov.first_time || "—")} → ${esc(cov.last_time || "—")}</div></div>
+        </div>
+        <div class="grid2">
+          <div><div class="card-title mb8">${icon("target")}${esc(t("funnelV3"))}${badge((ls.v3_picks || []).length + " " + t("funnel_picks"), "good")}</div>${funnelHtml(stagesV3, total, false)}</div>
+          <div><div class="card-title mb8">${icon("flask")}${esc(t("funnelShadow"))}${badge(t("shadow"), "violet")}</div>${funnelHtml(stagesCh, total, true)}</div>
+        </div>
+        <div class="mt12"><div class="small muted bold mb8">${esc(t("marketTopDrops"))}</div><div class="chip-row">${(mkt.top_drops || []).slice(0, 6).map(x => `<span class="sym plain" title="${escAttr(x.name || "")}">${esc(x.sym)} <span class="neg">${sgn(x.aucj, 2)}%</span></span>`).join("")}</div></div>
+        <div class="mt12 chip-row"><span class="sym">${esc(ls.date || "")}</span>${badge(`${(ls.core_files?.quotes?.rows || ls.quotes_rows || 0).toLocaleString()} ticks`, "muted")}${badge(`${nf(cov.gaps_over_90s ?? 0)} gaps > 90s`, (cov.gaps_over_90s || 0) ? "warn" : "good")}${badge(`${nf(ls.size_mb, 1)} MB`, "muted")}</div>
+      </div>
+    </div>`;
+  }
+  function nextPlanHtml(dv) {
+    const picks = dv.picks, ch = dv.champPicks, haz = dv.haz.candidates || [];
+    const nextDate = dv.v3.planned_for_next_session?.session_date || dv.haz.next_session || "—";
+    return `<div class="card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("flag")}${esc(t("nextPlan"))}${badge(nextDate, "info")}</div><div class="card-sub">${esc(t("nextPlanSub"))}</div></div><button class="section-link" data-act="tab" data-tab="production">${esc(t("viewAll"))}${icon("chev")}</button></div>
+      <div class="card-body">
+        <div class="flex between center mb8"><div class="card-title">${icon("target")}${esc(t("v3Planned"))}</div>${badge(t("livePositions") + ": " + (dv.v3.live?.positions?.length || 0), "muted")}</div>
+        ${picks.length ? picks.map((p, i) => pickRowHtml(p, i, "v3")).join("") : `<div class="empty">${esc(t("noPicks"))}</div>`}
+        ${dv.v3b.replay_matches_official ? `<div class="note good mt8">${icon("check")}<span>${esc(t("replayNote", { d: dv.ls.date || "—" }))}</span></div>` : ""}
+        <hr class="sep">
+        <div class="flex between center mb8"><div class="card-title">${icon("shield")}${esc(t("hazimTraps"))}${badge(haz.length + " " + t("session"), "amber")}</div></div>
+        ${haz.length ? `<div class="chip-row">${haz.slice(0, 6).map(c => `<span class="sym plain" title="${escAttr((c.name || "") + " · trap " + c.trap + " · drop " + c.auc_drop + "%")}">${esc(c.sym)} <span class="muted">@ ${nf(c.trap, 2)}</span></span>`).join("")}</div>` : `<div class="empty">${esc(t("noPicks"))}</div>`}
+        <hr class="sep">
+        <div class="flex between center mb8"><div class="card-title">${icon("award")}${esc(t("shadowPicks"))}${badge(t("shadow"), "violet")}</div><button class="section-link" data-act="tab" data-tab="forward">${esc(t("openForward"))}${icon("chev")}</button></div>
+        ${ch.length ? ch.map((p, i) => pickRowHtml(p, i, "shadow")).join("") : `<div class="empty">${esc(t("noPicks"))}</div>`}
+      </div>
+    </div>`;
+  }
+  function edgeStoryHtml(dv) {
+    const base = dv.base, r1 = (dv.lab.oos_round1 || []).filter(e => e.run_id !== "baseline");
+    const ml = r1.find(e => e.run_id === "r1229_172200_28_0c2ba2") || r1[0];
+    const best = dv.trainBest, oosBest = dv.testBest;
+    const bar = (label, train, test, color) => {
+      const max = Math.max(1, Math.abs(train || 0), Math.abs(test || 0));
+      return `<div style="margin-bottom:9px"><div class="flex between small mb8"><span>${esc(label)}</span><span class="mono ltr">${sgn(train, 1)} → ${sgn(test, 1)}</span></div>
+        <div style="display:flex;gap:4px;height:16px;direction:ltr"><div style="width:${(Math.max(0, train || 0) / max * 100).toFixed(1)}%;background:${color};opacity:.55;border-radius:4px" title="train ${sgn(train, 2)}"></div><div style="width:${(Math.max(0, test || 0) / max * 100).toFixed(1)}%;background:${color};border-radius:4px" title="OOS test ${sgn(test, 2)}"></div></div>
+        <div class="flex gap6 small muted mt8" style="margin-top:3px"><span>${esc(t("trainShort"))}: ${sgn(train, 2)}</span><span>·</span><span>${esc(t("testShort"))}: ${sgn(test, 2)}</span></div></div>`;
+    };
+    return `<div class="card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("chart")}${esc(t("edgeTitle"))}</div><div class="card-sub">${esc(t("edgeSub"))}</div></div><button class="section-link" data-act="tab" data-tab="lab">${esc(t("openLab"))}${icon("chev")}</button></div>
+      <div class="card-body">
+        <div class="small muted bold mb8">${esc(t("edgeR1"))}</div>
+        ${ml ? bar(ml.run_id, ml.train_net, ml.test_net, "#fb7185") : `<div class="empty">—</div>`}
+        ${base ? bar(t("edgeBase"), base.train?.net, base.test?.net, "#22d3ee") : ""}
+        <hr class="sep">
+        <div class="small muted bold mb8">${esc(t("edgeR2"))}</div>
+        ${best ? bar(best.run_id, best.train?.net, best.test?.net, "#a78bfa") : ""}
+        ${oosBest ? bar(oosBest.run_id, oosBest.train?.net, oosBest.test?.net, "#34d399") : ""}
+        <div class="note violet mt8">${icon("flask")}<span>${esc(t("r1Note"))}</span></div>
+      </div>
+    </div>`;
+  }
+  function timelineHtml(dv) {
+    const tl = dv.d.timeline || [];
+    if (!tl.length) return `<div class="empty">${esc(t("noData"))}</div>`;
+    return `<div class="timeline">${tl.slice(0, 26).map(x => {
+      const isNew = String(x.ts || "") > state.lastSeen;
+      const sev = x.severity === "good" ? "good" : x.severity === "warn" ? "warn" : x.severity === "error" ? "error" : (x.type === "research" || x.type === "oos" || x.type === "lab" ? "research" : "");
+      return `<div class="tl-item ${isNew ? "new" : ""}"><span class="tl-dot ${sev}"></span><div class="tl-time">${esc(String(x.ts || "").slice(0, 16))}</div><div class="tl-title">${esc(x.title || "")}</div><div class="tl-detail">${esc(x.detail || "")}</div></div>`;
+    }).join("")}</div>`;
+  }
+
+  // ------------------------------------------------------------------ overview tab
+  function overviewHtml(dv) {
+    const eqPts = dv.v3b.equity_curve || [];
+    const daily = dv.v3b.daily || [];
+    const newPill = state.newCount > 0 ? `<span class="news-pill">${state.newCount} ${esc(t("newItems"))}</span>` : "";
+    return `${alertsHtml(dv)}
+      ${heroHtml(dv)}
+      <div class="section">${pipelineHtml(dv)}</div>
+      <div class="section grid-side">
+        ${latestLensHtml(dv)}
+        ${nextPlanHtml(dv)}
+      </div>
+      <div class="section grid-side">
+        <div class="card">
+          <div class="card-head bordered"><div><div class="card-title">${icon("chart")}${esc(t("equityTitle"))}</div><div class="card-sub">${esc(t("equitySub"))}</div></div><span class="chip-row">${badge("+" + (dv.v3b.return_on_capital_pct ?? "—") + "%", "good")}${badge("PF " + (dv.v3b.profit_factor ?? "—"), "info")}${badge("DD " + (dv.v3b.max_drawdown_pct ?? "—") + "%", "muted")}</span></div>
+          <div class="card-body"><div class="chart-wrap">${CH.equity(eqPts, { w: 760, h: 270 })}</div>
+          <div class="mt12 chart-wrap">${CH.bars(daily, { w: 760, h: 120 })}</div></div>
+        </div>
+        <div class="card">
+          <div class="card-head bordered"><div><div class="card-title">${icon("activity")}${esc(t("whatsNew"))}${newPill}</div><div class="card-sub">${esc(t("whatsNewSub"))}</div></div>${state.newCount > 0 ? `<button class="btn sm" data-act="mark-seen">${esc(t("markSeen"))}</button>` : ""}</div>
+          <div class="card-body" style="max-height:470px;overflow:auto">${timelineHtml(dv)}</div>
+        </div>
+      </div>
+      <div class="section grid-side-r">
+        ${edgeStoryHtml(dv)}
+        <div class="card">
+          <div class="card-head bordered"><div><div class="card-title">${icon("layers")}${esc(t("sessionActivityTitle"))}</div><div class="card-sub">${esc(t("sessionActivitySub"))}</div></div><span class="chip-row"><span class="badge violet">${esc(t("splitTrain"))}</span><span class="badge amber">${esc(t("splitPurge"))}</span><span class="badge info">${esc(t("splitTest"))}</span></span></div>
+          <div class="card-body"><div class="chart-wrap">${CH.sessionActivity(dv.sortedSessions.slice().reverse(), { w: 900, h: 160 })}</div></div>
+        </div>
+      </div>`;
+  }
+
+  // ------------------------------------------------------------------ market tab
+  function marketHtml(dv) {
+    const ls = dv.ls, mkt = ls.market || {}, rows = ls.rows || [];
+    const total = rows.length;
+    const topValue = mkt.top_value || [], topDrops = mkt.top_drops || [], topPeaks = mkt.top_peaks || [];
+    const listTable = (items, cols) => `<div class="table-wrap"><table class="data"><thead><tr>${cols.map(c => `<th class="${c.num ? "tnum" : ""}">${esc(c.label)}</th>`).join("")}</tr></thead><tbody>${items.map(it => `<tr>${cols.map(c => `<td class="${c.num ? "tnum" : ""}">${c.render(it)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    const f = state.marketFilter;
+    let list = rows.slice();
+    if (f.filter === "v3") list = list.filter(r => (r.arms || []).length);
+    else if (f.filter === "champ") list = list.filter(r => r.champion_hit);
+    else if (f.filter === "liq") list = list.filter(r => (r.value || 0) >= 1.5e6);
+    else if (f.filter === "gain") list = list.filter(r => (r.dayret || 0) > 0);
+    else if (f.filter === "lose") list = list.filter(r => (r.dayret || 0) < 0);
+    if (f.q.trim()) { const q = f.q.trim().toLowerCase(); list = list.filter(r => String(r.sym).toLowerCase().includes(q) || String(r.name || "").toLowerCase().includes(q)); }
+    const sortKey = f.sort, dir = f.dir === "asc" ? 1 : -1;
+    list.sort((a, b) => {
+      const va = a[sortKey], vb = b[sortKey];
+      if (sortKey === "sym") return String(va).localeCompare(String(vb)) * dir;
+      if (typeof va === "string" || typeof vb === "string") return String(va || "").localeCompare(String(vb || "")) * dir;
+      return ((va ?? -Infinity) - (vb ?? -Infinity)) * dir;
+    });
+    const shown = list.slice(0, f.limit);
+    const head = (key, label, cls = "tnum") => `<th class="${cls} sortable" data-act="sort-uni" data-key="${key}">${esc(label)}${f.sort === key ? (f.dir === "asc" ? " ↑" : " ↓") : ""}</th>`;
+    const tag = (label, cls, ico) => `<span class="badge ${cls}">${ico ? icon(ico) : ""}${esc(label)}</span>`;
+    const filters = [["all", "fAll"], ["v3", "fV3"], ["champ", "fChamp"], ["liq", "fLiq"], ["gain", "fGain"], ["lose", "fLose"]];
+    return `${alertsHtml(dv)}
+    <div class="section-head"><div><h2 class="section-title">${icon("eye")}${esc(t("marketTitle"))}<span class="en">MARKET LENS</span></h2><div class="section-sub">${esc(t("marketSub"))} — <span class="sym">${esc(ls.date || "")}</span></div></div><span class="chip-row">${tag(t("eligibleUniverse") + " " + total, "info")}${tag(t("advancers") + " " + nf(mkt.advancers, 0), "good")}${tag(t("decliners") + " " + nf(mkt.decliners, 0), "bad")}</span></div>
+    <div class="grid2">
+      <div class="card"><div class="card-head bordered"><div class="card-title">${icon("target")}${esc(t("funnelV3"))}</div><span class="badge good">${(ls.v3_picks || []).length} picks</span></div><div class="card-body">${funnelHtml(ls.funnel_v3 || [], total)}</div></div>
+      <div class="card champ"><div class="card-head bordered"><div class="card-title">${icon("flask")}${esc(t("funnelShadow"))}</div><span class="badge violet">${esc(t("shadow"))}</span></div><div class="card-body">${funnelHtml(ls.funnel_champion || [], total, true)}</div></div>
+    </div>
+    <div class="section grid3">
+      <div class="card"><div class="card-head bordered"><div class="card-title">${icon("chart")}${esc(t("marketTopValue"))}</div></div><div class="card-body tight">${listTable(topValue, [{ label: t("symbol"), render: x => `<span class="sym">${esc(x.sym)}</span>` }, { label: t("name"), render: x => `<span class="small">${esc(x.name || "")}</span>` }, { label: t("value"), num: true, render: x => fmtVal(x.value) }, { label: t("dayret"), num: true, render: x => `<span class="${clsOf(x.dayret)}">${sgn(x.dayret, 2, "%")}</span>` }])}</div></div>
+      <div class="card"><div class="card-head bordered"><div class="card-title">${icon("activity")}${esc(t("marketTopDrops"))}</div></div><div class="card-body tight">${listTable(topDrops, [{ label: t("symbol"), render: x => `<span class="sym">${esc(x.sym)}</span>` }, { label: t("name"), render: x => `<span class="small">${esc(x.name || "")}</span>` }, { label: "AucJ", num: true, render: x => `<span class="neg">${sgn(x.aucj, 2)}%</span>` }, { label: t("arms"), render: x => armBadges(x.arms) }])}</div></div>
+      <div class="card"><div class="card-head bordered"><div class="card-title">${icon("award")}${esc(t("marketTopPeaks"))}</div></div><div class="card-body tight">${listTable(topPeaks, [{ label: t("symbol"), render: x => `<span class="sym">${esc(x.sym)}</span>` }, { label: t("name"), render: x => `<span class="small">${esc(x.name || "")}</span>` }, { label: "CLV", num: true, render: x => nf(x.clv, 2) }, { label: "AucJ", num: true, render: x => `<span class="${clsOf(x.aucj)}">${sgn(x.aucj, 2)}%</span>` }])}</div></div>
+    </div>
+    <div class="section card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("search")}${esc(t("universeTitle"))}<span class="hint">${esc(t("universeSub"))}</span></div></div><span class="badge muted">${esc(ls.date || "")} · 15:11:30</span></div>
+      <div class="card-body">
+        <div class="toolbar">
+          <div class="search-box">${icon("search")}<input id="uni-q" type="search" placeholder="${esc(t("searchPlaceholder"))}" value="${escAttr(f.q)}" autocomplete="off"></div>
+          <div class="seg">${filters.map(([k, key]) => `<button class="seg-btn ${f.filter === k ? "active" : ""}" data-act="uni-filter" data-filter="${k}">${esc(t(key))}</button>`).join("")}</div>
+          <span class="count-note">${esc(t("showing", { a: shown.length, b: list.length }))}</span>
+        </div>
+        <div class="table-wrap tall">
+          <table class="data"><thead><tr>
+            ${head("sym", t("symbol"))}${head("name", t("name"), "")}${head("cls", t("close"))}${head("dayret", t("dayret") + "%")}${head("aucj", "AucJ%")}${head("value", t("value"))}${head("askwall_ratio", t("col_askwallpct"))}${head("obi", "OBI")}${head("exec_buy", t("execbuy") + "%")}${head("size_ratio", t("sizeratio"))}<th>${esc(t("arms"))}</th><th class="c">${esc(t("col_flags"))}</th>
+          </tr></thead><tbody>
+          ${shown.map(r => `<tr class="${r.v3_rank ? "hl" : ""}">
+            <td><span class="sym ${r.v3_rank ? "" : r.champion_hit ? "shadow" : "plain"}">${esc(r.sym)}</span></td>
+            <td><span class="small">${esc(r.name || "")}</span></td>
+            <td class="tnum">${nf(r.cls, 2)}</td>
+            <td class="tnum"><span class="${clsOf(r.dayret)}">${sgn(r.dayret, 2)}</span></td>
+            <td class="tnum"><span class="${(r.aucj || 0) <= -0.27 ? "pos" : "muted"}">${sgn(r.aucj, 2)}</span></td>
+            <td class="tnum">${fmtVal(r.value)}</td>
+            <td class="tnum">${nf((r.askwall_ratio || 0) * 100, 2)}</td>
+            <td class="tnum">${nf(r.obi, 2)}</td>
+            <td class="tnum">${nf(r.exec_buy, 1)}</td>
+            <td class="tnum">${nf(r.size_ratio, 2)}</td>
+            <td>${armBadges(r.arms)}</td>
+            <td class="c nowrap">${r.v3_rank ? tag(t("flagV3") + " #" + r.v3_rank, "good") : ""} ${r.champion_rank ? tag(t("flagShadow"), "violet") : ""}${r.champion_hit && !r.champion_rank ? tag(t("flagShadow"), "violet") : ""}</td>
+          </tr>`).join("")}
+          </tbody></table>
+        </div>
+        ${shown.length < list.length ? `<div class="flex center gap6 mt12"><button class="btn sm" data-act="uni-more">${esc(t("showMore"))}</button><button class="btn sm" data-act="uni-all">${esc(t("showAll"))}</button></div>` : ""}
+      </div>
+    </div>`;
+  }
+
+  // ------------------------------------------------------------------ production tab
+  function productionHtml(dv) {
+    const v3 = dv.v3, v3b = dv.v3b, consts = v3.constants || {};
+    const picks = dv.picks, livePos = v3.live?.positions || [], q = v3.planned_for_next_session?.session_date || "—";
+    const haz = dv.haz, hc = haz.candidates || [];
+    const eqPts = v3b.equity_curve || [], daily = v3b.daily || [];
+    const tradeRows = (v3b.trades || []).filter(x => state.tradesFilter === "all" ? true : state.tradesFilter === "wins" ? (x.pnl_net || 0) > 0 : (x.pnl_net || 0) <= 0);
+    const arms = v3b.arm_hits || {};
+    const armParts = [["arm1_ask_vacuum", "فراغ العروض · Ask Vacuum", "#22d3ee"], ["arm2_auction_peak", "نفضة القمة · Auction Peak", "#a78bfa"], ["arm3_institutional_flow", "التدفق المؤسسي · Inst. Flow", "#34d399"], ["arm4_revived_book", "إحياء الدفتر · Revived Book", "#fbbf24"]].map(([k, lab, c]) => ({ label: lab, value: arms[k]?.n ?? arms[k] ?? 0, color: c }));
+    const exits = v3b.exit_reasons || {};
+    const exitLabel = k => t("exit_" + k) === "exit_" + k ? k : t("exit_" + k);
+    const rules = `<div class="rule-grid">
+      <div class="rule"><div class="rl">${esc(t("close"))}</div><div class="rv">≥ ${nf(consts.min_close, 2)}</div></div>
+      <div class="rule"><div class="rl">${esc(t("value"))}</div><div class="rv">≥ ${fmtVal(consts.min_value)} SAR</div></div>
+      <div class="rule"><div class="rl">${esc(t("arms"))}</div><div class="rv">4 arms · AucJ ≤ -0.27% / -0.10%</div></div>
+      <div class="rule"><div class="rl">${esc(t("stop"))}</div><div class="rv">−1.80%</div></div>
+      <div class="rule"><div class="rl">${esc(t("trigger"))}</div><div class="rv">+0.75% → trail −0.35%</div></div>
+      <div class="rule"><div class="rl">${esc(t("exit"))}</div><div class="rv">14:30 time · 10:00–14:30</div></div>
+    </div>`;
+    return `${alertsHtml(dv)}
+    <div class="section-head"><div><h2 class="section-title">${icon("target")}${esc(t("prodTitle"))}<span class="en">PRODUCTION</span></h2><div class="section-sub">${esc(t("prodSub"))}</div></div><span class="chip-row">${badge("V3 · " + esc(v3.evaluation_time || "15:11:30"), "info")}${badge("Hazim · 10:00–10:55", "amber")}${badge(t("livePositions") + ": " + livePos.length, livePos.length ? "good" : "muted")}</span></div>
+    <div class="grid2">
+      <div class="card glow">
+        <div class="card-head bordered"><div><div class="card-title">${icon("flag")}${esc(t("plannedPicksTitle"))}</div><div class="card-sub">${esc(t("plannedPicksSub", { d: q }))}</div></div>${v3b.replay_matches_official ? badge("replay match", "good", "check") : badge("replay —", "muted")}</div>
+        <div class="card-body">
+          ${picks.length ? picks.map((p, i) => pickRowHtml(p, i, "v3")).join("") : `<div class="empty"><b>${esc(t("noPicks"))}</b>${esc(q)}</div>`}
+          ${livePos.length ? `<hr class="sep"><div class="card-title mb8">${icon("shield")}${esc(t("livePositions"))}</div>${livePos.map(p => `<div class="pick-row"><span class="pick-rank">${esc(p.status === "open" ? "●" : "✓")}</span><div class="pick-main"><div class="pick-name"><b class="ltr">${esc(p.sym)}</b><span class="ar">${esc(p.name || "")}</span>${badge(p.status || "", p.status === "open" ? "good" : "muted")}</div><div class="pick-meta"><span>entry <b>${nf(p.entry, 2)}</b></span><span>exit <b>${p.exit_price ?? "—"}</b></span><span>${esc(p.exit_reason || "—")}</span></div></div><div class="pick-price"><div class="p ${clsOf(p.pnl_net)}">${sgn(p.pnl_net, 2)}</div><div class="q">${esc(p.entry_date || "")}</div></div></div>`).join("")}` : ""}
+          <div class="note mt12">${icon("info")}<span>${esc(t("replayNote", { d: dv.ls.date || "—" }))} · ${esc(t("shadow"))}: ${(dv.champPicks || []).length} — ${esc(t("shadowPicks"))}.</span></div>
+          <hr class="sep">
+          ${rules}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head bordered"><div><div class="card-title">${icon("shield")}${esc(t("hazimTitle"))}</div><div class="card-sub">${esc(t("hazimSub", { d: haz.next_session || q }))}</div></div><span class="badge amber">${hc.length} ${esc(t("hazimTraps"))}</span></div>
+        <div class="card-body">
+          ${hc.length ? `<div class="table-wrap mid"><table class="data"><thead><tr><th>${esc(t("symbol"))}</th><th>${esc(t("name"))}</th><th class="tnum">${esc(t("hazimYc"))}</th><th class="tnum">${esc(t("hazimCut"))}</th><th class="tnum">${esc(t("hazimTrap"))}</th><th>${esc(t("hazimType"))}</th></tr></thead><tbody>${hc.map(c => `<tr><td><span class="sym">${esc(c.sym)}</span></td><td><span class="small">${esc(c.name || "")}</span></td><td class="tnum">${nf(c.yc, 2)}</td><td class="tnum"><span class="neg">${sgn(c.auc_drop, 2)}%</span></td><td class="tnum"><b>${nf(c.trap, 2)}</b></td><td>${c.inst ? badge(t("hazimInst"), "violet") : badge(t("hazimCut"), "amber")}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">${esc(t("noPicks"))}</div>`}
+          <div class="note warn mt12">${icon("alert")}<span>${esc(t("hazimSub", { d: haz.next_session || q }))}</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="section card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("chart")}${esc(t("v3BacktestTitle"))}<span class="hint">${esc(t("v3BacktestSub"))}</span></div></div><span class="chip-row">${badge(esc(t("backtestMeta", { n: v3b.closed_trades, w: v3b.wins, l: v3b.losses, days: v3b.signal_days, pos: v3b.positive_days })), "muted")}</span></div>
+      <div class="card-body">
+        <div class="stat-strip mb12">
+          <div class="stat"><div class="stat-label">${esc(t("netSAR"))}</div><div class="stat-value pos">${sgn(v3b.net_pnl_sar ?? v3b.net, 2)}</div></div>
+          <div class="stat"><div class="stat-label">${esc(t("winRate"))}</div><div class="stat-value">${nf(v3b.win_rate_pct, 2)}<small>%</small></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("profitFactor"))}</div><div class="stat-value">${nf(v3b.profit_factor, 2)}</div></div>
+          <div class="stat"><div class="stat-label">${esc(t("maxDD"))}</div><div class="stat-value neg">${nf(v3b.max_drawdown_pct, 3)}<small>%</small></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("return"))} 10k</div><div class="stat-value pos">${sgn(v3b.return_on_capital_pct, 2)}<small>%</small></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("costs"))}</div><div class="stat-value">${nf(v3b.costs_sar, 2)}<small>SAR</small></div></div>
+        </div>
+        <div class="grid-side">
+          <div><div class="card-title mb8">${icon("chart")}${esc(t("equityTitle"))}</div><div class="chart-wrap">${CH.equity(eqPts, { w: 820, h: 280 })}</div></div>
+          <div><div class="card-title mb8">${icon("activity")}${esc(t("dailyTitle"))}</div><div class="chart-wrap">${CH.bars(daily, { w: 520, h: 200 })}</div>
+            <div class="grid2 mt12">
+              <div class="flex center gap10"><div>${CH.donut(armParts, { size: 128, centerLabel: "arm hits" })}</div><div class="small"><div class="muted bold mb8">${esc(t("armsDist"))}</div>${armParts.map(p => `<div class="flex between gap6"><span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${p.color}"></i> ${esc(state.lang === "ar" ? p.label.split(" · ")[0] : (p.label.split(" · ")[1] || p.label))}</span><b class="mono ltr">${nf(p.value, 0)}</b></div>`).join("")}</div></div>
+              <div class="kv">${Object.entries(exits).map(([k, v]) => `<div class="kv-row"><span class="k">${esc(exitLabel(k))}</span><span class="v">${nf(v.n ?? v, 0)} · ${sgn(v.pnl_net, 2)} SAR</span></div>`).join("")}</div>
+            </div>
+          </div>
+        </div>
+        <hr class="sep">
+        <div class="flex between center wrap gap10 mb8"><div class="card-title">${icon("layers")}${esc(t("tradesTitle"))}<span class="hint">${esc(t("tradesSub"))}</span></div><div class="seg">${[["all", "tAll"], ["wins", "tWins"], ["losses", "tLosses"]].map(([k, key]) => `<button class="seg-btn ${state.tradesFilter === k ? "active" : ""}" data-act="trades-filter" data-filter="${k}">${esc(t(key))}</button>`).join("")}</div></div>
+        <div class="table-wrap tall"><table class="data"><thead><tr><th>#</th><th>${esc(t("entry"))} → ${esc(t("exit"))}</th><th>${esc(t("symbol"))}</th><th>${esc(t("arms"))}</th><th class="tnum">${esc(t("entry"))}</th><th class="tnum">${esc(t("qty"))}</th><th class="tnum">${esc(t("exit"))}</th><th>${esc(t("reason"))}</th><th class="tnum">${esc(t("netSAR"))}</th><th class="tnum">%</th><th class="tnum">AucJ</th></tr></thead><tbody>
+          ${tradeRows.map((x, i) => `<tr><td class="muted mono">${i + 1}</td><td class="nowrap small"><span class="mono">${esc((x.entry_date || "").slice(5))} → ${esc((x.exit_date || "").slice(5))}</span></td><td><div class="name-cell"><b class="ltr">${esc(x.sym)}</b><small>${esc(x.name || "")}</small></div></td><td>${armBadges(x.arms)}</td><td class="tnum">${nf(x.entry, 2)}</td><td class="tnum">${nf(x.qty, 0)}</td><td class="tnum">${nf(x.exit, 2)}</td><td>${badge(exitLabel(x.exit_reason), x.exit_reason === "trailing" ? "good" : x.exit_reason === "stop" ? "bad" : "amber")}</td><td class="tnum ${clsOf(x.pnl_net)}">${sgn(x.pnl_net, 2)}</td><td class="tnum ${clsOf(x.net_pct)}">${sgn(x.net_pct, 2)}</td><td class="tnum">${sgn(x.aucj, 2)}</td></tr>`).join("")}
+        </tbody></table></div>
+      </div>
+    </div>
+    <div class="section grid-side">
+      <div class="card">
+        <div class="card-head bordered"><div><div class="card-title">${icon("terminal")}${esc(t("liveLog"))}<span class="hint">${esc(t("telegramTitle"))}</span></div><div class="card-sub">${esc(t("telegramSub", { bot: dv.tg.bot || "@Tickeromarbot", chat: dv.tg.chat_masked || "***" }))}</div></div><span class="chip-row">${badge(t("tgEvents") + ": " + (dv.tg.log_events || 0), "info")}${badge(dv.tg.configured ? "configured" : "not configured", dv.tg.configured ? "good" : "warn")}</span></div>
+        <div class="card-body">${logTerminalHtml(dv, 18)}</div>
+      </div>
+      <div class="card">
+        <div class="card-head bordered"><div><div class="card-title">${icon("send")}${esc(t("telegramTitle"))}</div><div class="card-sub">${esc(t("telegramSub", { bot: dv.tg.bot || "@Tickeromarbot", chat: dv.tg.chat_masked || "***" }))}</div></div></div>
+        <div class="card-body">
+          <div class="kv">
+            <div class="kv-row"><span class="k">Bot</span><span class="v">${esc(dv.tg.bot || "@Tickeromarbot")}</span></div>
+            <div class="kv-row"><span class="k">Chat</span><span class="v">${esc(dv.tg.chat_masked || "—")}</span></div>
+            <div class="kv-row"><span class="k">${esc(t("status"))}</span><span class="v">${dv.tg.configured ? "✓ configured" : "— missing"}</span></div>
+            <div class="kv-row"><span class="k">${esc(t("tgEvents"))}</span><span class="v">${nf(dv.tg.log_events || 0, 0)}</span></div>
+          </div>
+          ${(dv.tg.recent_log_lines || []).length ? `<div class="mt12 terminal">${dv.tg.recent_log_lines.map(l => `<div class="log-line"><span class="t">${esc(l.time)}</span><span class="m">${esc(l.msg)}</span></div>`).join("")}</div>` : `<div class="note mt12">${icon("info")}<span>${esc(t("tgNoLogs"))}</span></div>`}
+        </div>
+      </div>
+    </div>`;
+  }
+  function logTerminalHtml(dv, limit = 20) {
+    const tail = (dv.col.log_tail || []).slice(-limit);
+    if (!tail.length) return `<div class="empty">${icon("terminal")}<b>${esc(t("logEmpty"))}</b>${esc(t("tgNoLogs"))}</div>`;
+    return `<div class="terminal">${tail.map(l => `<div class="log-line ${esc(l.level)}"><span class="t">${esc(l.time)}</span><span class="m">${esc(l.msg)}</span></div>`).join("")}</div>`;
+  }
+
+  // ------------------------------------------------------------------ lab tab
+  function sourceBadge(src) {
+    const map = { llm: ["violet", "brain"], fallback: ["muted", "refresh"], manual: ["info", "key"], baseline: ["cyan", "target"], oos: ["muted", "file"] };
+    const [cls] = map[src] || ["muted"];
+    return `<span class="badge ${cls}">${esc(src || "—")}</span>`;
+  }
+  function oosShortName(id) {
+    return ({ baseline: "V3 base", cand_v3_inclthu: "V3+Thu", cand_ad_3m_aucj_exthu: "3M aucj ✕Thu", cand_ad_3m_askwall_exthu: "3M wall ✕Thu", cand_ad_3m_aucj_inclthu: "3M aucj", cand_ad_3m_askwall_inclthu: "3M wall", cand_ad_4m_askwall_inclthu: "4M wall", cand_ad_2p5m_askwall_inclthu: "2.5M wall" }[id] || (id || "").slice(-14));
+  }
+  function heatStyle(v) {
+    if (v == null || !isFinite(v)) return "";
+    const a = clamp(Math.abs(v) / 160, 0.08, 0.55);
+    return v >= 0 ? `background:rgba(52,211,153,${a.toFixed(2)});color:#d1fae5` : `background:rgba(251,113,133,${(a * 0.8).toFixed(2)});color:#ffe4e6`;
+  }
+  function labHtml(dv) {
+    const lab = dv.lab, sp = lab.split || {}, oos = lab.oos || [], base = dv.base;
+    const splitTotal = (dv.d.sessions || []).length || 1;
+    const legacyN = (dv.d.sessions || []).filter(s => s.segment === "legacy" || s.segment === "pre-split").length;
+    const trN = (sp.train_days || []).length, puN = (sp.purge_days || []).length, teN = (sp.test_days || []).length;
+    const pct = n => (n / splitTotal * 100).toFixed(2) + "%";
+    const counts = lab.counts || {};
+    const oosPts = oos.map(e => {
+      const isBase = e.run_id === "baseline", isCh = e.run_id === dv.testBest?.run_id;
+      return { x: e.train?.net || 0, y: e.test?.net || 0, label: e.run_id, short: oosShortName(e.run_id), r: isBase || isCh ? 6.5 : 4.8, color: isBase ? "#22d3ee" : isCh ? "#34d399" : (e.archetype === "auction_drop" ? "#a78bfa" : "#fb7185"), showLabel: ["baseline", "cand_ad_4m_askwall_inclthu", "cand_ad_3m_askwall_inclthu", "cand_ad_3m_aucj_inclthu"].includes(e.run_id) };
+    });
+    const r1 = (lab.oos_round1 || []).filter(e => e.run_id !== "baseline");
+    const lb = (lab.leaderboard || []).filter(x => state.lbFilter === "all" ? true : x.archetype === state.lbFilter);
+    const lbArchetypes = Array.from(new Set((lab.leaderboard || []).map(x => x.archetype)));
+    const runs = (lab.runs || []).slice().reverse().filter(x => state.runsFilter === "all" ? true : (x.source || "") === state.runsFilter).slice(0, 20);
+    const icRows = lab.feature_screen?.ic || [];
+    const fOutcome = lab.feature_screen?.outcome || [];
+    const specRules = spec => {
+      const p = spec?.params || {};
+      return `<div class="rule-grid">
+        <div class="rule"><div class="rl">min close</div><div class="rv">≥ ${nf(p.min_close, 2)}</div></div>
+        <div class="rule"><div class="rl">min value</div><div class="rv">≥ ${fmtVal(p.min_value)} SAR</div></div>
+        <div class="rule"><div class="rl">AucJ max</div><div class="rv">≤ ${nf(p.aucj_max, 2)}%</div></div>
+        <div class="rule"><div class="rl">rank by</div><div class="rv">${esc(p.rank_mode || "aucj")}</div></div>
+        <div class="rule"><div class="rl">Thursday</div><div class="rv">${p.exclude_thursday ? "excluded" : "included"}</div></div>
+        <div class="rule"><div class="rl">max positions</div><div class="rv">${nf(p.max_positions, 0)}</div></div>
+      </div>`;
+    };
+    const candCard = (e, kind) => {
+      if (!e) return "";
+      const isOos = e.run_id === dv.testBest?.run_id, isTr = e.run_id === dv.trainBest?.run_id;
+      return `<div class="cand-card ${isOos ? "champion" : ""}">
+        <div class="cand-head"><div><span class="cand-id">${esc(e.run_id)}</span><div class="small muted mt8">${esc(e.description || e.hypothesis || "")}</div></div>${badge(kind, isOos ? "good" : "violet", "award")}</div>
+        <div class="cand-stats">
+          <div class="cand-stat"><div class="l">${esc(t("train"))}</div><div class="v ${clsOf(e.train?.net)}">${sgn(e.train?.net, 2)}</div></div>
+          <div class="cand-stat"><div class="l">${esc(t("test"))} OOS</div><div class="v ${clsOf(e.test?.net)}">${sgn(e.test?.net, 2)}</div></div>
+          <div class="cand-stat"><div class="l">${esc(t("winRate"))}</div><div class="v">${nf(e.test?.win_rate_pct, 1)}%</div></div>
+          <div class="cand-stat"><div class="l">PF</div><div class="v">${nf(e.test?.profit_factor, 2)}</div></div>
+          <div class="cand-stat"><div class="l">${esc(t("trades"))}</div><div class="v">${nf(e.test?.closed_trades, 0)}</div></div>
+          <div class="cand-stat"><div class="l">${esc(t("maxDD"))}</div><div class="v">${nf(e.test?.max_drawdown_pct, 2)}%</div></div>
+          <div class="cand-stat"><div class="l">${esc(t("train"))} n</div><div class="v">${nf(e.train?.closed_trades, 0)}</div></div>
+          <div class="cand-stat"><div class="l">OOS ${esc(t("eligible"))}</div><div class="v">${e.test?.eligible ? "yes" : "no"}</div></div>
+        </div>
+        <div class="mt12">${specRules(e.spec)}</div>
+        <div class="mt12">${badge(t("shadow"), "violet", "lock")} ${badge(t("notApproved"), "warn")}</div>
+      </div>`;
+    };
+    return `${alertsHtml(dv)}
+    <div class="section-head"><div><h2 class="section-title">${icon("flask")}${esc(t("labTitle"))}<span class="en">RESEARCH LAB</span></h2><div class="section-sub">${esc(t("labSub"))}</div></div><span class="chip-row">${badge(t("labRuns") + " " + nf(counts.total, 0), "info")}${badge(t("labKept") + " " + nf(counts.kept, 0), "good")}${badge(t("labLlm") + " " + nf(counts.llm, 0), "violet")}</span></div>
+    <div class="card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("layers")}${esc(t("splitTitle"))}</div><div class="card-sub">${esc(t("splitSub", { n: sp.total_sessions || dv.complete.length, p: (sp.purge_days || []).join(", "), tr: trN, te: teN }))}</div></div></div>
+      <div class="card-body">
+        <div class="split-vis">
+          ${legacyN ? `<div class="split-seg legacy" style="width:${pct(legacyN)}">${esc(t("splitLegacy"))} (${legacyN})</div>` : ""}
+          <div class="split-seg train" style="width:${pct(trN)}">${esc(t("splitTrain"))} ${trN} · ${esc((sp.train_days || [])[0] || "")} → ${esc((sp.train_days || []).slice(-1)[0] || "")}</div>
+          <div class="split-seg purge" style="width:${pct(puN)}">${esc(t("splitPurge"))} ${puN}</div>
+          <div class="split-seg test" style="width:${pct(teN)}">${esc(t("splitTest"))} ${teN} · ${esc((sp.test_days || [])[0] || "")} → ${esc((sp.test_days || []).slice(-1)[0] || "")}</div>
+        </div>
+        <div class="split-labels"><span>${esc((dv.d.sessions || [])[0]?.date || "")}</span><span>${esc(dv.ls.date || "")}</span></div>
+        <div class="stat-strip mt12">
+          <div class="stat"><div class="stat-label">${esc(t("labRuns"))}</div><div class="stat-value">${nf(counts.total, 0)}</div></div>
+          <div class="stat"><div class="stat-label">${esc(t("labEligible"))}</div><div class="stat-value">${nf(counts.eligible, 0)}</div></div>
+          <div class="stat"><div class="stat-label">${esc(t("labKept"))}</div><div class="stat-value">${nf(counts.kept, 0)}</div></div>
+          <div class="stat"><div class="stat-label">${esc(t("labLlm"))}</div><div class="stat-value">${nf(counts.llm, 0)}</div></div>
+          <div class="stat"><div class="stat-label">${esc(t("labFallback"))}</div><div class="stat-value">${nf(counts.fallback, 0)}</div></div>
+          <div class="stat"><div class="stat-label">${esc(t("manual"))}</div><div class="stat-value">${nf(counts.manual, 0)}</div></div>
+          <div class="stat"><div class="stat-label">auction_drop</div><div class="stat-value">${nf(counts.by_archetype?.auction_drop || 0, 0)}</div></div>
+          <div class="stat"><div class="stat-label">ml_ridge</div><div class="stat-value">${nf(counts.by_archetype?.ml_ridge_ranker || 0, 0)}</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><div><h3 class="section-title">${icon("award")}${esc(t("oosTitle"))}<span class="en">OUT-OF-SAMPLE</span></h3><div class="section-sub">${esc(t("oosSub"))}</div></div><span class="chip-row">${base ? badge(`baseline ${sgn(base.train?.net, 2)} → ${sgn(base.test?.net, 2)}`, "info") : ""}${dv.testBest ? badge(`${oosShortName(dv.testBest.run_id)} ${sgn(dv.testBest.train?.net, 2)} → ${sgn(dv.testBest.test?.net, 2)}`, "good", "check") : ""}</span></div>
+      <div class="grid-side">
+        <div class="card">
+          <div class="card-head bordered"><div><div class="card-title">${icon("chart")}${esc(t("oosTitle"))}</div><div class="card-sub">${esc(t("oosSub"))}</div></div><div class="legend"><span><i style="background:#22d3ee"></i>baseline</span><span><i style="background:#34d399"></i>OOS leader</span><span><i style="background:#a78bfa"></i>auction_drop</span><span><i style="background:#fb7185"></i>V3 / ML</span></div></div>
+          <div class="card-body"><div class="chart-wrap">${CH.scatter(oosPts, { w: 560, h: 350 })}</div></div>
+        </div>
+        <div class="stack">
+          ${candCard(dv.testBest, "OOS LEADER")}
+          ${dv.trainBest && dv.trainBest.run_id !== dv.testBest?.run_id ? candCard(dv.trainBest, "BEST TRAIN") : ""}
+        </div>
+      </div>
+      <div class="card mt16">
+        <div class="card-head bordered"><div><div class="card-title">${icon("layers")}${esc(t("oosTitle"))}<span class="hint">${esc(t("oosSub"))}</span></div></div>${badge(esc(lab.oos_generated || ""), "muted")}</div>
+        <div class="card-body tight">
+          <div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("r1Run"))}</th><th>${esc(t("archetype"))}</th><th class="tnum">${esc(t("train"))} SAR</th><th class="tnum">${esc(t("col_testNet"))}</th><th class="tnum">${esc(t("col_testWr"))}%</th><th class="tnum">${esc(t("col_testPf"))}</th><th class="tnum">${esc(t("trades"))}</th><th class="tnum">${esc(t("col_testDd"))}%</th><th>${esc(t("eligible"))}</th></tr></thead><tbody>
+            ${oos.map(e => { const dlt = (e.test?.net || 0) - (base?.test?.net || 0); return `<tr class="${e.run_id === dv.testBest?.run_id ? "hl" : ""}"><td><span class="mono ltr small">${esc(e.run_id)}</span></td><td>${badge(e.archetype || "—", e.archetype === "auction_drop" ? "violet" : "muted")}</td><td class="tnum">${sgn(e.train?.net, 2)}</td><td class="tnum"><span class="heat" style="${heatStyle(e.test?.net)}">${sgn(e.test?.net, 2)}</span></td><td class="tnum">${nf(e.test?.win_rate_pct, 2)}</td><td class="tnum">${nf(e.test?.profit_factor, 2)}</td><td class="tnum">${nf(e.test?.closed_trades, 0)}</td><td class="tnum">${nf(e.test?.max_drawdown_pct, 3)}</td><td>${e.test?.eligible ? badge(t("eligible"), "good") : badge(t("notEligible"), "bad")}<span class="small muted ltr"> ${e.run_id === "baseline" ? "" : sgn(dlt, 1)}</span></td></tr>`; }).join("")}
+          </tbody></table></div>
+        </div>
+      </div>
+      ${r1.length ? `<div class="card mt16">
+        <div class="card-head bordered"><div><div class="card-title">${icon("alert")}${esc(t("r1Title"))}<span class="hint">${esc(t("r1Sub"))}</span></div></div>${badge("round 1 · rejected", "bad")}</div>
+        <div class="card-body tight"><div class="table-wrap mid"><table class="data"><thead><tr><th>${esc(t("r1Run"))}</th><th>${esc(t("archetype"))}</th><th class="tnum">${esc(t("train"))} SAR</th><th class="tnum">${esc(t("col_testNet"))}</th><th class="tnum">${esc(t("col_testWr"))}%</th><th class="tnum">${esc(t("col_testPf"))}</th><th class="tnum">${esc(t("trades"))}</th><th>${esc(t("description"))}</th></tr></thead><tbody>${r1.map(e => `<tr><td><span class="mono ltr small">${esc(e.run_id)}</span></td><td>${badge(e.archetype || "—", "muted")}</td><td class="tnum">${sgn(e.train_net, 2)}</td><td class="tnum"><span class="heat" style="${heatStyle(e.test_net)}">${sgn(e.test_net, 2)}</span></td><td class="tnum">${nf(e.test_wr, 2)}</td><td class="tnum">${nf(e.test_pf, 2)}</td><td class="tnum">${nf(e.test_trades, 0)}</td><td class="small muted">${esc((e.description || "").slice(0, 90))}</td></tr>`).join("")}</tbody></table></div></div>
+      </div>` : ""}
+    </div>
+    <div class="section grid-side">
+      <div class="card">
+        <div class="card-head bordered"><div><div class="card-title">${icon("chart")}${esc(t("featureTitle"))}<span class="hint">${esc(t("featureSub"))}</span></div></div>${badge("train only", "violet")}</div>
+        <div class="card-body">
+          <div class="chart-wrap">${CH.icBars(icRows, { w: 640, h: 330 })}</div>
+          <div class="small muted mt8"><b>${esc(t("featureOutcome"))}</b> ${fOutcome.slice(0, 3).map(esc).join(" · ")}</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head bordered"><div><div class="card-title">${icon("book")}${esc(t("libraryTitle"))}<span class="hint">${esc(t("librarySub"))}</span></div></div><span class="badge muted">${(lab.docs || []).length} docs</span></div>
+        <div class="card-body"><div class="doc-grid">${(lab.docs || []).slice(0, 8).map(dc => `<button class="doc-item" data-act="open-doc" data-doc="${escAttr(dc.id)}"><span class="doc-ico">${icon((dc.kind === "research" || dc.kind === "study") ? "code" : "file")}</span><span><span class="doc-name">${esc(dc.title || dc.name)}</span><span class="doc-meta">${esc(dc.name)} · ${esc(String(dc.modified || "").slice(0, 16))}</span></span></button>`).join("")}</div></div>
+      </div>
+    </div>
+    <div class="section card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("award")}${esc(t("leaderboardTitle"))}<span class="hint">${esc(t("leaderboardSub"))}</span></div></div><div class="seg"><button class="seg-btn ${state.lbFilter === "all" ? "active" : ""}" data-act="lb-filter" data-filter="all">${esc(t("fAll"))}</button>${lbArchetypes.map(a => `<button class="seg-btn ${state.lbFilter === a ? "active" : ""}" data-act="lb-filter" data-filter="${escAttr(a)}">${esc(a)}</button>`).join("")}</div></div>
+      <div class="card-body tight"><div class="table-wrap tall"><table class="data"><thead><tr><th>#</th><th>${esc(t("r1Run"))}</th><th>${esc(t("source"))}</th><th>${esc(t("archetype"))}</th><th class="tnum">${esc(t("score"))} (${esc(t("train"))})</th><th class="tnum">${esc(t("winRate"))}%</th><th class="tnum">PF</th><th class="tnum">${esc(t("trades"))}</th><th class="tnum">DD%</th><th class="tnum">${esc(t("col_testNet"))}</th><th>${esc(t("eligible"))}</th><th>${esc(t("description"))}</th></tr></thead><tbody>
+        ${lb.slice(0, 20).map((x, i) => `<tr class="${x.oos ? "hl" : ""}"><td class="muted mono">${i + 1}</td><td><span class="mono ltr small">${esc(x.run_id)}</span></td><td>${sourceBadge(x.source)}</td><td>${badge(x.archetype || "—", x.archetype === "auction_drop" ? "violet" : "muted")}</td><td class="tnum ${clsOf(x.score)}">${sgn(x.score, 2)}</td><td class="tnum">${nf(x.win_rate_pct, 2)}</td><td class="tnum">${nf(x.profit_factor, 2)}</td><td class="tnum">${nf(x.closed_trades, 0)}</td><td class="tnum">${nf(x.max_drawdown_pct, 3)}</td><td class="tnum">${x.oos ? `<span class="heat" style="${heatStyle(x.oos.test_net)}">${sgn(x.oos.test_net, 2)}</span>` : `<span class="muted">—</span>`}</td><td>${x.eligible === "true" || x.eligible === true ? badge(t("eligible"), "good") : badge(t("notEligible"), "bad")}</td><td class="small muted ellipsis" style="max-width:260px" title="${escAttr(x.description || "")}">${esc((x.description || "").slice(0, 80))}</td></tr>`).join("")}
+      </tbody></table></div></div>
+    </div>
+    <div class="section grid-side">
+      <div class="card">
+        <div class="card-head bordered"><div><div class="card-title">${icon("activity")}${esc(t("runsTitle"))}<span class="hint">${esc(t("runsSub"))}</span></div></div><div class="seg">${[["all", "fAll"], ["llm", "llm"], ["fallback", "fallback"], ["manual", "manual"]].map(([k, key]) => `<button class="seg-btn ${state.runsFilter === k ? "active" : ""}" data-act="runs-filter" data-filter="${k}">${esc(t(key))}</button>`).join("")}</div></div>
+        <div class="card-body tight"><div class="table-wrap mid"><table class="data"><thead><tr><th>${esc(t("r1Run"))}</th><th>${esc(t("source"))}</th><th>${esc(t("archetype"))}</th><th class="tnum">${esc(t("score"))}</th><th class="tnum">${esc(t("trades"))}</th><th class="tnum">PF</th><th>${esc(t("kept"))}</th></tr></thead><tbody>${runs.map(x => `<tr><td><span class="mono ltr small">${esc(x.run_id)}</span></td><td>${sourceBadge(x.source)}</td><td class="small">${esc(x.archetype || "")}</td><td class="tnum ${clsOf(x.score)}">${sgn(x.score, 2)}</td><td class="tnum">${nf(x.closed_trades, 0)}</td><td class="tnum">${nf(x.profit_factor, 2)}</td><td>${x.kept_bool ? badge(t("kept"), "good") : `<span class="muted small">${esc(t("rejected"))}</span>`}</td></tr>`).join("")}</tbody></table></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head bordered"><div><div class="card-title">${icon("file")}${esc(t("reportsTitle"))}<span class="hint">${esc(t("reportsSub"))}</span></div></div><span class="badge muted">${(lab.reports || []).length} files</span></div>
+        <div class="card-body tight"><div class="table-wrap mid"><table class="data"><thead><tr><th>${esc(t("type"))}</th><th>${esc(t("details"))}</th><th class="tnum">${esc(t("time"))}</th></tr></thead><tbody>${(lab.reports || []).slice(0, 28).map(r => `<tr><td><span class="cat ${escAttr(r.category)}">${esc(r.category)}</span></td><td><span class="small mono ltr">${esc(r.name)}</span><div class="small muted ellipsis" style="max-width:300px">${esc(r.headline || "")}</div></td><td class="tnum small">${esc(String(r.modified || "").slice(5, 16))}</td></tr>`).join("")}</tbody></table></div></div>
+      </div>
+    </div>`;
+  }
+
+  // ------------------------------------------------------------------ forward tab
+  function forwardHtml(dv) {
+    const fwd = dv.fwd, oos = dv.lab.oos || [];
+    const wd = fwd.sessions || [];
+    const cands = fwd.candidates || {};
+    const rulesOf = spec => {
+      const p = spec?.params || {};
+      if (spec?.archetype === "v3_rule_variant") return `<div class="rule-grid"><div class="rule"><div class="rl">min close</div><div class="rv">≥ ${nf(p.min_close, 2)}</div></div><div class="rule"><div class="rl">arms</div><div class="rv">${esc((p.use_arms || []).join(", "))}</div></div><div class="rule"><div class="rl">Thursday</div><div class="rv">${p.exclude_thursday ? "excluded" : "included"}</div></div><div class="rule"><div class="rl">rank</div><div class="rv">${esc(p.rank_mode || "arms_aucj")}</div></div></div>`;
+      return `<div class="rule-grid"><div class="rule"><div class="rl">min close</div><div class="rv">≥ ${nf(p.min_close, 2)}</div></div><div class="rule"><div class="rl">min value</div><div class="rv">≥ ${fmtVal(p.min_value)} SAR</div></div><div class="rule"><div class="rl">AucJ max</div><div class="rv">≤ ${nf(p.aucj_max, 2)}%</div></div><div class="rule"><div class="rl">rank by</div><div class="rv">${esc(p.rank_mode || "aucj")}</div></div><div class="rule"><div class="rl">Thursday</div><div class="rv">${p.exclude_thursday ? "excluded" : "included"}</div></div><div class="rule"><div class="rl">max positions</div><div class="rv">${nf(p.max_positions, 0)}</div></div></div>`;
+    };
+    return `${alertsHtml(dv)}
+    <div class="section-head"><div><h2 class="section-title">${icon("rocket")}${esc(t("fwdTitle"))}<span class="en">FORWARD VALIDATION</span></h2><div class="section-sub">${esc(t("fwdSub"))}</div></div><span class="chip-row">${badge(t("fwdStatus") + ": " + (fwd.status || "—"), wd.length ? "good" : "amber")}${badge(t("shadow"), "violet")}${badge(t("notApproved"), "warn")}</span></div>
+    <div class="grid-side">
+      <div class="card">
+        <div class="card-head bordered"><div><div class="card-title">${icon("clock")}${esc(t("fwdStatus"))}</div><div class="card-sub">${esc(t("fwdSub"))}</div></div><span class="badge ${wd.length ? "good" : "amber"}">${esc(fwd.status || "")}</span></div>
+        <div class="card-body">
+          <div class="stat-strip mb12">
+            <div class="stat"><div class="stat-label">${esc(t("fwdStartAfter"))}</div><div class="stat-value">${esc(fwd.start_after || "2026-12-29")}</div></div>
+            <div class="stat"><div class="stat-label">${esc(t("fwdSessions"))}</div><div class="stat-value">${nf(wd.length, 0)}</div></div>
+            <div class="stat"><div class="stat-label">${esc(t("fwdCandidates"))}</div><div class="stat-value">${Object.keys(cands).length}</div></div>
+            <div class="stat"><div class="stat-label">${esc(t("fwdApproval"))}</div><div class="stat-value neg" style="font-size:12px">${esc(t("notApproved"))}</div></div>
+          </div>
+          ${wd.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("date"))}</th><th class="tnum">net</th></tr></thead><tbody>${wd.map(x => `<tr><td class="mono">${esc(x)}</td><td class="tnum">${esc(x)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">${icon("clock")}<b>${esc(t("fwdWaitTitle"))}</b>${esc(t("fwdWaitBody"))}</div>`}
+          <div class="note violet mt12">${icon("lock")}<span><b>${esc(t("fwdNotApproved"))}</b> — ${esc(t("fwdNotApprovedBody"))}</span></div>
+          <div class="flex gap6 wrap mt12"><button class="btn sm" data-act="open-doc" data-doc="forward_validation">${icon("book")}${esc(t("fwdDoc"))}</button>${badge("studies/forward_tracker.py", "muted", "code")}</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head bordered"><div><div class="card-title">${icon("clock")}${esc(t("fwdLedgerTitle"))}</div><div class="card-sub">${esc(t("fwdSub"))}</div></div></div>
+        <div class="card-body">
+          <div class="empty"><b>${esc(t("fwdWaitTitle"))}</b>${esc(t("fwdWaitBody"))}</div>
+          <hr class="sep">
+          <div class="kv">
+            <div class="kv-row"><span class="k">${esc(t("fwdStartAfter"))}</span><span class="v">${esc(fwd.start_after || "2026-12-29")}</span></div>
+            <div class="kv-row"><span class="k">${esc(t("fwdSessions"))}</span><span class="v">${nf(wd.length, 0)}</span></div>
+            <div class="kv-row"><span class="k">${esc(t("fwdStatus"))}</span><span class="v">${esc(fwd.status || "")}</span></div>
+            <div class="kv-row"><span class="k">${esc(t("lastSync"))}</span><span class="v">${esc(fwd.ledger_generated || "—")}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><div><h3 class="section-title">${icon("lock")}${esc(t("fwdCandidates"))}<span class="en">FROZEN · PAPER ONLY</span></h3><div class="section-sub">${esc(t("fwdSub"))}</div></div></div>
+      <div class="grid2">
+        ${Object.entries(cands).map(([rid, c]) => { const ev = oos.find(e => e.run_id === rid); return `<div class="cand-card ${rid === dv.testBest?.run_id ? "champion" : ""}">
+          <div class="cand-head"><div><span class="cand-id">${esc(rid)}</span><div class="small muted mt8">${esc(c.role || "")}</div></div><div class="chip-row">${badge(t("shadow"), "violet")}${ev ? badge(`train ${sgn(ev.train?.net, 1)} → OOS ${sgn(ev.test?.net, 1)}`, clsOf(ev.test?.net) === "pos" ? "good" : "muted") : ""}</div></div>
+          <div class="mt12">${rulesOf(c.spec)}</div>
+          <div class="mt12 small muted">${esc(c.spec?.hypothesis || c.spec?.description || "")}</div>
+        </div>`; }).join("")}
+      </div>
+    </div>`;
+  }
+
+  // ------------------------------------------------------------------ data tab
+  function sessionsTableHtml(dv) {
+    const segBadge = s => ({ train: ["violet", t("splitTrain")], purge: ["amber", t("splitPurge")], test: ["info", t("splitTest")], legacy: ["muted", t("splitLegacy")], "pre-split": ["muted", t("splitLegacy")] }[s] || ["muted", s || "—"]);
+    const list = dv.sortedSessions.filter(s => state.sessFilter === "all" ? true : state.sessFilter === "complete" ? s.core_complete : state.sessFilter === "legacy" ? !s.core_complete : s.segment === state.sessFilter);
+    return `<div class="card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("db")}${esc(t("sessionsTitle"))}<span class="hint">${esc(t("sessionsSub"))}</span></div></div><div class="seg">${[["all", "fAll"], ["complete", "complete"], ["legacy", "incomplete"], ["train", "splitTrain"], ["test", "splitTest"]].map(([k, key]) => `<button class="seg-btn ${state.sessFilter === k ? "active" : ""}" data-act="sess-filter" data-filter="${k}">${esc(t(key))}</button>`).join("")}</div></div>
+      <div class="card-body tight"><div class="table-wrap tall"><table class="data"><thead><tr><th>${esc(t("date"))}</th><th>${esc(t("splitTrain"))}</th><th>${esc(t("status"))}</th><th class="tnum">${esc(t("rawSymbols"))}</th><th class="tnum">ticks</th><th>${esc(t("span"))}</th><th class="tnum">${esc(t("gaps"))}</th><th class="tnum">MB</th><th class="tnum">V3 ${esc(t("trades"))}</th><th class="tnum">V3 ${esc(t("netSAR"))}</th><th class="tnum">files</th></tr></thead><tbody>
+        ${list.map(s => { const [sc, sl] = segBadge(s.segment); const cov = s.first_time ? `${s.first_time} → ${s.last_time}` : "—"; return `<tr class="${s.core_complete ? "" : "dim"}"><td class="mono nowrap">${esc(s.date)} <span class="muted small">${esc(s.weekday || "")}</span></td><td>${badge(sl, sc)}</td><td>${s.core_complete ? badge(t("complete"), "good", "check") : badge(t("incomplete"), "warn", "alert")}</td><td class="tnum">${nf(s.symbols, 0)}</td><td class="tnum">${nf(s.quotes_rows, 0)}</td><td class="small mono ltr">${esc(cov)}</td><td class="tnum">${s.core_complete ? nf(s.gaps_over_90s ?? 0, 0) : "—"}</td><td class="tnum">${nf(s.core_size_mb ?? s.size_mb, 1)}</td><td class="tnum">${s.v3 ? nf(s.v3.trades, 0) : "—"}</td><td class="tnum ${clsOf(s.v3?.pnl_net)}">${s.v3 ? sgn(s.v3.pnl_net, 2) : "—"}</td><td class="tnum">${Object.keys(s.files || {}).length}</td></tr>`; }).join("")}
+      </tbody></table></div></div>
+    </div>`;
+  }
+  function dataHtml(dv) {
+    const col = dv.col, br = dv.br, sys = dv.sys, mach = sys.machine || {}, ls = dv.ls;
+    const tasks = [[t("taskMain"), col.schedule], [t("taskGuard"), col.guard]].filter(x => x[1]);
+    const files = ls.core_files || {};
+    const totalBytes = Object.values(files).reduce((a, f) => a + (f.bytes || 0), 0) || 1;
+    const fileRows = Object.entries(files).map(([name, f]) => `<div class="pick-row"><span class="pick-rank">${icon("db")}</span><div class="pick-main"><div class="pick-name"><b class="ltr">${esc(name)}.parquet</b>${badge(`${nf(f.rows, 0)} rows`, "info")}</div><div class="pick-meta"><span>updated <b>${esc(String(f.mtime || "").slice(11))}</b></span><span>${nf((f.bytes || 0) / 1e6, 2)} MB</span></div><div class="meter"><span style="width:${((f.bytes || 0) / totalBytes * 100).toFixed(1)}%"></span></div></div><div class="pick-price"><div class="p">${nf((f.bytes || 0) / 1e6, 2)}</div><div class="q">MB</div></div></div>`).join("");
+    return `${alertsHtml(dv)}
+    <div class="section-head"><div><h2 class="section-title">${icon("db")}${esc(t("dataTitle"))}<span class="en">DATA & COLLECTOR</span></h2><div class="section-sub">${esc(t("dataSub"))}</div></div><span class="chip-row">${badge(t("lastSync") + ": " + (col.last_log_time || "—"), "muted")}${badge(col.log_file || "no log yet", col.log_file ? "info" : "muted")}</span></div>
+    <div class="grid-side">
+      <div class="card">
+        <div class="card-head bordered"><div><div class="card-title">${icon("terminal")}${esc(t("logTitle"))}<span class="hint">${esc(t("logSub"))}</span></div></div><span class="chip-row">${col.status === "RECORDING" ? badge(t("recording"), "good", "activity") : badge(t(dv.col.status === "IDLE" ? "idle" : dv.col.status === "STALE" ? "stale" : "notStarted"), "muted")}${badge(`errors ${nf(col.log_errors || 0)} · warns ${nf(col.log_warns || 0)}`, (col.log_errors || 0) ? "bad" : (col.log_warns || 0) ? "warn" : "good")}</span></div>
+        <div class="card-body">${logTerminalHtml(dv, 26)}${col.log_tail?.length ? `<div class="small muted mt8">${esc(col.log_tail.length)} lines buffered · ${esc(col.log_file || "")}</div>` : ""}</div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <div class="card-head bordered"><div><div class="card-title">${icon("activity")}${esc(t("collectorTitle"))}</div><div class="card-sub">${esc(t("collectorSub"))}</div></div></div>
+          <div class="card-body"><div class="kv">
+            <div class="kv-row"><span class="k">${esc(t("status"))}</span><span class="v">${esc(col.status || "—")}${col.in_session_window ? " · in window" : ""}</span></div>
+            <div class="kv-row"><span class="k">${esc(t("nextOpen"))}</span><span class="v">${esc(col.next_open || "live now")}${(col.seconds_to_next_open ?? 0) > 0 ? ` · ${esc(fmtCountdown(Math.max(0, col.seconds_to_next_open - (Date.now() - state.snapshotAt) / 1000)))}` : ""}</span></div>
+            <div class="kv-row"><span class="k">${esc(t("session"))} 09:28–15:22</span><span class="v">${esc((col.session_times?.start || "09:28") + " → " + (col.session_times?.stop || "15:22"))}</span></div>
+            <div class="kv-row"><span class="k">Lock</span><span class="v">${col.lock?.exists ? "present" : "none"}</span></div>
+            <div class="kv-row"><span class="k">${esc(t("first_live"))}</span><span class="v">${esc(col.first_live_session || "—")}</span></div>
+          </div>
+          ${tasks.length ? `<hr class="sep"><div class="small muted bold mb8">${esc(t("machineTitle"))}</div><div class="kv">${tasks.map(([lab, tk]) => `<div class="kv-row"><span class="k">${esc(lab)}</span><span class="v">${esc(tk?.state || "—")}${tk?.next_run ? " · " + esc(tk.next_run) : ""}</span></div>`).join("")}</div>` : ""}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head bordered"><div><div class="card-title">${icon("browser")}${esc(t("browserTitle"))}</div><div class="card-sub">${esc(t("browserSub"))}</div></div><span class="chip-row">${br.process_running ? badge(t("running"), "good", "activity") : badge(t("idle"), "muted")}${br.version ? badge(br.version, "info") : ""}</span></div>
+          <div class="card-body"><div class="kv">
+            <div class="kv-row"><span class="k">engine</span><span class="v">${esc(br.engine || "agent-browser")}</span></div>
+            <div class="kv-row"><span class="k">${esc(t("session"))}</span><span class="v">${esc(br.session || "—")} · ${br.headed ? "headed" : "headless"}</span></div>
+            <div class="kv-row"><span class="k">URL</span><span class="v" style="font-size:10.5px">${esc(br.url || "—")}</span></div>
+            <div class="kv-row"><span class="k">profile</span><span class="v">${esc(br.profile?.path || "—")} · ${nf(br.profile?.files, 0)} files · ${nf(br.profile?.size_mb, 1)} MB</span></div>
+            <div class="kv-row"><span class="k">viewport</span><span class="v">${esc(br.viewport || "—")} · min rows ${esc(br.min_rows ?? "—")}</span></div>
+            <div class="kv-row"><span class="k">process</span><span class="v">${br.process ? `pid ${br.process.id} · ${nf(br.process.mem_mb, 1)} MB · since ${esc(br.process.started || "—")}` : "not running"}</span></div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+    <div class="section grid-side">
+      <div class="card">
+        <div class="card-head bordered"><div><div class="card-title">${icon("chart")}${esc(t("sessionActivityTitle"))}</div><div class="card-sub">${esc(t("sessionActivitySub"))}</div></div></div>
+        <div class="card-body"><div class="chart-wrap">${CH.sessionActivity(dv.sortedSessions.slice().reverse(), { w: 900, h: 170 })}</div></div>
+      </div>
+      <div class="card">
+        <div class="card-head bordered"><div><div class="card-title">${icon("file")}${esc(t("filesTitle"))}<span class="hint">${esc(t("filesSub"))}</span></div></div><span class="badge info">${esc(ls.date || "")}</span></div>
+        <div class="card-body">${fileRows || `<div class="empty">${esc(t("noData"))}</div>`}
+          <div class="note mt12">${icon("info")}<span>${esc(ls.coverage?.first_time || "—")} → ${esc(ls.coverage?.last_time || "—")} · ${nf(ls.symbols?.quotes_symbols ?? ls.symbols?.eligible, 0)} raw symbols · ${nf(ls.coverage?.gaps_over_90s ?? 0, 0)} gaps &gt; 90s · legacy extras ignored (old engine).</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="section">${sessionsTableHtml(dv)}</div>`;
+  }
+
+  // ------------------------------------------------------------------ system tab
+  function systemHtml(dv) {
+    const tests = dv.tests || {}, checks = tests.checks || [], chk = tests.checks || [];
+    const passed = tests.passed || 0, total = tests.total || 0, pct = total ? Math.round((passed / total) * 100) : 0;
+    const groups = {};
+    chk.forEach(c => { (groups[c.group] = groups[c.group] || []).push(c); });
+    const mach = dv.sys.machine || {}, power = mach.power || {};
+    const tasks = [[t("taskMain"), dv.col.schedule], [t("taskGuard"), dv.col.guard]].filter(x => x[1]);
+    const runs = state.ghRuns || [];
+    const runBadge = r => { const c = r.conclusion || r.status || ""; const cls = c === "success" ? "good" : c === "failure" ? "bad" : c === "in_progress" || c === "queued" ? "info" : "muted"; return badge(c || "—", cls); };
+    const sleepTxt = v => v == null ? "—" : (v === 0 ? t("disabled") : `${nf(v, 1)} ${t("minutes")}`);
+    const ghUrl = state.user && CFG.publicRepo ? `https://github.com/${CFG.publicRepo}` : (CFG.publicRepo ? `https://github.com/${CFG.publicRepo}` : null);
+    return `${alertsHtml(dv)}
+    <div class="section-head"><div><h2 class="section-title">${icon("cpu")}${esc(t("sysTitle"))}<span class="en">SYSTEM & TESTS</span></h2><div class="section-sub">${esc(t("sysSub"))}</div></div><span class="chip-row">${badge(`tests ${passed}/${total}`, (tests.failed || 0) ? "bad" : "good", "check")}${badge(state.localMode ? t("localModeShort") : (state.user ? "@" + state.user.login : t("privateData")), "info", "lock")}</span></div>
+    <div class="grid-side">
+      <div class="card">
+        <div class="card-head bordered"><div><div class="card-title">${icon("shield")}${esc(t("checksTitle"))}<span class="hint">${esc(t("checksSub", { p: passed, w: tests.warnings || 0, f: tests.failed || 0 }))}</span></div></div><div class="checks-summary"><div class="ring ${(tests.failed || 0) ? "bad" : (tests.warnings || 0) ? "warn" : ""}" style="--p:${pct}"><span>${pct}%</span></div></div></div>
+        <div class="card-body tight">
+          ${Object.entries(groups).map(([g, list]) => `<div class="small muted bold mt8 mb8" style="text-transform:uppercase;letter-spacing:.06em">${esc(g)}</div><div class="table-wrap mb12"><table class="data"><tbody>${list.map(c => `<tr><td style="width:26px">${c.status === "pass" ? `<span class="pos">${icon("check")}</span>` : c.status === "warn" ? `<span class="warn-c">${icon("alert")}</span>` : `<span class="neg">${icon("alert")}</span>`}</td><td><div class="small" style="font-weight:600">${esc(c.name)}</div><div class="small muted">${esc(c.detail || "")}</div></td><td class="tnum small muted">${nf(c.ms, 1)} ms</td></tr>`).join("")}</tbody></table></div>`).join("")}
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <div class="card-head bordered"><div><div class="card-title">${icon("github")}${esc(t("ghTitle"))}<span class="hint">${esc(t("ghSub"))}</span></div></div><div class="chip-row">${CFG.publicRepo ? `<a class="btn sm" href="https://github.com/${escAttr(CFG.publicRepo)}" target="_blank" rel="noopener">${icon("github")}${esc(t("ghRepo"))}</a><a class="btn sm" href="https://github.com/${escAttr(CFG.publicRepo)}/actions" target="_blank" rel="noopener">${icon("activity")}${esc(t("ghActions"))}</a>` : badge(t("ghNotConfigured"), "muted")}</div></div>
+          <div class="card-body">
+            ${state.ghCommit ? `<div class="kv mb12"><div class="kv-row"><span class="k">${esc(t("ghCommit"))}</span><span class="v"><a href="${escAttr(state.ghCommit.url || "#")}" target="_blank" rel="noopener">${esc(state.ghCommit.sha)}</a> · ${esc(String(state.ghCommit.date || "").slice(0, 16))}</span></div><div class="kv-row"><span class="k">message</span><span class="v" style="max-width:340px;white-space:normal">${esc(state.ghCommit.message || "")}</span></div></div>` : ""}
+            ${runs.length ? `<div class="table-wrap mid"><table class="data"><thead><tr><th>${esc(t("ghWorkflow"))}</th><th>${esc(t("ghEvent"))}</th><th>${esc(t("ghConclusion"))}</th><th class="tnum">${esc(t("ghWhen"))}</th><th></th></tr></thead><tbody>${runs.map(r => `<tr><td><div class="small" style="font-weight:600">${esc(r.name || "")}</div><div class="small muted">${esc(r.title || "")} ${r.run_number ? "#" + r.run_number : ""}</div></td><td class="small">${esc(r.event || "")}</td><td>${runBadge(r)}</td><td class="tnum small">${esc(String(r.created_at || "").slice(5, 16).replace("T", " "))}</td><td><a href="${escAttr(r.html_url || "#")}" target="_blank" rel="noopener" title="${esc(t("ghOpen"))}">${icon("external")}</a></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">${icon("github")}<b>${state.localMode ? t("ghNotConfigured") : t("ghNoRuns")}</b>${state.ghError ? esc(state.ghError) : ""}</div>`}
+            <div class="kv mt12">
+              <div class="kv-row"><span class="k">data repo</span><span class="v">${esc(CFG.dataRepo || "— (local mode)")}</span></div>
+              <div class="kv-row"><span class="k">pages</span><span class="v">${esc(CFG.pagesUrl || "—")}</span></div>
+              <div class="kv-row"><span class="k">snapshot generated</span><span class="v">${esc(dv.d.meta?.generated_at || "—")} · ${nf(JSON.stringify(state.snapshot || {}).length / 1024, 0)} KB</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head bordered"><div><div class="card-title">${icon("cpu")}${esc(t("machineTitle"))}</div><div class="card-sub">${esc(t("machineSub"))}</div></div></div>
+          <div class="card-body"><div class="kv">
+            <div class="kv-row"><span class="k">OS</span><span class="v">${esc(mach.os || "—")} ${esc(mach.version || "")}</span></div>
+            <div class="kv-row"><span class="k">CPU / RAM</span><span class="v">${esc(mach.cpu_count ?? "—")} cores · ${nf(mach.ram_total_gb, 1)} GB (${nf(mach.ram_free_gb, 1)} free)</span></div>
+            <div class="kv-row"><span class="k">disk C:</span><span class="v">${nf(mach.disk_free_gb, 1)} GB free / ${nf(mach.disk_total_gb, 1)} GB</span></div>
+            <div class="kv-row"><span class="k">booted</span><span class="v">${esc(mach.last_boot || "—")}</span></div>
+            <div class="kv-row"><span class="k">${esc(t("powerSleep"))}</span><span class="v">${esc(sleepTxt(power.sleep_ac_minutes))} / ${esc(sleepTxt(power.sleep_dc_minutes))}</span></div>
+            <div class="kv-row"><span class="k">${esc(t("powerHib"))}</span><span class="v">${esc(sleepTxt(power.hibernate_ac_minutes))} / ${esc(sleepTxt(power.hibernate_dc_minutes))}</span></div>
+            <div class="kv-row"><span class="k">python / tz</span><span class="v">${esc(mach.python || "—")} · ${esc(mach.timezone || "—")}</span></div>
+          </div>
+          ${tasks.length ? `<hr class="sep"><div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("taskMain"))}</th><th>${esc(t("taskState"))}</th><th>${esc(t("taskNext"))}</th><th>${esc(t("taskLast"))}</th></tr></thead><tbody>${tasks.map(([lab, tk]) => `<tr><td class="small">${esc(lab)}</td><td>${badge(tk?.state || "—", tk?.state === "Ready" ? "good" : "warn")}</td><td class="tnum small">${esc(tk?.next_run || "—")}</td><td class="tnum small">${esc(tk?.last_run || "—")}</td></tr>`).join("")}</tbody></table></div>` : ""}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="section card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("lock")}${esc(t("privacyTitle"))}<span class="hint">${esc(t("privacySub"))}</span></div></div><div class="chip-row">${!state.localMode ? `<button class="btn sm danger" data-act="logout">${icon("logout")}${esc(t("signoutBtn"))}</button><a class="btn sm" href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">${icon("external")}${esc(t("revoke"))}</a>` : badge(t("localModeShort"), "violet")}</div></div>
+      <div class="card-body"><div class="pri-list">${["p1", "p2", "p3", "p4"].map(k => `<div class="pri-item">${icon("shield")}<span>${esc(t(k))}</span></div>`).join("")}</div></div>
+    </div>`;
+  }
+
+  // ------------------------------------------------------------------ login view
+  function loginHtml() {
+    const repo = CFG.dataRepo || "OWNER/quant-tracker-data";
+    const link = CFG.tokenUrl || "https://github.com/settings/personal-access-tokens/new";
+    const err = state.authError;
+    const step3 = t("step3", { repo: `<code>${esc(repo)}</code>` });
+    const features = [["browser", "f1t", "f1s"], ["eye", "f2t", "f2s"], ["flask", "f3t", "f3s"], ["lock", "f4t", "f4s"]];
+    const flow = [["browser", "agent-browser"], ["eye", "read"], ["db", "parquet"], ["target", "V3"], ["send", "telegram"], ["shield", "exits"], ["flask", "lab"], ["rocket", "forward"]];
+    return `<div class="login">
+      <div class="login-top"><div class="brand"><div class="brand-mark">${icon("bolt")}</div><div class="brand-text"><span class="brand-name">Quant Command Center</span><span class="brand-sub">${esc(t("brandSub"))}</span></div></div><div class="top-actions"><span class="clock-pill" style="display:inline-flex"><span class="live-dot idle"></span><span>${riyadhNow().slice(11)}</span></span><button class="icon-btn lang-btn" data-act="lang">${state.lang === "ar" ? "EN" : "ع"}</button></div></div>
+      <div class="login-grid">
+        <div class="login-hero">
+          <h1>${esc(t("loginTitle"))}<br><span>${esc(t("loginTitle2"))}</span></h1>
+          <p class="lead">${esc(t("loginLead"))}</p>
+          <div class="login-features">${features.map(([ic, kt, ks]) => `<div class="login-feature">${icon(ic)}<div><b>${esc(t(kt))}</b><small>${esc(t(ks))}</small></div></div>`).join("")}</div>
+          <div class="login-mini-flow">${flow.map(([ic, l], i) => `<span class="mini-node">${icon(ic)}${esc(l)}</span>${i < flow.length - 1 ? `<span class="arr">${icon("chev")}</span>` : ""}`).join("")}</div>
+        </div>
+        <div class="card auth-card">
+          <h2>${icon("github")}${esc(t("loginCardTitle"))}</h2>
+          <p class="sub">${esc(t("loginCardSub"))}</p>
+          <a class="btn gh block" href="${escAttr(link)}" target="_blank" rel="noopener">${icon("key")}${esc(t("openTokenLink"))}</a>
+          <div class="auth-steps">
+            <div class="auth-step"><span class="n"></span><span>${t("step1")}</span></div>
+            <div class="auth-step"><span class="n"></span><span>${t("step2")}</span></div>
+            <div class="auth-step"><span class="n"></span><span>${step3}</span></div>
+            <div class="auth-step"><span class="n"></span><span>${t("step4")}</span></div>
+          </div>
+          <textarea class="token-input" id="token-input" placeholder="${esc(t("tokenPlaceholder"))}" spellcheck="false" autocomplete="off"></textarea>
+          <div class="check-line"><input type="checkbox" id="remember-me" checked><label for="remember-me">${esc(t("remember"))}</label></div>
+          <button class="btn primary block mt12" data-act="signin" ${state.authBusy ? "disabled" : ""}>${icon("github")}${esc(state.authBusy ? t("signingIn") : t("signInBtn"))}</button>
+          ${err ? `<div class="auth-err">${icon("alert")}<span>${esc(t(err))}</span></div>` : ""}
+          ${state.localMode ? `<button class="demo-link" data-act="local-demo">${esc(t("demoLink"))}</button>` : ""}
+          <div class="login-foot">${esc(t("loginFoot"))}</div>
+        </div>
+      </div>
+      <div class="login-foot ltr">${esc(CFG.publicRepo || "quant-tracker")} · ${esc(state.localMode ? "local mode" : "private data repo")} · ${esc(t("footerNote"))}</div>
+    </div>`;
+  }
+
+  // ------------------------------------------------------------------ docs modal
+  function openDoc(id) {
+    const lab = state.snapshot?.lab || {};
+    let dc = (lab.docs || []).find(x => x.id === id);
+    if (!dc) {
+      for (const cand of (lab.docs || [])) { if (dc) break; }
+    }
+    if (!dc) {
+      // fall back: forward markdown or reports
+      if (id === "forward_validation" && state.snapshot?.forward?.markdown) dc = { title: "Forward validation ledger", name: "forward_validation.md", content: state.snapshot.forward.markdown };
+      else dc = (lab.docs || []).find(x => x.id === id);
+    }
+    if (!dc) { toast(t("noData"), "bad"); return; }
+    state.modalTitle = dc.title || dc.name || id;
+    state.modalHtml = `<div class="md">${mdToHtml(dc.content || "")}</div>`;
+    state.modalDoc = id;
+    renderModal();
+  }
+  function renderModal() {
+    const root = $("#modal-root");
+    if (!state.modalDoc) { root.innerHTML = ""; return; }
+    root.innerHTML = `<div class="modal-backdrop" data-act="modal-close-bg"><div class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div class="modal-title">${icon("book")}<span>${esc(state.modalTitle || "")}</span></div><button class="icon-btn" data-act="modal-close" title="${esc(t("close"))}">${icon("x")}</button></div><div class="modal-body">${state.modalHtml || ""}</div></div></div>`;
+    document.body.style.overflow = "hidden";
+  }
+  function closeModal() { state.modalDoc = null; $("#modal-root").innerHTML = ""; document.body.style.overflow = ""; }
+
+  // ------------------------------------------------------------------ render
+  function tabContent(dv) {
+    switch (state.tab) {
+      case "market": return marketHtml(dv);
+      case "production": return productionHtml(dv);
+      case "lab": return labHtml(dv);
+      case "forward": return forwardHtml(dv);
+      case "data": return dataHtml(dv);
+      case "system": return systemHtml(dv);
+      default: return overviewHtml(dv);
+    }
+  }
+  function render() {
+    document.documentElement.lang = state.lang; document.documentElement.dir = I[state.lang].dir;
+    const app = $("#app");
+    if (!state.snapshot) {
+      if (state.localMode || state.token) { app.innerHTML = loginHtml(); if (state.localMode && !state.localBusy) { /* local auto handled in boot */ } }
+      else app.innerHTML = loginHtml();
+      return;
+    }
+    const active = document.activeElement && document.activeElement.id ? document.activeElement.id : null;
+    const selStart = active && document.activeElement.setSelectionRange ? document.activeElement.selectionStart : null;
+    const dv = derive();
+    app.innerHTML = `${topbarHtml(dv)}<div class="page fade-in">${localBannerHtml()}${tabContent(dv)}${footerHtml(dv)}</div>`;
+    if (active) { const el = document.getElementById(active); if (el) { el.focus(); try { if (selStart != null && el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} } }
+    updateClocks();
+  }
+
+  // ------------------------------------------------------------------ clocks / ticker
+  function updateClocks() {
+    const c = $("#riyadh-clock"); if (c) c.textContent = riyadhNow().slice(11);
+    const t2 = Date.now();
+    if (state.snapshot) {
+      const dv = derive();
+      const col = dv.col;
+      const ifOpen = $("#hero-countdown");
+      if (ifOpen && (col.seconds_to_next_open ?? 0) > 0) {
+        const left = Math.max(0, (col.seconds_to_next_open ?? 0) - (t2 - state.snapshotAt) / 1000);
+        ifOpen.textContent = "· " + fmtCountdown(left);
+      }
+      const ar = $("#auto-refresh-label");
+      if (ar) {
+        const left = Math.max(0, Math.ceil(state.nextRefresh - (t2 - (state.lastRefreshUiAt || state.snapshotAt)) / 1000));
+        ar.textContent = `${t("autoRefresh")} ${left}${t("sec")} · ${t("lastSync")} ${state.lastSync || "—"}`;
+      }
+      if (state.nextRefresh - (t2 - (state.lastRefreshUiAt || state.snapshotAt)) / 1000 <= 0 && !state.refreshing && !state.localBusy) {
+        state.lastRefreshUiAt = Date.now(); state.nextRefresh = CFG.refreshSeconds || 60;
+        refresh(false);
+      }
+    }
+  }
+  function startTicker() {
+    if (state.tickTimer) clearInterval(state.tickTimer);
+    state.tickTimer = setInterval(updateClocks, 1000);
+  }
+
+  // ------------------------------------------------------------------ events
+  document.addEventListener("click", async e => {
+    const el = e.target.closest("[data-act]");
+    if (!el) return;
+    const act = el.getAttribute("data-act");
+    if (act === "modal-close-bg" && e.target !== el) return;
+    if (act === "tab" || act === "jump") {
+      const tab = act === "tab" ? el.getAttribute("data-tab") : el.getAttribute("data-target");
+      state.tab = tab || "overview"; location.hash = "#" + state.tab; render(); window.scrollTo({ top: 0, behavior: "smooth" }); return;
+    }
+    if (act === "lang") { state.lang = state.lang === "ar" ? "en" : "ar"; localStorage.setItem("qc_lang", state.lang); render(); return; }
+    if (act === "refresh") { refresh(true); return; }
+    if (act === "logout") { doLogout(); return; }
+    if (act === "signin") { const ta = $("#token-input"); const rem = $("#remember-me"); signInWithToken(ta ? ta.value : "", rem ? rem.checked : true); return; }
+    if (act === "local-demo") { state.localMode = true; state.authError = null; boot(); return; }
+    if (act === "mark-seen") { state.lastSeen = state.snapshot?.meta?.generated_at || riyadhNow(); localStorage.setItem("qc_last_seen", state.lastSeen); state.newCount = 0; render(); toast(t("markSeen"), "good"); return; }
+    if (act === "sort-uni") { const k = el.getAttribute("data-key"); const f = state.marketFilter; if (f.sort === k) f.dir = f.dir === "asc" ? "desc" : "asc"; else { f.sort = k; f.dir = ["aucj", "sym", "name"].includes(k) ? "asc" : "desc"; } f.limit = 60; render(); return; }
+    if (act === "uni-filter") { state.marketFilter.filter = el.getAttribute("data-filter"); state.marketFilter.limit = 60; render(); return; }
+    if (act === "uni-more") { state.marketFilter.limit += 100; render(); return; }
+    if (act === "uni-all") { state.marketFilter.limit = 10000; render(); return; }
+    if (act === "trades-filter") { state.tradesFilter = el.getAttribute("data-filter"); render(); return; }
+    if (act === "lb-filter") { state.lbFilter = el.getAttribute("data-filter"); render(); return; }
+    if (act === "runs-filter") { state.runsFilter = el.getAttribute("data-filter"); render(); return; }
+    if (act === "sess-filter") { state.sessFilter = el.getAttribute("data-filter"); render(); return; }
+    if (act === "open-doc") { openDoc(el.getAttribute("data-doc")); return; }
+    if (act === "modal-close") { closeModal(); return; }
+  });
+  document.addEventListener("input", e => {
+    if (e.target && e.target.id === "uni-q") { state.marketFilter.q = e.target.value; state.marketFilter.limit = 60; const pos = e.target.selectionStart; render(); const el = $("#uni-q"); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (err) {} } }
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && state.modalDoc) closeModal();
+    if (e.key === "Enter" && e.target && e.target.id === "token-input" && (e.ctrlKey || e.metaKey)) { const rem = $("#remember-me"); signInWithToken(e.target.value, rem ? rem.checked : true); }
+  });
+  window.addEventListener("hashchange", () => {
+    const tab = location.hash.replace("#", "") || "overview";
+    if (tab !== state.tab && ["overview", "market", "production", "lab", "forward", "data", "system"].includes(tab)) { state.tab = tab; if (state.snapshot) render(); }
+  });
+
+  // ------------------------------------------------------------------ go
+  boot().then(startTicker);
+})();

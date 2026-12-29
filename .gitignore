@@ -1,0 +1,12 @@
+# local data / private clone / caches — NEVER commit to the public code repo
+data/
+data_repo/
+site/data/
+cache/
+forward/
+_preview*/
+*.pyc
+__pycache__/
+.venv/
+.DS_Store
+Thumbs.db

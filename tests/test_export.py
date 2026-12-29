@@ -1,0 +1,137 @@
+"""Snapshot consistency + privacy tests. Skipped automatically when data/snapshot.json is absent
+(the public repo never stores the snapshot; these run on the Mini-PC after each export)."""
+from __future__ import annotations
+
+import json
+import math
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SNAP = ROOT / "data" / "snapshot.json"
+V2_CFG = Path.home() / "quant" / "v2" / "config.json"
+FORBIDDEN = ["بلس 3", "بلس 2 متذبذب", "swcc2"]
+
+
+def _walk_nan(o) -> bool:
+    if isinstance(o, float):
+        return not math.isfinite(o)
+    if isinstance(o, dict):
+        return any(_walk_nan(v) for v in o.values())
+    if isinstance(o, list):
+        return any(_walk_nan(v) for v in o)
+    return False
+
+
+@unittest.skipUnless(SNAP.exists(), "data/snapshot.json not present (public repo / test environment)")
+class TestSnapshot(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.raw = SNAP.read_text(encoding="utf-8")
+        cls.d = json.loads(cls.raw)
+
+    def test_top_level_contract(self):
+        for k in ("meta", "system", "pipeline", "latest_session", "sessions", "production", "lab", "forward", "alerts", "timeline", "tests"):
+            self.assertIn(k, self.d)
+        self.assertEqual(self.d["meta"]["schema_version"], 1)
+        self.assertEqual(self.d["meta"]["timezone"], "Asia/Riyadh (UTC+3)")
+
+    def test_pipeline_nine_nodes(self):
+        p = self.d["pipeline"]
+        self.assertEqual(len(p), 9)
+        self.assertEqual([n["id"] for n in p], ["browser", "read", "store", "v3", "telegram", "exits", "archive", "lab", "forward"])
+        for n in p:
+            self.assertIn(n["status"], ("ok", "idle", "warn", "error"))
+            self.assertTrue(n.get("metric"))
+            self.assertTrue(n.get("facts"))
+
+    def test_latest_session_universe(self):
+        ls = self.d["latest_session"]
+        self.assertEqual(ls["date"], self.d["sessions"][-1]["date"])
+        rows = ls["rows"]
+        self.assertGreaterEqual(len(rows), 150)
+        syms = {r["sym"] for r in rows}
+        self.assertEqual(len(syms), len(rows), "duplicate symbols in universe")
+        for r in rows[:30]:
+            self.assertRegex(r["sym"], r"^\d{4}$")
+            self.assertNotIn(r["sym"][:3], ("433", "950", "960", "470"))
+            for k in ("cls", "value", "aucj", "dayret", "obi", "exec_buy", "size_ratio"):
+                self.assertIsNotNone(r[k], f"{r['sym']} missing {k}")
+        # funnel must be monotonic non-increasing
+        counts = [s["count"] for s in ls["funnel_v3"]]
+        self.assertEqual(counts, sorted(counts, reverse=True))
+        self.assertGreaterEqual(counts[0], counts[-1])
+
+    def test_v3_replay_matches_official(self):
+        p = self.d["production"]["v3"]
+        self.assertTrue(p["planned_for_next_session"]["matches_official_open_picks"],
+                        "V3 replay picks differ from the official backtest open picks")
+        picks = p["planned_for_next_session"]["picks"]
+        self.assertLessEqual(len(picks), 4)
+        for x in picks:
+            self.assertLessEqual(x["alloc"], 4000.0 + 1e-6)
+            self.assertGreaterEqual(x["qty"], 1)
+            self.assertLess(x["stop_initial"], x["entry"])
+            self.assertGreater(x["trigger"], x["entry"])
+
+    def test_sessions_and_split(self):
+        sessions = self.d["sessions"]
+        self.assertGreaterEqual(len(sessions), 18)
+        complete = [s for s in sessions if s.get("core_complete")]
+        self.assertGreaterEqual(len(complete), 15)
+        for s in sessions:
+            self.assertIn("date", s)
+            self.assertIn("files", s)
+        sp = self.d["lab"]["split"]
+        self.assertEqual(len(sp["train_days"]) + len(sp["purge_days"]) + len(sp["test_days"]), len(complete))
+        self.assertEqual(len(sp["purge_days"]), 1)
+        # no overlap between train and test
+        self.assertFalse(set(sp["train_days"]) & set(sp["test_days"]))
+
+    def test_oos_reconciliation(self):
+        oos = {e["run_id"]: e for e in self.d["lab"]["oos"]}
+        base = oos["baseline"]
+        self.assertAlmostEqual(base["train"]["net"], 162.37, places=2)
+        self.assertAlmostEqual(base["test"]["net"], 144.95, places=2)
+        self.assertEqual(base["test"]["closed_trades"], 16)
+        self.assertEqual(base["train"]["closed_trades"], 17)
+        for rid in ("cand_ad_4m_askwall_inclthu", "cand_ad_3m_askwall_inclthu"):
+            self.assertIn(rid, oos)
+            self.assertTrue(oos[rid]["test"]["eligible"])
+            self.assertGreater(oos[rid]["test"]["net"], base["test"]["net"])
+
+    def test_research_counts(self):
+        lab = self.d["lab"]
+        self.assertGreaterEqual(lab["counts"]["total"], 45)
+        self.assertGreaterEqual(lab["counts"]["kept"], 1)
+        self.assertTrue(lab["oos_round1"], "round-1 OOS failures missing")
+        self.assertGreaterEqual(len(lab["feature_screen"]["ic"]), 10)
+        self.assertEqual(lab["feature_screen"]["ic"][0]["feature"], "aucj")
+
+    def test_privacy_and_no_legacy_engine(self):
+        forbidden = list(FORBIDDEN)
+        if V2_CFG.exists():
+            cfg = json.loads(V2_CFG.read_text(encoding="utf-8"))
+            tok = (cfg.get("telegram_token") or "").strip()
+            chat = (cfg.get("telegram_chat_id") or "").strip()
+            if tok:
+                forbidden.append(tok)
+            if chat:
+                forbidden.append(chat)
+        for f in forbidden:
+            self.assertNotIn(f, self.raw, "snapshot leaked a forbidden secret/legacy string")
+        self.assertNotIn("telegram_token", self.raw)
+
+    def test_tests_green_and_size(self):
+        t = self.d["tests"]
+        self.assertEqual(t["failed"], 0, f"failing checks: {[c['id'] for c in t['checks'] if c['status'] == 'fail']}")
+        self.assertGreaterEqual(t["passed"], 15)
+        self.assertLess(len(self.raw.encode("utf-8")), 2_000_000)
+
+    def test_strict_json(self):
+        self.assertFalse(_walk_nan(self.d))
+        json.dumps(self.d, allow_nan=False)  # must not raise
+
+
+if __name__ == "__main__":
+    unittest.main()

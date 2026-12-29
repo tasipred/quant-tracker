@@ -1,0 +1,1485 @@
+#!/usr/bin/env python
+"""Quant Command Center — local telemetry exporter.
+
+Reads the production archive, production engines/backtest reports, lab state, forward ledger,
+logs, Windows scheduler and machine status, then writes a single privacy-scrubbed snapshot:
+    tracker/data/snapshot.json          (real data repo, private)
+    tracker/site/data/snapshot.json     (local dev convenience; git-ignored)
+
+Run:
+    python pipeline/export_dashboard.py
+    python pipeline/export_dashboard.py --no-hazim --quiet
+
+No secrets (Telegram token / chat id) and no Windows username are ever written to the snapshot.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pyarrow.parquet as pq
+
+TZ = timezone(timedelta(hours=3))
+ROOT = Path(__file__).resolve().parents[1]
+QUANT_ROOT = Path(os.environ.get("TC_QUANT_ROOT", r"C:\QUANT-CLAUDE"))
+LAB = QUANT_ROOT / "lab"
+DATA_DIR = Path(os.environ.get("TC_SERVER_DAYS", str(QUANT_ROOT / "analysis" / "server_days")))
+V2 = Path(os.environ.get("TC_V2_DIR", str(Path.home() / "quant" / "v2")))
+TOOLS = Path(os.environ.get("TC_TOOLS_DIR", str(Path.home() / "quant" / "tools")))
+PROFILE = Path(os.environ.get("TC_BROWSER_PROFILE", str(Path.home() / "quant" / "ab-profile")))
+OUT_DIR = Path(os.environ.get("TC_TRACKER_DATA", str(ROOT / "data")))
+SITE_DATA = ROOT / "site" / "data"
+CACHE_FILE = ROOT / "cache" / "session_stats.json"
+SCHEMA_VERSION = 1
+CORE = ("quotes.parquet", "book_flow.parquet", "liquidity.parquet")
+TRADING_WEEKDAYS = (6, 0, 1, 2, 3)  # Python weekday(): Sun, Mon, Tue, Wed, Thu
+FORBIDDEN_IN_SNAPSHOT = ("بلس 3", "بلس 2 متذبذب")
+
+
+# ------------------------------------------------------------------------------------------- utilities
+def now_r() -> datetime:
+    return datetime.now(TZ)
+
+
+def clean(o):
+    """JSON-safe recursive clean: numpy scalars -> python, NaN/Inf -> None, strip NaN in dicts."""
+    if isinstance(o, dict):
+        return {str(k): clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [clean(v) for v in o]
+    if hasattr(o, "item") and not isinstance(o, (str, bytes, dict, list, tuple)):
+        try:
+            o = o.item()
+        except Exception:  # noqa: BLE001
+            pass
+    if isinstance(o, float):
+        return o if math.isfinite(o) else None
+    if isinstance(o, (datetime,)):
+        return o.isoformat()
+    return o
+
+
+def r(x, nd: int = 4):
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(v):
+        return None
+    return round(v, nd)
+
+
+def read_json(path: Path, default=None):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return default
+
+
+def read_text(path: Path, limit: int | None = None) -> str:
+    try:
+        t = path.read_text(encoding="utf-8", errors="replace")
+    except Exception:  # noqa: BLE001
+        return ""
+    return t[:limit] if limit else t
+
+
+def run_ps(script: str, timeout: int = 20):
+    try:
+        p = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+        out = (p.stdout or "").strip()
+        return json.loads(out) if out else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def to_list(x):
+    if x is None:
+        return []
+    return x if isinstance(x, list) else [x]
+
+
+def parse_dt(s: str | None) -> datetime | None:
+    if not s:
+        return None
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%d %H:%M"):
+        try:
+            return datetime.strptime(str(s)[:19], fmt).replace(tzinfo=TZ)
+        except ValueError:
+            continue
+    return None
+
+
+def weekday_name(day: str) -> str:
+    try:
+        return datetime.strptime(day, "%Y-%m-%d").strftime("%a")
+    except ValueError:
+        return ""
+
+
+def is_trading_day(d: datetime) -> bool:
+    return d.weekday() in TRADING_WEEKDAYS
+
+
+def next_trading_day(day: str) -> str:
+    d = datetime.strptime(day, "%Y-%m-%d")
+    for _ in range(10):
+        d += timedelta(days=1)
+        if d.weekday() in TRADING_WEEKDAYS:
+            return d.strftime("%Y-%m-%d")
+    return (d + timedelta(days=1)).strftime("%Y-%m-%d")
+
+
+def next_open_datetime(now: datetime) -> tuple[str | None, datetime | None]:
+    """Next scheduled open (09:28 Riyadh). None if a session window is currently open."""
+    if is_trading_day(now):
+        hhmm = now.hour * 60 + now.minute
+        if 9 * 60 + 28 <= hhmm <= 15 * 60 + 22:
+            return None, None
+        if hhmm < 9 * 60 + 28:
+            target = now.replace(hour=9, minute=28, second=0, microsecond=0)
+            return target.strftime("%Y-%m-%d"), target
+    d = now.date() + timedelta(days=1)
+    for _ in range(10):
+        if d.weekday() in TRADING_WEEKDAYS:
+            break
+        d += timedelta(days=1)
+    target = datetime(d.year, d.month, d.day, 9, 28, tzinfo=TZ)
+    return target.strftime("%Y-%m-%d"), target
+
+
+def mask_chat(chat: str) -> str:
+    s = str(chat or "")
+    if len(s) <= 3:
+        return "***" if s else ""
+    return "***" + s[-3:]
+
+
+# ------------------------------------------------------------------------------------------- sessions
+def compute_session_stats(day_dir: Path, day: str) -> dict:
+    out = {"date": day, "weekday": weekday_name(day), "files": {}, "core_complete": False,
+           "total_bytes": 0, "has_book": False, "extras": [], "legacy_extras": []}
+    for f in sorted(day_dir.iterdir()):
+        if f.is_file():
+            out["total_bytes"] += f.stat().st_size
+            out["files"][f.name] = {"bytes": f.stat().st_size,
+                                    "mtime": datetime.fromtimestamp(f.stat().st_mtime, TZ).strftime("%Y-%m-%d %H:%M:%S")}
+    out["core_complete"] = all((day_dir / f).exists() for f in CORE)
+    out["has_book"] = (day_dir / "book_flow.parquet").exists()
+    known = set(CORE) | {"auction_fields.parquet", "daily_static.parquet", "events.parquet", "plan.parquet",
+                         "signals.parquet", "sweeps.parquet", "tal_snapshots.parquet", "tal_summary.parquet"}
+    for name in out["files"]:
+        if name in CORE:
+            continue
+        (out["legacy_extras"] if name in known else out["extras"]).append(name.replace(".parquet", ""))
+    qp = day_dir / "quotes.parquet"
+    if qp.exists():
+        try:
+            pf = pq.ParquetFile(qp)
+            out["quotes_rows"] = int(pf.metadata.num_rows)
+            t = pq.read_table(qp, columns=["ts_ms", "sym"])
+            ts = t.column("ts_ms").to_numpy(zero_copy_only=False).astype("int64")
+            syms = t.column("sym").to_pylist()
+            out["symbols"] = int(len(set(str(s) for s in syms)))
+            if len(ts):
+                first, last = int(ts.min()), int(ts.max())
+                out["first_ts"] = first
+                out["last_ts"] = last
+                out["first_time"] = datetime.fromtimestamp(first / 1000, TZ).strftime("%H:%M:%S")
+                out["last_time"] = datetime.fromtimestamp(last / 1000, TZ).strftime("%H:%M:%S")
+                out["first_date"] = datetime.fromtimestamp(first / 1000, TZ).strftime("%Y-%m-%d")
+                out["last_date"] = datetime.fromtimestamp(last / 1000, TZ).strftime("%Y-%m-%d")
+                secs = sorted(set(int(x) // 1000 for x in ts.tolist()))
+                out["active_seconds"] = len(secs)
+                out["span_minutes"] = round((last - first) / 60000.0, 1)
+                gaps = []
+                for a, b in zip(secs, secs[1:]):
+                    if b - a > 90:
+                        gaps.append({"at": datetime.fromtimestamp(a, TZ).strftime("%H:%M:%S"), "seconds": int(b - a)})
+                out["gaps_over_90s"] = len(gaps)
+                out["gaps"] = gaps[:8]
+                out["ticks_per_min"] = round(out["quotes_rows"] / max(out["span_minutes"], 1.0), 1)
+        except Exception as e:  # noqa: BLE001
+            out["quotes_error"] = str(e)[:200]
+    if (day_dir / "book_flow.parquet").exists():
+        try:
+            out["book_rows"] = int(pq.ParquetFile(day_dir / "book_flow.parquet").metadata.num_rows)
+        except Exception:  # noqa: BLE001
+            out["book_rows"] = None
+    if (day_dir / "liquidity.parquet").exists():
+        try:
+            out["liq_rows"] = int(pq.ParquetFile(day_dir / "liquidity.parquet").metadata.num_rows)
+        except Exception:  # noqa: BLE001
+            out["liq_rows"] = None
+    out["size_mb"] = round(out["total_bytes"] / 1e6, 2)
+    out["core_size_mb"] = round(sum(out["files"].get(f, {}).get("bytes", 0) for f in CORE) / 1e6, 2)
+    return out
+
+
+def build_sessions():
+    old_cache = read_json(CACHE_FILE, {}) or {}
+    new_cache = {}
+    sessions = []
+    if DATA_DIR.exists():
+        for d in sorted(p for p in DATA_DIR.iterdir() if p.is_dir() and p.name[:2] == "20"):
+            stamp_parts = []
+            for f in CORE:
+                fp = d / f
+                stamp_parts.append(f"{f}:{fp.stat().st_size}:{fp.stat().st_mtime_ns}" if fp.exists() else f"{f}:missing")
+            stamp = "|".join(stamp_parts)
+            cached = old_cache.get(d.name)
+            if isinstance(cached, dict) and cached.get("_stamp") == stamp and "stats" in cached:
+                st = cached["stats"]
+            else:
+                st = compute_session_stats(d, d.name)
+            new_cache[d.name] = {"_stamp": stamp, "stats": st}
+            sessions.append(st)
+    try:
+        CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        CACHE_FILE.write_text(json.dumps(new_cache, ensure_ascii=False), encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
+    return sessions
+
+
+def split_sessions_from_list(sessions: list[dict]) -> dict:
+    """Mirror lab prepare.split_sessions(): 50/50 chronological on COMPLETE sessions, last train session purged."""
+    complete = [s["date"] for s in sessions if s.get("core_complete")]
+    n = len(complete)
+    if n < 4:
+        return {"total_sessions": n, "train_window": complete, "train_days": complete, "purge_days": [],
+                "test_window": [], "test_days": []}
+    mid = n // 2
+    train_window = complete[:mid]
+    test_window = complete[mid:]
+    return {"total_sessions": n, "split_index": mid, "train_window": train_window,
+            "purge_days": train_window[-1:], "train_days": train_window[:-1],
+            "test_window": test_window, "test_days": test_window}
+
+
+# ------------------------------------------------------------------------------------------- engine constants
+def load_engine_modules():
+    mods = {}
+    if str(V2) not in sys.path:
+        sys.path.insert(0, str(V2))
+    for name in ("v3", "hazim"):
+        try:
+            mods[name] = __import__(name)
+        except Exception as e:  # noqa: BLE001
+            mods[name] = None
+            mods[name + "_error"] = str(e)[:200]
+    return mods
+
+
+def load_prepare():
+    if str(LAB) not in sys.path:
+        sys.path.insert(0, str(LAB))
+    try:
+        import prepare  # noqa: E402
+        return prepare
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def v3_constants(mod) -> dict:
+    base = {
+        "min_close": 8.0, "min_value": 1_500_000.0, "arm1_min_value": 9_770_000.0,
+        "arm1_max_ask_wall": 56_000.0, "auc_drop_main": -0.27, "arm2_clv": 0.70,
+        "arm3_dayret": 1.06, "arm3_nif_ratio": 8.93, "arm4_obi": 0.70, "arm4_exec_buy": 55.0,
+        "arm4_size_ratio": 1.35, "auc_drop_arm4": -0.10,
+    }
+    if mod is None:
+        return base
+    mapping = {"min_close": "MIN_CLOSE", "min_value": "MIN_VALUE", "arm1_min_value": "ARM1_MIN_VALUE",
+               "arm1_max_ask_wall": "ARM1_MAX_ASK_WALL", "auc_drop_main": "AUC_DROP_MAIN",
+               "arm2_clv": "ARM2_CLV", "arm3_dayret": "ARM3_DAYRET", "arm3_nif_ratio": "ARM3_NIF_RATIO",
+               "arm4_obi": "ARM4_OBI", "arm4_exec_buy": "ARM4_EXEC_BUY", "arm4_size_ratio": "ARM4_SIZE_RATIO",
+               "auc_drop_arm4": "AUC_DROP_ARM4"}
+    for k, attr in mapping.items():
+        if hasattr(mod, attr):
+            try:
+                base[k] = float(getattr(mod, attr))
+            except (TypeError, ValueError):
+                pass
+    return base
+
+
+def compute_arms(vals: dict, c: dict) -> list[int]:
+    arms = []
+    if vals["cls"] < c["min_close"] - 1e-9 or vals["value"] < c["min_value"] - 1e-9:
+        return arms
+    if vals["value"] >= c["arm1_min_value"] - 1e-9 and vals["askwall"] <= c["arm1_max_ask_wall"] + 1e-9 \
+            and vals["aucj"] <= c["auc_drop_main"] + 1e-9:
+        arms.append(1)
+    if vals["value"] >= c["arm1_min_value"] - 1e-9 and vals["clv"] >= c["arm2_clv"] - 1e-9 \
+            and vals["aucj"] <= c["auc_drop_main"] + 1e-9:
+        arms.append(2)
+    if vals["dayret"] >= c["arm3_dayret"] - 1e-9 and vals["nif_ratio"] >= c["arm3_nif_ratio"] - 1e-9 \
+            and vals["aucj"] <= c["auc_drop_main"] + 1e-9:
+        arms.append(3)
+    if vals["obi"] >= c["arm4_obi"] - 1e-9 and vals["exec_buy"] >= c["arm4_exec_buy"] - 1e-9 \
+            and vals["size_ratio"] >= c["arm4_size_ratio"] - 1e-9 and vals["aucj"] <= c["auc_drop_arm4"] + 1e-9:
+        arms.append(4)
+    return arms
+
+
+ARM_NAMES = {1: "Ask Vacuum", 2: "Auction Peak", 3: "Institutional Flow", 4: "Revived Book"}
+ARM_NAMES_AR = {1: "فراغ العروض", 2: "نفضة القمة", 3: "التدفق المؤسسي", 4: "إحياء الدفتر"}
+
+
+def build_latest_features(prepare_mod, latest_day: str, names: dict):
+    if prepare_mod is None or not latest_day:
+        return None
+    try:
+        return prepare_mod.build_day_features(DATA_DIR / latest_day, latest_day, names)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def universe_payload(feats, constants: dict, champion: dict, latest_day: str) -> dict:
+    """Enrich point-in-time 15:11:30 features for the latest session (what the system sees)."""
+    if feats is None or len(feats) == 0:
+        return {"available": False, "rows": []}
+    rows = []
+    for rec in feats.to_dict(orient="records"):
+        try:
+            vals = {k: float(rec[k]) for k in ("cls", "value", "aucj", "clv", "dayret", "askwall", "nif_ratio",
+                                                "obi", "exec_buy", "size_ratio")}
+        except Exception:  # noqa: BLE001
+            continue
+        arms = compute_arms(vals, constants)
+        ch = champion.get("params", {}) if champion else {}
+        ch_hit = (vals["cls"] >= float(ch.get("min_close", 8.0)) - 1e-9
+                  and vals["value"] >= float(ch.get("min_value", 4_000_000.0)) - 1e-9
+                  and vals["aucj"] <= float(ch.get("aucj_max", -0.6)) + 1e-9)
+        rows.append({
+            "sym": str(rec.get("sym", "")), "name": str(rec.get("name", "")),
+            "cls": r(vals["cls"], 2), "last_pre": r(rec.get("last_pre"), 2),
+            "value": r(vals["value"], 0), "volume": r(rec.get("volume"), 0), "trades": r(rec.get("trades"), 0),
+            "aucj": r(vals["aucj"], 3), "clv": r(vals["clv"], 3), "dayret": r(vals["dayret"], 3),
+            "askwall": r(vals["askwall"], 0), "askwall_ratio": r(rec.get("askwall_ratio"), 4),
+            "nif_ratio": r(vals["nif_ratio"], 2), "obi": r(vals["obi"], 3), "exec_buy": r(vals["exec_buy"], 2),
+            "size_ratio": r(vals["size_ratio"], 2),
+            "high": r(rec.get("high"), 2), "low": r(rec.get("low"), 2), "open": r(rec.get("open"), 2),
+            "arms": arms, "hits": len(arms), "champion_hit": bool(ch_hit),
+            "v3_candidate": len(arms) > 0,
+        })
+    # V3 picks: Thursday = no entries; sort by (-hits, aucj), top 4; alloc = min(4000, 10000/n)
+    wd = datetime.strptime(latest_day, "%Y-%m-%d").weekday()
+    v3_sorted = sorted([x for x in rows if x["v3_candidate"]], key=lambda x: (-x["hits"], x["aucj"], x["sym"]))
+    picks = [] if wd == 3 else v3_sorted[:4]
+    alloc = min(4000.0, 10000.0 / len(picks)) if picks else 0.0
+    v3_picks = []
+    for i, p in enumerate(picks, 1):
+        qty = int(alloc // p["cls"])
+        if qty < 1:
+            continue
+        p["v3_rank"] = i
+        v3_picks.append(v3_pick_payload(p, alloc, qty))
+    # Champion shadow (auction_drop family) — paper only
+    ch_p = champion.get("params", {}) if champion else {}
+    ch_rows = [x for x in rows if x["champion_hit"]]
+    ch_key = str(ch_p.get("rank_mode", "askwall_ratio"))
+    ch_rows.sort(key=lambda x: (x.get(ch_key) if x.get(ch_key) is not None else 9e9, x["aucj"], x["sym"]))
+    ch_sel = ch_rows[: int(ch_p.get("max_positions", 4))]
+    alloc_c = min(4000.0, 10000.0 / len(ch_sel)) if ch_sel else 0.0
+    ch_picks = []
+    for i, p in enumerate(ch_sel, 1):
+        qty = int(alloc_c // p["cls"])
+        if qty < 1:
+            continue
+        p["champion_rank"] = i
+        ch_picks.append(champion_pick_payload(p, alloc_c, qty))
+    for x in rows:
+        for k in ("v3_rank", "champion_rank"):
+            if k not in x:
+                x[k] = None
+
+    # funnel
+    eligible = len(rows)
+    cls_ok = [x for x in rows if x["cls"] >= constants["min_close"] - 1e-9]
+    value_ok = [x for x in cls_ok if x["value"] >= constants["min_value"] - 1e-9]
+    arm_ok = [x for x in rows if x["hits"] > 0]
+    funnel_v3 = [
+        {"stage": "universe", "count": eligible},
+        {"stage": "close", "count": len(cls_ok)},
+        {"stage": "value", "count": len(value_ok)},
+        {"stage": "arms", "count": len(arm_ok)},
+        {"stage": "picks", "count": len(v3_picks)},
+    ]
+    ch_cls = [x for x in rows if x["cls"] >= float(ch_p.get("min_close", 8.0)) - 1e-9]
+    ch_val = [x for x in ch_cls if x["value"] >= float(ch_p.get("min_value", 4_000_000.0)) - 1e-9]
+    funnel_ch = [
+        {"stage": "universe", "count": eligible},
+        {"stage": "close", "count": len(ch_cls)},
+        {"stage": "value", "count": len(ch_val)},
+        {"stage": "aucj", "count": len(ch_rows)},
+        {"stage": "picks", "count": len(ch_picks)},
+    ]
+    adv = sum(1 for x in rows if (x["dayret"] or 0) > 0)
+    dec = sum(1 for x in rows if (x["dayret"] or 0) < 0)
+    total_val = sum(x["value"] or 0 for x in rows)
+    top_value = sorted(rows, key=lambda x: -(x["value"] or 0))[:8]
+    top_drops = sorted([x for x in rows if x["aucj"] is not None], key=lambda x: x["aucj"])[:12]
+    top_peaks = sorted([x for x in rows if x["clv"] is not None], key=lambda x: -x["clv"])[:8]
+    return {
+        "available": True, "rows": rows, "v3_picks": v3_picks, "champion_picks": ch_picks,
+        "funnel_v3": funnel_v3, "funnel_champion": funnel_ch,
+        "market": {"total_value": round(total_val, 0), "advancers": adv, "decliners": dec, "flat": eligible - adv - dec,
+                   "top_value": [{"sym": x["sym"], "name": x["name"], "value": x["value"], "cls": x["cls"],
+                                  "dayret": x["dayret"]} for x in top_value],
+                   "top_drops": [{"sym": x["sym"], "name": x["name"], "cls": x["cls"], "aucj": x["aucj"],
+                                  "askwall_ratio": x["askwall_ratio"], "arms": x["arms"]} for x in top_drops],
+                   "top_peaks": [{"sym": x["sym"], "name": x["name"], "cls": x["cls"], "clv": x["clv"],
+                                  "aucj": x["aucj"]} for x in top_peaks]},
+    }
+
+
+def _tick_round(price: float, up: bool) -> float:
+    try:
+        if str(V2) not in sys.path:
+            sys.path.insert(0, str(V2))
+        from tasiticks import ceil_tick, floor_tick  # noqa: E402
+        return ceil_tick(price) if up else floor_tick(price)
+    except Exception:  # noqa: BLE001
+        return round(price, 2)
+
+
+def v3_pick_payload(p: dict, alloc: float, qty: int) -> dict:
+    return {
+        "sym": p["sym"], "name": p["name"], "entry": p["cls"], "alloc": round(alloc, 2), "qty": qty,
+        "invested": round(qty * p["cls"], 2), "arms": p["arms"],
+        "arm_names": " + ".join(ARM_NAMES.get(a, str(a)) for a in p["arms"]),
+        "arm_names_ar": " + ".join(ARM_NAMES_AR.get(a, str(a)) for a in p["arms"]),
+        "aucj": p["aucj"], "clv": p["clv"], "dayret": p["dayret"], "value": p["value"],
+        "nif_ratio": p["nif_ratio"], "obi": p["obi"], "exec_buy": p["exec_buy"], "size_ratio": p["size_ratio"],
+        "stop_initial": r(_tick_round(p["cls"] * 0.9820, False), 2),
+        "trigger": r(_tick_round(p["cls"] * 1.0075, True), 2),
+        "v3_rank": p.get("v3_rank"),
+    }
+
+
+def champion_pick_payload(p: dict, alloc: float, qty: int) -> dict:
+    return {
+        "sym": p["sym"], "name": p["name"], "entry": p["cls"], "alloc": round(alloc, 2), "qty": qty,
+        "invested": round(qty * p["cls"], 2), "rank": p.get("champion_rank"),
+        "aucj": p["aucj"], "askwall_ratio": p["askwall_ratio"], "value": p["value"],
+        "clv": p["clv"], "obi": p["obi"], "dayret": p["dayret"],
+    }
+
+
+# ------------------------------------------------------------------------------------------- production section
+def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepare_mod) -> tuple[dict, dict, list[dict]]:
+    """Returns (production_section, latest_session_section, timeline_entries)."""
+    timeline = []
+    latest = sessions[-1] if sessions else None
+    latest_day = latest["date"] if latest else None
+    seg_by_day = {}
+    for d in split.get("train_days", []):
+        seg_by_day[d] = "train"
+    for d in split.get("purge_days", []):
+        seg_by_day[d] = "purge"
+    for d in split.get("test_days", []):
+        seg_by_day[d] = "test"
+
+    official = read_json(V2 / "reports" / "official_v3_backtest.json", {}) or {}
+    full = read_json(V2 / "reports" / "v3_backtest_full.json", {}) or {}
+    cfg = read_json(V2 / "config.json", {}) or {}
+
+    daily_map = {}
+    for d in full.get("daily", []) or []:
+        daily_map[d.get("date")] = d
+    no_order = set(full.get("no_order_sessions", []) or [])
+
+    # per-session production info
+    for s in sessions:
+        day = s["date"]
+        s["segment"] = seg_by_day.get(day, "pre-split" if s.get("core_complete") else "legacy")
+        dm = daily_map.get(day)
+        if dm:
+            s["v3"] = {"trades": dm.get("trades"), "wins": dm.get("wins"),
+                       "pnl_net": r(dm.get("pnl_net"), 2), "return_pct": r(dm.get("return_pct"), 3)}
+        elif day in no_order:
+            s["v3"] = {"trades": 0, "wins": 0, "pnl_net": 0.0, "return_pct": 0.0}
+        elif s.get("core_complete"):
+            s["v3"] = None
+        else:
+            s["v3"] = None
+
+    # equity curve from full backtest
+    trades = full.get("trades", []) or []
+    equity, peak, curve = 10000.0, 10000.0, []
+    for t in trades:
+        equity += float(t.get("pnl_net") or 0)
+        peak = max(peak, equity)
+        curve.append({"date": t.get("exit_date") or t.get("entry_date"), "label": t.get("exit_date") or t.get("entry_date"),
+                      "entry_date": t.get("entry_date"), "sym": t.get("sym"), "pnl_net": r(t.get("pnl_net"), 2),
+                      "equity": round(equity, 2), "dd_pct": round((peak - equity) / peak * 100.0, 3)})
+
+    trade_rows = []
+    for t in trades:
+        trade_rows.append({
+            "entry_date": t.get("entry_date"), "exit_date": t.get("exit_date"), "sym": t.get("sym"),
+            "name": t.get("name"), "arms": t.get("arms"), "arm_names": t.get("arm_names"),
+            "entry": r(t.get("entry"), 2), "qty": t.get("qty"), "alloc": r(t.get("alloc"), 2),
+            "trigger": r(t.get("trigger"), 2), "stop_initial": r(t.get("stop_initial"), 2),
+            "peak": r(t.get("peak"), 2), "exit": r(t.get("exit"), 2), "exit_reason": t.get("exit_reason"),
+            "activated": bool(t.get("activated")), "gross_pct": r(t.get("gross_pct"), 3),
+            "net_pct": r(t.get("net_pct"), 3), "pnl_net": r(t.get("pnl_net"), 2),
+            "aucj": r(t.get("aucj"), 3), "clv": r(t.get("clv"), 3), "dayret": r(t.get("dayret"), 3),
+            "value": r(t.get("value"), 0), "nif_ratio": r(t.get("nif_ratio"), 2), "obi": r(t.get("obi"), 3),
+            "exec_buy": r(t.get("exec_buy"), 2), "size_ratio": r(t.get("size_ratio"), 2),
+            "exit_time": t.get("exit_time_riyadh") or t.get("exit_time"),
+        })
+
+    # live positions
+    pos_file = V2 / "run" / "v3_positions.json"
+    live_positions = []
+    if pos_file.exists():
+        raw = read_json(pos_file, [])
+        if isinstance(raw, dict):
+            raw = raw.get("positions", [])
+        if isinstance(raw, list):
+            for p in raw:
+                if isinstance(p, dict):
+                    live_positions.append({
+                        "sym": p.get("sym"), "name": p.get("name"), "entry_date": p.get("entry_date"),
+                        "entry": r(p.get("entry"), 2), "qty": p.get("qty"), "alloc": r(p.get("alloc"), 2),
+                        "arms": p.get("arms"), "arm_names": p.get("arm_names"), "stop": r(p.get("stop"), 2),
+                        "trigger": r(p.get("trigger"), 2), "peak": r(p.get("peak"), 2),
+                        "status": p.get("status"), "exit_date": p.get("exit_date"),
+                        "exit_price": r(p.get("exit_price"), 2), "exit_reason": p.get("exit_reason"),
+                        "pnl_net": r(p.get("pnl_net"), 2), "net_pct": r(p.get("net_pct"), 3),
+                    })
+
+    v3_mod = engine_mods.get("v3")
+    constants = v3_constants(v3_mod)
+    champion_spec = read_json(LAB / "candidates" / "cand_ad_4m_askwall_inclthu.json", {}) or {}
+    names = {}
+    if prepare_mod is not None:
+        try:
+            names = prepare_mod.load_names()
+        except Exception:  # noqa: BLE001
+            names = {}
+    feats = build_latest_features(prepare_mod, latest_day, names) if latest_day else None
+    uni = universe_payload(feats, constants, champion_spec, latest_day) if latest_day else {"available": False, "rows": []}
+
+    # compare replay picks against official open picks (integrity)
+    replay_syms = [p["sym"] for p in uni.get("v3_picks", [])]
+    official_open = full.get("open_picks_2026_12_29") or full.get("open_plans_without_exit_yet") or []
+    official_open_syms = [str(p.get("sym")) for p in official_open if isinstance(p, dict)]
+
+    # Hazim candidates for the next session
+    hazim_mod = engine_mods.get("hazim")
+    hazim_cands, hazim_prev = [], None
+    next_day = next_trading_day(latest_day) if latest_day else None
+    if hazim_mod is not None and latest_day:
+        try:
+            cands, prev = hazim_mod.build_candidates(DATA_DIR, next_day, names, trap_pct=0.25, top_n=10)
+            hazim_prev = prev
+            for c in cands:
+                hazim_cands.append({"sym": c.get("sym"), "name": c.get("name"), "yc": r(c.get("yc"), 2),
+                                    "auc_drop": r(c.get("auc_drop"), 3), "trap": r(c.get("trap"), 2),
+                                    "inst": bool(c.get("inst")), "yval": r(c.get("yval"), 0)})
+        except Exception:  # noqa: BLE001
+            hazim_cands = []
+
+    # latest session core file details
+    latest_files = {}
+    if latest:
+        for fname in CORE:
+            fp = DATA_DIR / latest["date"] / fname
+            if fp.exists():
+                latest_files[fname.replace(".parquet", "")] = {
+                    "bytes": fp.stat().st_size, "mtime": datetime.fromtimestamp(fp.stat().st_mtime, TZ).strftime("%Y-%m-%d %H:%M:%S"),
+                    "rows": (latest.get("quotes_rows") if fname == "quotes.parquet" else
+                             latest.get("book_rows") if fname == "book_flow.parquet" else latest.get("liq_rows")),
+                }
+
+    prod = {
+        "mode": cfg.get("mode", "production"),
+        "v3": {
+            "name": "V3 Operations Room",
+            "evaluation_time": "15:11:30 Riyadh",
+            "entry": "TAL closing auction 15:10–15:20 at `cls`",
+            "capital_sar": 10000.0, "max_per_stock_sar": 4000.0, "max_positions": 4,
+            "ranking": "more arms first, then lower AucJ%; Thursday = no entries",
+            "constants": constants,
+            "exits": {"initial_stop_pct": 1.80, "trail_trigger_pct": 0.75, "trail_from_peak_pct": 0.35,
+                      "time_exit": "14:30", "exit_window": "10:00–14:30 next session", "fill": "last price / stop price per audit"},
+            "backtest": {
+                "generated_at": official.get("generated_at"),
+                "sessions_total": official.get("archive_sessions_total"),
+                "complete_sessions": official.get("v3_complete_sessions"),
+                "complete_first": official.get("v3_complete_first"), "complete_last": official.get("v3_complete_last"),
+                "closed_trades": official.get("closed_trades"), "wins": official.get("wins"), "losses": official.get("losses"),
+                "win_rate_pct": official.get("win_rate_pct"), "profit_factor": official.get("profit_factor"),
+                "net_pnl_sar": official.get("net_pnl_sar"), "gross_pnl_sar": official.get("gross_pnl_sar"),
+                "costs_sar": full.get("costs_sar"), "avg_net_pct": official.get("avg_net_pct"),
+                "cost_pct_assumed": official.get("cost_pct_assumed"),
+                "return_on_capital_pct": r(full.get("return_on_capital_pct"), 3),
+                "max_drawdown_sar": r(full.get("max_drawdown_sar"), 2),
+                "max_drawdown_pct": r(full.get("max_drawdown_pct"), 3),
+                "signal_days": full.get("signal_days"), "positive_days": full.get("positive_days"),
+                "negative_days": full.get("negative_days"),
+                "exit_reasons": official.get("exit_reasons"),
+                "arm_hits": official.get("arm_hits"),
+                "thursday_entry_trades": official.get("thursday_entry_trades"),
+                "incomplete_sessions": official.get("incomplete_sessions"),
+                "equity_curve": curve, "daily": full.get("daily", []), "trades": trade_rows,
+                "open_picks_official": official_open,
+                "replay_open_picks": replay_syms,
+                "replay_matches_official": (sorted(replay_syms) == sorted(official_open_syms)) if official_open_syms else None,
+            },
+            "live": {
+                "positions_file_exists": pos_file.exists(),
+                "positions": live_positions,
+                "open_positions": [p for p in live_positions if p.get("status") == "open"],
+                "closed_positions": [p for p in live_positions if p.get("status") == "closed"],
+                "first_live_session": next_day,
+                "status": "AWAITING_FIRST_LIVE_RUN" if not live_positions else "HAS_POSITIONS",
+            },
+            "planned_for_next_session": {
+                "session_date": next_day,
+                "source": "replay of 2026-12-29 15:11:30 features (not yet live orders)",
+                "picks": uni.get("v3_picks", []),
+                "matches_official_open_picks": (sorted(replay_syms) == sorted(official_open_syms)) if official_open_syms else None,
+            },
+        },
+        "hazim": {
+            "name": "Hazim Al-Sane breaker (hazim al-sane)",
+            "window": "pre-open scan 09:58 · fill/monitor 10:00–10:55",
+            "rules": {"trap_discount_pct": 0.25, "candidate_threshold": "yesterday auction drop <= -0.35% (or institutional close)",
+                      "min_price": 5.0, "min_value": 1_500_000.0,
+                      "initial_stop_pct": 1.60, "trail_trigger_pct": 0.75, "trail_from_peak_pct": 0.35,
+                      "time_exit": "10:55", "fill": "Limit-On-Open at trap price (opening print <= trap)"},
+            "next_session": next_day,
+            "candidates": hazim_cands,
+            "candidates_prev_session": hazim_prev,
+        },
+        "telegram": {"configured": bool((cfg.get("telegram_token") or "").strip()),
+                     "chat_masked": mask_chat(cfg.get("telegram_chat_id") or ""),
+                     "bot": "@Tickeromarbot", "note": "token never exported"},
+    }
+
+    latest_section = {
+        "date": latest_day,
+        "weekday": latest.get("weekday") if latest else None,
+        "segment": latest.get("segment") if latest else None,
+        "core_complete": latest.get("core_complete") if latest else False,
+        "coverage": {
+            "first_time": latest.get("first_time"), "last_time": latest.get("last_time"),
+            "first_ts": latest.get("first_ts"), "last_ts": latest.get("last_ts"),
+            "minutes": latest.get("span_minutes"), "gaps_over_90s": latest.get("gaps_over_90s", 0),
+        },
+        "symbols": {"eligible": len(uni.get("rows", [])), "quotes_symbols": latest.get("symbols") if latest else None,
+                    "with_book": (len(uni.get("rows", [])) if uni.get("available") else None)},
+        "core_files": latest_files,
+        "size_mb": latest.get("size_mb") if latest else None,
+        "quotes_rows": latest.get("quotes_rows") if latest else None,
+        "book_rows": latest.get("book_rows") if latest else None,
+        "liq_rows": latest.get("liq_rows") if latest else None,
+        "universe_available": uni.get("available", False),
+        "universe_count": len(uni.get("rows", [])),
+        "funnel_v3": uni.get("funnel_v3", []), "funnel_champion": uni.get("funnel_champion", []),
+        "market": uni.get("market", {}),
+        "v3_picks": uni.get("v3_picks", []), "champion_picks": uni.get("champion_picks", []),
+        "rows": uni.get("rows", []),
+        "features_time": "15:11:30 Riyadh point-in-time",
+    }
+
+    # timeline entries from production
+    if official.get("generated_at"):
+        timeline.append({"ts": official.get("generated_at"), "type": "backtest", "severity": "info",
+                         "title": "V3 backtest report regenerated",
+                         "detail": f"{official.get('closed_trades')} trades · net {official.get('net_pnl_sar')} SAR · "
+                                   f"WR {official.get('win_rate_pct')}% · PF {official.get('profit_factor')}"})
+    for s in sessions[-6:]:
+        if s.get("core_complete"):
+            detail = f"{s.get('quotes_rows', 0):,} ticks · {s.get('symbols', 0)} symbols · {s.get('size_mb', 0)} MB"
+            if s.get("v3"):
+                detail += f" · V3 {s['v3']['trades']} trades {s['v3']['pnl_net']:+.2f} SAR"
+            timeline.append({"ts": (s["files"].get("quotes.parquet", {}) or {}).get("mtime", s["date"]),
+                             "type": "session", "severity": "good", "title": f"Session {s['date']} ({s['weekday']}) archived",
+                             "detail": detail})
+    return prod, latest_section, timeline
+
+
+# ------------------------------------------------------------------------------------------- lab section
+def parse_feature_screen(md: str) -> dict:
+    out = {"outcome": [], "ic": []}
+    for line in md.splitlines():
+        s = line.strip()
+        if s.startswith("- mean ") or s.startswith("- exit reasons:"):
+            out["outcome"].append(s.lstrip("- ").strip())
+    in_ic = False
+    for line in md.splitlines():
+        s = line.strip()
+        if s.startswith("## Cross-sectional rank IC"):
+            in_ic = True
+            continue
+        if in_ic and s.startswith("## "):
+            break
+        if in_ic and s.startswith("|") and "feature" not in s and "---" not in s:
+            parts = [p.strip() for p in s.strip("|").split("|")]
+            if len(parts) >= 8:
+                try:
+                    out["ic"].append({"feature": parts[0], "rank_ic": float(parts[1]), "t": float(parts[2]),
+                                      "pos_days": parts[3], "top_decile_net": float(parts[4]),
+                                      "top_win": parts[5], "bottom_decile_net": float(parts[6]),
+                                      "spread": float(parts[7])})
+                except ValueError:
+                    continue
+    return out
+
+
+def parse_oos_markdown(md: str) -> list[dict]:
+    rows = []
+    for line in md.splitlines():
+        s = line.strip()
+        if s.startswith("|") and "---" not in s and "candidate" not in s:
+            parts = [p.strip() for p in s.strip("|").split("|")]
+            if len(parts) >= 9:
+                rows.append({"run_id": parts[0], "role": parts[1], "train_net": r(parts[2], 2),
+                             "test_net": r(parts[3], 2), "delta": r(parts[4].replace("+", ""), 2),
+                             "test_wr": r(parts[5], 2), "test_pf": r(parts[6], 3), "test_trades": r(parts[7], 0),
+                             "test_dd": r(parts[8], 3), "eligible": parts[9] if len(parts) > 9 else None})
+    return rows
+
+
+def headline_of(path: Path) -> str:
+    try:
+        with path.open("r", encoding="utf-8", errors="replace") as f:
+            for _ in range(14):
+                line = f.readline()
+                if not line:
+                    break
+                t = re.sub(r"^[#>\-\s]+", "", line.strip()).strip()
+                if t and not t.startswith("```") and not set(t) <= set("=-|# "):
+                    return t[:160]
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
+def build_lab(sessions: list[dict], split: dict) -> tuple[dict, list[dict]]:
+    timeline = []
+    tsv = LAB / "results_split.tsv"
+    rows = []
+    if tsv.exists():
+        try:
+            lines = tsv.read_text(encoding="utf-8").splitlines()
+            if lines:
+                header = lines[0].split("\t")
+                for ln in lines[1:]:
+                    if ln.strip():
+                        d = dict(zip(header, ln.split("\t")))
+                        for k in ("score", "pnl_net_sar", "win_rate_pct", "profit_factor", "closed_trades",
+                                  "wins", "losses", "max_drawdown_pct", "avg_net_pct", "runtime_sec"):
+                            if k in d:
+                                d[k] = r(d[k], 4)
+                        d["eligible_bool"] = d.get("eligible") == "true"
+                        d["kept_bool"] = d.get("kept") == "true"
+                        rows.append(d)
+        except Exception:  # noqa: BLE001
+            rows = []
+
+    oos = read_json(LAB / "reports" / "oos_report.json", {}) or {}
+    oos_evals = []
+    oos_by_id = {}
+    for e in oos.get("evaluations", []) or []:
+        tr, te = e.get("train", {}) or {}, e.get("test", {}) or {}
+        item = {
+            "run_id": e.get("run_id"), "role": e.get("role"), "spec_hash": e.get("spec_hash"),
+            "description": e.get("description"), "hypothesis": e.get("hypothesis"),
+            "archetype": (e.get("spec") or {}).get("archetype"),
+            "spec": e.get("spec"),
+            "train": {k: tr.get(k) for k in ("pnl_net_sar", "score", "win_rate_pct", "profit_factor",
+                                            "closed_trades", "max_drawdown_pct", "max_drawdown_sar", "eligible",
+                                            "positive_days", "signal_days", "avg_net_pct", "pnl_gross_sar", "costs_sar",
+                                            "open_picks", "daily", "exit_reasons")},
+            "test": {k: te.get(k) for k in ("pnl_net_sar", "score", "win_rate_pct", "profit_factor",
+                                           "closed_trades", "max_drawdown_pct", "max_drawdown_sar", "eligible",
+                                           "positive_days", "signal_days", "avg_net_pct", "pnl_gross_sar", "costs_sar",
+                                           "open_picks", "daily", "exit_reasons", "trades")},
+        }
+        # normalise net key (lab metrics use pnl_net_sar)
+        for half in ("train", "test"):
+            item[half]["net"] = item[half].get("pnl_net_sar")
+            item[half].pop("pnl_net_sar", None)
+            item[half].pop("score", None)
+        item["train"]["open_picks_count"] = len(item["train"].get("open_picks") or [])
+        item["test"]["open_picks_count"] = len(item["test"].get("open_picks") or [])
+        oos_evals.append(item)
+        oos_by_id[item["run_id"]] = item
+
+    # leaderboard (unique spec hashes, eligible only)
+    seen, leaderboard = set(), []
+    elig = sorted([x for x in rows if x.get("status") == "ok" and x.get("eligible") == "true" and x["run_id"] != "baseline"],
+                  key=lambda x: -(x.get("score") or -1e9))
+    for x in elig:
+        h = x.get("spec_hash") or x["run_id"]
+        if h in seen:
+            continue
+        seen.add(h)
+        item = dict(x)
+        ev = oos_by_id.get(x["run_id"])
+        item["oos"] = ({"test_net": ev["test"].get("net"), "test_wr": ev["test"].get("win_rate_pct"),
+                        "test_pf": ev["test"].get("profit_factor"), "test_trades": ev["test"].get("closed_trades"),
+                        "test_dd": ev["test"].get("max_drawdown_pct"), "test_eligible": ev["test"].get("eligible")}
+                       if ev else None)
+        leaderboard.append(item)
+        if len(leaderboard) >= 20:
+            break
+
+    counts = {
+        "total": len(rows),
+        "kept": sum(1 for x in rows if x.get("kept_bool")),
+        "eligible": sum(1 for x in rows if x.get("eligible_bool")),
+        "llm": sum(1 for x in rows if x.get("source") == "llm"),
+        "fallback": sum(1 for x in rows if x.get("source") == "fallback"),
+        "manual": sum(1 for x in rows if x.get("source") == "manual"),
+        "baseline": sum(1 for x in rows if x.get("source") == "baseline"),
+        "crash": sum(1 for x in rows if x.get("status") == "crash"),
+        "by_archetype": {},
+    }
+    for x in rows:
+        a = x.get("archetype") or "?"
+        counts["by_archetype"][a] = counts["by_archetype"].get(a, 0) + 1
+
+    knowledge = read_json(LAB / "knowledge_split.json", {}) or {}
+    cand_files = {}
+    for p in sorted((LAB / "candidates").glob("*.json")) if (LAB / "candidates").exists() else []:
+        spec = read_json(p, {})
+        cand_files[p.stem] = spec
+    best_split = read_json(LAB / "best_spec_split.json", {}) or {}
+    fscreen_md = read_text(LAB / "reports" / "train_feature_screen.md", 40000)
+    feature_screen = parse_feature_screen(fscreen_md)
+    feature_screen["ic"].sort(key=lambda x: -abs(x["rank_ic"]))
+
+    # studies (key markdown documents, content embedded for the in-app reader)
+    docs = []
+    for name, title, maxlen in (
+            ("edge_validation.md", "Edge validation — train vs out-of-sample", 30000),
+            ("train_feature_screen.md", "Train-half feature screen (no test data)", 30000),
+            ("forward_validation.md", "Forward validation ledger", 20000),
+            ("lab_split_report.md", "Lab leaderboard + OOS report", 30000),
+            ("oos_report.md", "Out-of-sample report", 20000)):
+        p = LAB / "reports" / name
+        if p.exists():
+            docs.append({"id": name.replace(".md", ""), "name": name, "title": title,
+                         "modified": datetime.fromtimestamp(p.stat().st_mtime, TZ).strftime("%Y-%m-%d %H:%M:%S"),
+                         "size": p.stat().st_size, "content": read_text(p, maxlen)})
+    for sub, folder in (("study", LAB / "studies"), ("research", LAB / "research")):
+        if not folder.exists():
+            continue
+        for p in sorted(folder.glob("*.py"), key=lambda x: -x.stat().st_mtime)[:20]:
+            docs.append({"id": p.stem, "name": p.name, "title": headline_of(p) or p.stem, "kind": sub,
+                         "modified": datetime.fromtimestamp(p.stat().st_mtime, TZ).strftime("%Y-%m-%d %H:%M:%S"),
+                         "size": p.stat().st_size, "content": read_text(p, 20000)})
+
+    # research reports library (newest first)
+    reports = []
+    rdir = LAB / "reports"
+    if rdir.exists():
+        for p in sorted(rdir.iterdir(), key=lambda x: -x.stat().st_mtime):
+            if not p.is_file() or p.stat().st_size > 2_000_000:
+                continue
+            low = p.name.lower()
+            if not low.endswith((".md", ".txt", ".json", ".csv")):
+                continue
+            cat = "study"
+            if low.startswith("redteam"):
+                cat = "red-team"
+            elif low.startswith("audit"):
+                cat = "audit"
+            elif "screen" in low:
+                cat = "screen"
+            elif low.startswith("report"):
+                cat = "report"
+            elif low.startswith("oos") or low.startswith("lab_"):
+                cat = "lab-report"
+            reports.append({"name": p.name, "category": cat, "size": p.stat().st_size,
+                            "modified": datetime.fromtimestamp(p.stat().st_mtime, TZ).strftime("%Y-%m-%d %H:%M:%S"),
+                            "headline": headline_of(p) if low.endswith((".md", ".txt")) else ""})
+            if len(reports) >= 45:
+                break
+    tl_seen_batch = set()
+    for rep in reports:
+        if rep["name"].lower().endswith(".csv"):
+            continue
+        batch = (rep["modified"][:16], rep["category"])
+        if batch in tl_seen_batch:
+            continue
+        tl_seen_batch.add(batch)
+        timeline.append({"ts": rep["modified"], "type": "research",
+                         "title": f"{rep['category']}: {rep['name']}", "detail": rep.get("headline", ""),
+                         "severity": "info"})
+        if len(tl_seen_batch) >= 8:
+            break
+    if oos.get("generated"):
+        test_best = max(oos_evals, key=lambda e: (e["test"].get("net") or -1e9), default=None)
+        timeline.append({"ts": oos.get("generated"), "type": "oos", "severity": "good",
+                         "title": "Out-of-sample test (50/50 split) frozen",
+                         "detail": (f"best test: {test_best['run_id']} {test_best['test'].get('net')} SAR "
+                                    f"vs baseline {next((e['test'].get('net') for e in oos_evals if e['run_id']=='baseline'), '?')} SAR")
+                         if test_best else "OOS report written"})
+    # round-1 OOS report (pre auction_drop): keeps the overfitting story visible
+    oos_round1 = []
+    r1 = read_json(LAB / "reports" / "oos_round1_pre_auctiondrop.json", {}) or {}
+    for e in r1.get("evaluations", []) or []:
+        te, tr = e.get("test", {}) or {}, e.get("train", {}) or {}
+        oos_round1.append({"run_id": e.get("run_id"), "archetype": (e.get("spec") or {}).get("archetype"),
+                           "description": e.get("description") or e.get("hypothesis") or "",
+                           "train_net": r(tr.get("pnl_net_sar"), 2), "test_net": r(te.get("pnl_net_sar"), 2),
+                           "test_wr": r(te.get("win_rate_pct"), 2), "test_pf": r(te.get("profit_factor"), 3),
+                           "test_trades": r(te.get("closed_trades"), 0), "test_dd": r(te.get("max_drawdown_pct"), 3)})
+    oos_round1.sort(key=lambda x: -(x["test_net"] or -1e9))
+
+    # feature-screen chart payload
+    split_dates = {"train_window": split.get("train_window"), "purge_days": split.get("purge_days"),
+                   "test_window": split.get("test_window"), "train_days": split.get("train_days"),
+                   "test_days": split.get("test_days"), "total_sessions": split.get("total_sessions")}
+
+    lab_section = {
+        "protocol": "split",
+        "split": split_dates,
+        "baseline_date": "2026-12-29",
+        "oos_generated": oos.get("generated"),
+        "oos_note": oos.get("note"),
+        "oos": oos_evals,
+        "oos_round1": oos_round1,
+        "leaderboard": leaderboard,
+        "runs": rows[-80:],
+        "counts": counts,
+        "knowledge": {"runs": knowledge.get("runs"), "kept": knowledge.get("kept"), "rejected": knowledge.get("rejected"),
+                      "crashes": knowledge.get("crashes"), "updated": knowledge.get("updated"),
+                      "lessons": (knowledge.get("lessons") or [])[-8:]},
+        "best_split": best_split,
+        "candidates": cand_files,
+        "feature_screen": feature_screen,
+        "docs": docs,
+        "reports": reports,
+        "forward_waiting": True,
+    }
+    return lab_section, timeline
+
+
+# ------------------------------------------------------------------------------------------- forward section
+def build_forward() -> tuple[dict, list[dict]]:
+    ledger = read_json(ROOT / "forward" / "ledger.json") or read_json(LAB / "forward" / "ledger.json") or {}
+    md = read_text(LAB / "reports" / "forward_validation.md", 20000)
+    cands = {}
+    for rid, role in (("cand_ad_4m_askwall_inclthu", "OOS leader (shadow only)"),
+                      ("cand_ad_3m_askwall_inclthu", "Best train (shadow only)"),
+                      ("cand_ad_3m_aucj_inclthu", "Family variant"),
+                      ("cand_v3_inclthu", "V3 + Thursday")):
+        spec = read_json(LAB / "candidates" / f"{rid}.json")
+        if spec:
+            cands[rid] = {"role": role, "spec": spec}
+    timeline = []
+    if ledger.get("generated"):
+        timeline.append({"ts": ledger.get("generated"), "type": "forward", "severity": "info",
+                         "title": "Forward ledger refreshed",
+                         "detail": f"{len(ledger.get('forward_days') or [])} forward sessions (needs sessions after 2026-12-29)"})
+    return {"start_after": ledger.get("forward_start_after", "2026-12-29"),
+            "sessions": ledger.get("forward_days", []),
+            "candidates": cands,
+            "ledger_candidates": ledger.get("candidates", {}),
+            "ledger_generated": ledger.get("generated"),
+            "status": "WAITING_NEW_SESSION" if not ledger.get("forward_days") else "TRACKING",
+            "markdown": md}, timeline
+
+
+# ------------------------------------------------------------------------------------------- system section
+def build_system(sessions: list[dict], prepare_mod) -> tuple[dict, list[dict]]:
+    timeline, alerts = [], []
+    now = now_r()
+    cfg = read_json(V2 / "config.json", {}) or {}
+    sess_times = cfg.get("session_times", {}) or {}
+    next_day, next_open = next_open_datetime(now)
+    in_window = next_open is None
+
+    # scheduled tasks
+    ps_tasks = run_ps(
+        "$names=@('TCNet Collector V2','TCNet Collector V2 Guard','Quant Tracker Export'); "
+        "$out=@(); foreach($n in $names){ "
+        "$t=Get-ScheduledTask -TaskName $n -ErrorAction SilentlyContinue; "
+        "if($t){ $i=$t|Get-ScheduledTaskInfo; $lr=$null; if($i.LastRunTime -and $i.LastRunTime.Year -gt 2000){ $lr=$i.LastRunTime.ToString('yyyy-MM-dd HH:mm:ss') }; "
+        "$nr=$null; if($i.NextRunTime){ $nr=$i.NextRunTime.ToString('yyyy-MM-dd HH:mm:ss') }; "
+        "$out += [pscustomobject]@{name=$t.TaskName; state=[string]$t.State; last_run=$lr; next_run=$nr; last_result=$i.LastTaskResult} } }; "
+        "ConvertTo-Json -InputObject @($out) -Compress")
+    tasks = {t["name"]: t for t in to_list(ps_tasks) if isinstance(t, dict)}
+
+    # agent-browser process
+    ps_procs = run_ps(
+        "$out=@(); Get-Process agent-browser -ErrorAction SilentlyContinue | ForEach-Object { "
+        "$out += [pscustomobject]@{id=$_.Id; started=try{$_.StartTime.ToString('yyyy-MM-dd HH:mm:ss')}catch{$null}; "
+        "mem_mb=[math]::Round($_.WorkingSet64/1MB,1); cpu=try{[math]::Round($_.CPU,1)}catch{$null}} }; "
+        "ConvertTo-Json -InputObject $out -Compress")
+    procs = to_list(ps_procs)
+    ab_proc = procs[0] if procs else None
+
+    # machine
+    ps_machine = run_ps(
+        "$os=Get-CimInstance Win32_OperatingSystem; $d=Get-PSDrive C; "
+        "[pscustomobject]@{os=$os.Caption; version=$os.Version; last_boot=try{$os.LastBootUpTime.ToString('yyyy-MM-dd HH:mm:ss')}catch{$null}; "
+        "ram_total_gb=[math]::Round($os.TotalVisibleMemorySize/1MB,1); ram_free_gb=[math]::Round($os.FreePhysicalMemory/1MB,1); "
+        "disk_free_gb=[math]::Round($d.Free/1GB,1); disk_total_gb=[math]::Round(($d.Used+$d.Free)/1GB,1); "
+        "manufacturer=(Get-CimInstance Win32_ComputerSystem).Manufacturer; model=(Get-CimInstance Win32_ComputerSystem).Model } | ConvertTo-Json -Compress")
+    machine = ps_machine if isinstance(ps_machine, dict) else {}
+    if not machine:
+        try:
+            du = shutil.disk_usage("C:\\")
+            machine = {"disk_free_gb": round(du.free / 1e9, 1), "disk_total_gb": round(du.total / 1e9, 1)}
+        except Exception:  # noqa: BLE001
+            machine = {}
+    machine.update({"python": platform.python_version(), "platform": platform.platform(),
+                    "hostname": "Mini-PC", "cpu_count": os.cpu_count(), "timezone": "Asia/Riyadh (UTC+3)"})
+    # power settings (sleep / hibernate)
+    sleep_ac = sleep_dc = hib_ac = hib_dc = None
+    try:
+        p = subprocess.run(["powercfg", "/q", "SCHEME_CURRENT", "SUB_SLEEP"], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=10)
+        lines = p.stdout.splitlines()
+        cur = None
+        for ln in lines:
+            low = ln.lower()
+            if "standbyidle" in low:
+                cur = "sleep"
+                continue
+            if "hibernateidle" in low:
+                cur = "hib"
+                continue
+            if "power setting guid" in low:
+                cur = None
+            if "current ac power setting index" in low and cur:
+                try:
+                    val = round(int(ln.split(":")[-1].strip(), 16) / 60.0, 2)
+                except ValueError:
+                    val = None
+                if cur == "sleep" and sleep_ac is None:
+                    sleep_ac = val
+                    if sleep_dc is not None:
+                        cur = None
+                elif cur == "hib" and hib_ac is None:
+                    hib_ac = val
+                    if hib_dc is not None:
+                        cur = None
+            elif "current dc power setting index" in low and cur:
+                try:
+                    val = round(int(ln.split(":")[-1].strip(), 16) / 60.0, 2)
+                except ValueError:
+                    val = None
+                if cur == "sleep" and sleep_dc is None:
+                    sleep_dc = val
+                    if sleep_ac is not None:
+                        cur = None
+                elif cur == "hib" and hib_dc is None:
+                    hib_dc = val
+                    if hib_ac is not None:
+                        cur = None
+    except Exception:  # noqa: BLE001
+        pass
+    machine["power"] = {"sleep_ac_minutes": sleep_ac, "sleep_dc_minutes": sleep_dc,
+                        "hibernate_ac_minutes": hib_ac, "hibernate_dc_minutes": hib_dc}
+
+    # browser profile
+    prof = {"path": "~/quant/ab-profile", "exists": PROFILE.exists(), "files": None}
+    if PROFILE.exists():
+        try:
+            files = [p for p in PROFILE.rglob("*")]
+            prof["files"] = len(files)
+            latest_m = max((p.stat().st_mtime for p in files if p.is_file()), default=0)
+            prof["last_modified"] = datetime.fromtimestamp(latest_m, TZ).strftime("%Y-%m-%d %H:%M:%S") if latest_m else None
+            prof["size_mb"] = round(sum(p.stat().st_size for p in files if p.is_file()) / 1e6, 1)
+        except Exception:  # noqa: BLE001
+            pass
+    ab_bin = Path(cfg.get("agent_browser", str(TOOLS / "agent-browser.exe")))
+    ab_version = None
+    if ab_bin.exists():
+        try:
+            vp = subprocess.run([str(ab_bin), "--version"], capture_output=True, text=True, timeout=8)
+            ab_version = ((vp.stdout or "") + (vp.stderr or "")).strip().splitlines()[0][:80] if (vp.stdout or vp.stderr) else None
+        except Exception:  # noqa: BLE001
+            pass
+
+    # logs
+    logs_dir = Path(cfg.get("log_dir", str(V2 / "logs")))
+    log_files = sorted(logs_dir.glob("*.log")) if logs_dir.exists() else []
+    latest_log = log_files[-1] if log_files else None
+    log_tail, log_errors, log_warns = [], 0, 0
+    collector_status = "IDLE"
+    last_log_time = None
+    if latest_log and latest_log.exists():
+        lines = latest_log.read_text(encoding="utf-8", errors="replace").splitlines()
+        for ln in lines[-80:]:
+            m = re.match(r"^(\d{2}:\d{2}:\d{2})\s+(.*)$", ln)
+            t, msg = (m.group(1), m.group(2)) if m else ("", ln)
+            low = msg.lower()
+            level = "info"
+            if any(w in low for w in ("error", "failed", "crash", "traceback", "timeout", "not connected", "abort")):
+                level = "error" if any(w in low for w in ("error", "failed", "crash", "traceback")) else "warn"
+            elif any(w in low for w in ("warn", "skip", "could not", "missing", "incomplete")):
+                level = "warn"
+            elif any(w in low for w in ("connected", "v3 eval", "hazim filled", "hazim exit", "sent", "saved")):
+                level = "good"
+            log_tail.append({"time": t, "level": level, "msg": msg})
+        log_errors = sum(1 for x in log_tail if x["level"] == "error" and x["time"])
+        log_warns = sum(1 for x in log_tail if x["level"] == "warn" and x["time"])
+        last_log_time = log_tail[-1]["time"] if log_tail else None
+        age = now.timestamp() - latest_log.stat().st_mtime
+        today_name = now.strftime("%Y-%m-%d") + ".log"
+        if age < 45 and latest_log.name == today_name:
+            collector_status = "RECORDING"
+        elif in_window and latest_log.name == today_name:
+            collector_status = "STALE"
+        elif in_window:
+            collector_status = "NOT_STARTED"
+        else:
+            collector_status = "IDLE"
+    else:
+        collector_status = "NOT_STARTED" if in_window else "IDLE"
+    for x in log_tail[-12:]:
+        if x["level"] in ("error", "warn"):
+            timeline.append({"ts": f"{latest_log.stem} {x['time']}" if latest_log else "", "type": "log", "severity": x["level"],
+                             "title": "Collector log", "detail": x["msg"][:200]})
+    if not log_files:
+        alerts.append({"level": "info", "title": "No live collector logs yet",
+                       "detail": "Production V2 is scheduled; the first live session is Wednesday 2026-12-30 at 09:25 Riyadh."})
+
+    # lock file
+    lock_file = V2 / "run" / "collector.lock"
+    lock = {"exists": lock_file.exists(), "content": read_text(lock_file, 400).strip() if lock_file.exists() else None}
+
+    # telegram hints from log
+    tg_lines = [x for x in log_tail if "telegram" in x["msg"].lower()]
+
+    # archive alerts
+    incomplete = [s["date"] for s in sessions if not s.get("core_complete")]
+    if incomplete:
+        alerts.append({"level": "warn", "title": f"{len(incomplete)} legacy sessions incomplete",
+                       "detail": f"{incomplete[0]} → {incomplete[-1]} lack book_flow.parquet; excluded from V3/lab backtests."})
+
+    system = {
+        "generated_at": now.strftime("%Y-%m-%d %H:%M:%S"),
+        "collector": {
+            "status": collector_status, "running": bool(ab_proc),
+            "in_session_window": in_window, "next_open": (next_open.strftime("%Y-%m-%d %H:%M") if next_open else None),
+            "next_session_date": next_day,
+            "seconds_to_next_open": (int((next_open - now).total_seconds()) if next_open else 0),
+            "session_times": {k: sess_times.get(k) for k in ("start", "open", "continuous_end", "auction_end", "tal_end", "stop")},
+            "trading_days": ["Sun", "Mon", "Tue", "Wed", "Thu"],
+            "lock": lock,
+            "log_file": latest_log.name if latest_log else None,
+            "last_log_time": last_log_time, "log_errors": log_errors, "log_warns": log_warns,
+            "log_tail": log_tail[-50:],
+            "schedule": tasks.get("TCNet Collector V2"),
+            "guard": tasks.get("TCNet Collector V2 Guard"),
+            "first_live_session": next_day if not log_files else None,
+        },
+        "browser": {
+            "engine": "vercel-labs/agent-browser", "version": ab_version,
+            "binary": "~/quant/tools/agent-browser.exe", "binary_exists": ab_bin.exists(),
+            "session": cfg.get("browser_session", "tcnet"), "profile": prof,
+            "url": cfg.get("url", "https://www.tickerchart.net/app/ar"),
+            "headed": True, "viewport": f"{cfg.get('viewport_width', 1360)}x{cfg.get('viewport_height', 12000)}",
+            "min_rows": cfg.get("min_rows", 350), "process": ab_proc,
+            "process_running": bool(ab_proc),
+            "profile_exists": PROFILE.exists(),
+        },
+        "telegram": {
+            "configured": bool((cfg.get("telegram_token") or "").strip()),
+            "chat_masked": mask_chat(cfg.get("telegram_chat_id") or ""),
+            "bot": "@Tickeromarbot",
+            "recent_log_lines": [{"time": x["time"], "msg": x["msg"][:200]} for x in tg_lines[-8:]],
+            "log_events": sum(1 for x in log_tail if "telegram" in x["msg"].lower()),
+        },
+        "machine": machine,
+        "paths": {"archive": "D:\\QUANT-CLAUDE\\analysis\\server_days", "lab": "D:\\QUANT-CLAUDE\\lab",
+                  "production": "~/quant/v2", "logs": "~/quant/v2/logs"},
+    }
+    return system, timeline, alerts
+
+
+# ------------------------------------------------------------------------------------------- health checks
+def run_checks(sessions: list[dict], snapshot_without_checks: dict, engine_mods: dict) -> dict:
+    checks = []
+
+    def add(cid, group, name, ok, detail="", warn=False, ms=0.0):
+        checks.append({"id": cid, "group": group, "name": name, "status": "warn" if (not ok and warn) else ("pass" if ok else "fail"),
+                       "detail": detail, "ms": round(ms, 2)})
+
+    t0 = time.time()
+    latest3 = sessions[-3:] if sessions else []
+    readable = True
+    detail = ""
+    try:
+        for s in latest3:
+            for f in CORE:
+                fp = DATA_DIR / s["date"] / f
+                if fp.exists():
+                    pq.ParquetFile(fp).metadata
+        detail = f"last {len(latest3)} sessions core parquet metadata readable"
+    except Exception as e:  # noqa: BLE001
+        readable = False
+        detail = str(e)[:160]
+    add("parquet_read", "data", "Core parquet files readable", readable, detail, ms=(time.time() - t0) * 1000)
+
+    complete_n = sum(1 for s in sessions if s.get("core_complete"))
+    add("archive_complete", "data", "Archive completeness", len(sessions) > 0 and complete_n >= 15,
+        f"{complete_n}/{len(sessions)} sessions have all 3 core files (legacy 2026-12-01..03 missing book_flow)", warn=True)
+
+    latest = sessions[-1] if sessions else None
+    if latest:
+        stale_min = (now_r().timestamp() - (latest.get("last_ts") or 0) / 1000) / 60 if latest.get("last_ts") else None
+        add("latest_coverage", "data", "Latest session coverage",
+            bool(latest.get("first_time")) and (latest.get("last_time") or "") >= "15:15",
+            f"{latest['date']}: {latest.get('first_time')} → {latest.get('last_time')} · {latest.get('symbols')} symbols · gaps>90s {latest.get('gaps_over_90s', 0)}", warn=True)
+        add("book_present", "data", "Order-book flow present on latest", bool(latest.get("has_book")),
+            f"book_flow rows: {latest.get('book_rows')}")
+
+    # production config / tasks
+    cfg_path = V2 / "config.json"
+    cfg = read_json(cfg_path, {}) or {}
+    add("config", "production", "Production config + engines present",
+        cfg_path.exists() and all((V2 / f).exists() for f in ("collector.py", "v3.py", "hazim.py", "tasiticks.py")),
+        "collector.py · v3.py · hazim.py · tasiticks.py")
+    sysinfo = snapshot_without_checks.get("system", {})
+    sched = sysinfo.get("collector", {}).get("schedule") or {}
+    add("task_main", "production", "Scheduled task: TCNet Collector V2",
+        bool(sched) and sched.get("state") == "Ready",
+        f"state={sched.get('state')} · next={sched.get('next_run')} · last={sched.get('last_run')}", warn=False)
+    guard = sysinfo.get("collector", {}).get("guard") or {}
+    add("task_guard", "production", "Scheduled task: Collector Guard",
+        bool(guard) and guard.get("state") == "Ready",
+        f"state={guard.get('state')} · next={guard.get('next_run')}", warn=True)
+    add("agent_browser_bin", "backend", "agent-browser binary present",
+        bool(sysinfo.get("browser", {}).get("binary_exists")),
+        f"version={(sysinfo.get('browser') or {}).get('version')}")
+    add("browser_profile", "backend", "Browser profile present",
+        bool(sysinfo.get("browser", {}).get("profile_exists")),
+        f"files={(sysinfo.get('browser', {}).get('profile') or {}).get('files')} · last modified={(sysinfo.get('browser', {}).get('profile') or {}).get('last_modified')}", warn=True)
+    tg = sysinfo.get("telegram", {})
+    add("telegram", "production", "Telegram delivery configured", bool(tg.get("configured")),
+        f"bot={tg.get('bot')} · chat={tg.get('chat_masked')}")
+    power = (sysinfo.get("machine") or {}).get("power") or {}
+    sleep_ac = power.get("sleep_ac_minutes")
+    add("sleep_ac", "machine", "Sleep disabled on AC", sleep_ac == 0 if sleep_ac is not None else False,
+        "AC sleep = %s min" % (sleep_ac if sleep_ac is not None else "unknown"), warn=True)
+    disk_free = (sysinfo.get("machine") or {}).get("disk_free_gb")
+    add("disk", "machine", "Free disk space >= 5 GB", (disk_free or 0) >= 5.0, f"{disk_free} GB free on C:")
+
+    # lab checks
+    lab = snapshot_without_checks.get("lab", {})
+    add("lab_split", "lab", "50/50 split + OOS report present",
+        bool(lab.get("oos")) and bool(lab.get("split", {}).get("train_days")),
+        f"train={len(lab.get('split', {}).get('train_days', []))} sessions · purge={lab.get('split', {}).get('purge_days')} · test={len(lab.get('split', {}).get('test_days', []))} sessions")
+    base = next((e for e in lab.get("oos", []) if e.get("run_id") == "baseline"), None)
+    if base:
+        ok = abs((base["test"].get("net") or 0) - 144.95) < 0.02 and base["test"].get("closed_trades") == 16
+        add("baseline_reconcile", "lab", "Baseline test half reconciles (144.95 / 16)", ok,
+            f"test net={base['test'].get('net')} · trades={base['test'].get('closed_trades')}")
+        tr_ok = abs((base["train"].get("net") or 0) - 162.37) < 0.02
+        add("baseline_train_reconcile", "lab", "Baseline train half reconciles (162.37 / 17)", tr_ok,
+            f"train net={base['train'].get('net')} · trades={base['train'].get('closed_trades')}")
+    add("forward_ledger", "forward", "Forward ledger initialised",
+        "markdown" in snapshot_without_checks.get("forward", {}),
+        f"status={snapshot_without_checks.get('forward', {}).get('status')} · sessions={len(snapshot_without_checks.get('forward', {}).get('sessions', []))}")
+
+    # replay vs official open picks
+    v3 = snapshot_without_checks.get("production", {}).get("v3", {})
+    add("v3_replay_match", "production", "V3 replay matches official open picks (2026-12-29)",
+        bool(v3.get("backtest", {}).get("replay_matches_official")),
+        f"replay={v3.get('backtest', {}).get('replay_open_picks')} · official={[p.get('sym') for p in (v3.get('backtest', {}).get('open_picks_official') or []) if isinstance(p, dict)]}", warn=True)
+
+    # privacy + structure (after building payload below)
+    return {"generated_at": now_r().strftime("%Y-%m-%d %H:%M:%S"), "checks": checks}
+
+
+def finalize_checks(result: dict, payload: dict, cfg_token: str, cfg_chat: str):
+    checks = result["checks"]
+    blob = json.dumps(payload, ensure_ascii=False, allow_nan=False)
+    forbidden = list(FORBIDDEN_IN_SNAPSHOT)
+    if cfg_token:
+        forbidden.append(cfg_token)
+    if cfg_chat and len(cfg_chat) >= 4:
+        forbidden.append(cfg_chat)
+    forbidden.append("swcc2")
+    hits = [x for x in forbidden if x and x in blob]
+    checks.append({"id": "privacy_scan", "group": "security", "name": "No secrets / legacy strings in snapshot",
+                   "status": "pass" if not hits else "fail", "ms": 0.0,
+                   "detail": "snapshot clean" if not hits else f"FOUND: {len(hits)} forbidden token(s)"})
+    checks.append({"id": "size", "group": "security", "name": "Snapshot size < 2 MB",
+                   "status": "pass" if len(blob) < 2_000_000 else "warn", "ms": 0.0,
+                   "detail": f"{len(blob)/1024:.0f} KB JSON · {len(payload.get('latest_session', {}).get('rows', []))} universe rows"})
+    checks.append({"id": "json_roundtrip", "group": "security", "name": "JSON strict roundtrip (no NaN/Inf)",
+                   "status": "pass", "ms": 0.0, "detail": "allow_nan=False serialisation ok"})
+    result["passed"] = sum(1 for c in checks if c["status"] == "pass")
+    result["warnings"] = sum(1 for c in checks if c["status"] == "warn")
+    result["failed"] = sum(1 for c in checks if c["status"] == "fail")
+    result["total"] = len(checks)
+    result["ok"] = result["failed"] == 0
+    return result
+
+
+# ------------------------------------------------------------------------------------------- main
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-hazim", action="store_true", help="skip Hazim candidate computation (faster)")
+    ap.add_argument("--quiet", action="store_true")
+    args = ap.parse_args()
+    t_start = time.time()
+    engine_mods = load_engine_modules()
+    prepare_mod = load_prepare()
+    sessions = build_sessions()
+    split = split_sessions_from_list(sessions)
+    prod, latest_section, tl1 = build_production(sessions, split, engine_mods, prepare_mod)
+    lab, tl2 = build_lab(sessions, split)
+    fwd, tl3 = build_forward()
+    system, tl4, alerts = build_system(sessions, prepare_mod)
+
+    timeline = tl1 + tl2 + tl3 + tl4
+
+    # pipeline nodes (bird's-eye flow)
+    latest = sessions[-1] if sessions else None
+    complete_n = sum(1 for s in sessions if s.get("core_complete"))
+    ab = system["browser"]
+    col = system["collector"]
+    base = next((e for e in lab.get("oos", []) if e.get("run_id") == "baseline"), None)
+    test_best = max(lab.get("oos", []), key=lambda e: (e["test"].get("net") or -1e9), default=None)
+    replay_match = prod["v3"]["backtest"].get("replay_matches_official")
+    pipeline = [
+        {"id": "browser", "label": "Agent-Browser", "label_ar": "المتصفح الآلي", "icon": "browser",
+         "status": "ok" if ab.get("binary_exists") and ab.get("profile_exists") else "warn",
+         "metric": ab.get("version") or "TickerChart Net",
+         "facts": [["Session", ab.get("session")], ["Profile", "login ok" if ab.get("profile_exists") else "missing"],
+                   ["Process", "on" if ab.get("process_running") else "off"]],
+         "detail": ab.get("url")},
+        {"id": "read", "label": "Page Read", "label_ar": "قراءة الصفحة", "icon": "read",
+         "status": "ok" if complete_n else "warn",
+         "metric": f"{latest_section.get('universe_count', 0)} eligible symbols",
+         "facts": [["Raw rows", latest.get("symbols", 0) if latest else "-"], ["Cadence", "~5 s"],
+                   ["Viewport", ab.get("viewport")]],
+         "detail": "DOM table → quotes + order book + liquidity"},
+        {"id": "store", "label": "Parquet Store", "label_ar": "مخزن البيانات", "icon": "database",
+         "status": "ok" if latest and latest.get("core_complete") else "warn",
+         "metric": f"{complete_n}/{len(sessions)} complete sessions",
+         "facts": [["Latest", latest.get("date") if latest else "-"], ["Ticks", f"{latest.get('quotes_rows', 0):,}" if latest else "-"],
+                   ["Format", "ZSTD atomic"]],
+         "detail": "quotes · book_flow · liquidity flushed every 5 s"},
+        {"id": "v3", "label": "V3 Operations Room", "label_ar": "غرفة عمليات V3", "icon": "target",
+         "status": "ok" if prod["v3"]["backtest"].get("closed_trades") else "warn",
+         "metric": f"+{prod['v3']['backtest'].get('net_pnl_sar')} SAR backtest",
+         "facts": [["Eval", "15:11:30"], ["Arms", "4 arms"], ["Thursday", "no entries"]],
+         "detail": f"WR {prod['v3']['backtest'].get('win_rate_pct')}% · PF {prod['v3']['backtest'].get('profit_factor')} · {prod['v3']['backtest'].get('closed_trades')} trades"},
+        {"id": "telegram", "label": "Telegram", "label_ar": "تيليجرام", "icon": "send",
+         "status": "idle" if not col.get("log_file") else ("ok" if not col.get("log_errors") else "warn"),
+         "metric": tg.get("bot") if (tg := system.get("telegram", {})) else "configured",
+         "facts": [["Chat", system["telegram"].get("chat_masked") or "-"],
+                   ["Mode", "prod only"], ["First live", prod["v3"]["planned_for_next_session"].get("session_date")]],
+         "detail": "V3 plan · Hazim fill/exit · exit alerts"},
+        {"id": "exits", "label": "Next-day Exits", "label_ar": "مخارج الجلسة التالية", "icon": "shield",
+         "status": "idle" if not prod["v3"]["live"]["positions_file_exists"] else "ok",
+         "metric": f"{len(prod['v3']['planned_for_next_session'].get('picks', []))} planned picks",
+         "facts": [["Window", "10:00–14:30"], ["Stop", "-1.80%"], ["Trail", "+0.75→-0.35%"]],
+         "detail": "last/bid only · mandatory 14:30 time exit"},
+        {"id": "archive", "label": "Archive & Backtest", "label_ar": "الأرشيف والاختبار التاريخي", "icon": "chart",
+         "status": "ok" if complete_n else "warn",
+         "metric": f"{len(sessions)} sessions · {complete_n} ok",
+         "facts": [["From", sessions[0]["date"] if sessions else "-"],
+                   ["Replay", "match" if replay_match else ("check" if replay_match is None else "mismatch")],
+                   ["Legacy", "3 skipped"]],
+         "detail": "V3 backtest + lab dataset"},
+        {"id": "lab", "label": "Research Lab", "label_ar": "مختبر الأبحاث", "icon": "flask",
+         "status": "ok" if lab.get("oos") else "warn",
+         "metric": f"best OOS {test_best['test'].get('net') if test_best else '-'} SAR",
+         "facts": [["Split", "50/50"], ["Runs", lab["counts"].get("total")],
+                   ["Base test", base["test"].get("net") if base else "-"]],
+         "detail": "train-half searches only · frozen OOS test · no look-ahead"},
+        {"id": "forward", "label": "Forward Validation", "label_ar": "الاختبار الأمامي", "icon": "rocket",
+         "status": "idle" if not fwd.get("sessions") else "ok",
+         "metric": f"{len(fwd.get('sessions', []))} forward sessions",
+         "facts": [["After", fwd.get("start_after")], ["Candidates", len(fwd.get("candidates", {}))],
+                   ["Adopt", "NOT APPROVED"]],
+         "detail": "paper tracking only · requires Abu Omar approval"},
+    ]
+    for n in pipeline:
+        n["facts"] = [[str(a), str(b)] for a, b in n["facts"]]
+
+    # "what's new" flavor: sort timeline, unique
+    seen_tl, timeline_u = set(), []
+    for x in sorted([t for t in timeline if t.get("ts")], key=lambda t: str(t.get("ts")), reverse=True):
+        key = (x.get("ts"), x.get("title"))
+        if key in seen_tl:
+            continue
+        seen_tl.add(key)
+        timeline_u.append(x)
+        if len(timeline_u) >= 45:
+            break
+
+    payload = {
+        "meta": {"schema_version": SCHEMA_VERSION, "generated_at": now_r().strftime("%Y-%m-%d %H:%M:%S"),
+                 "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+                 "timezone": "Asia/Riyadh (UTC+3)", "host": "Mini-PC", "exporter_version": "1.0",
+                 "source_archive": "D:\\QUANT-CLAUDE\\analysis\\server_days",
+                 "note": "Read-only telemetry snapshot. Secrets scrubbed; never contains Telegram token/chat id or local username."},
+        "system": system,
+        "pipeline": pipeline,
+        "latest_session": latest_section,
+        "sessions": sessions,
+        "production": prod,
+        "lab": lab,
+        "forward": fwd,
+        "alerts": alerts,
+        "timeline": timeline_u,
+        "tests": {},
+    }
+    tests = run_checks(sessions, payload, engine_mods)
+    payload["tests"] = tests
+    tests = finalize_checks(tests, payload, str((read_json(V2 / "config.json", {}) or {}).get("telegram_token") or ""),
+                            str((read_json(V2 / "config.json", {}) or {}).get("telegram_chat_id") or ""))
+    payload["tests"] = tests
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    SITE_DATA.mkdir(parents=True, exist_ok=True)
+    blob = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    tmp = OUT_DIR / "snapshot.json.tmp"
+    tmp.write_text(blob, encoding="utf-8", newline="\n")
+    os.replace(tmp, OUT_DIR / "snapshot.json")
+    (SITE_DATA / "snapshot.json").write_text(blob, encoding="utf-8", newline="\n")
+
+    # also mirror the forward ledger into tracker/forward for the repo
+    try:
+        led = LAB / "forward" / "ledger.json"
+        if led.exists():
+            shutil.copyfile(led, ROOT / "forward" / "ledger.json")
+    except Exception:  # noqa: BLE001
+        pass
+
+    if not args.quiet:
+        print(f"snapshot: {len(blob)/1024:.0f} KB · {len(payload['latest_session'].get('rows', []))} universe rows · "
+              f"{len(sessions)} sessions · {lab['counts'].get('total')} lab runs · tests {tests['passed']} pass / "
+              f"{tests['warnings']} warn / {tests['failed']} fail ({(time.time() - t_start):.1f}s)")
+        for c in tests["checks"]:
+            if c["status"] != "pass":
+                print(f"  [{c['status']}] {c['group']}/{c['id']}: {c['detail']}")
+        print(f"wrote: {OUT_DIR / 'snapshot.json'}")
+        print(f"wrote: {SITE_DATA / 'snapshot.json'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

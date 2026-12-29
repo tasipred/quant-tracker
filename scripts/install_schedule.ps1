@@ -1,0 +1,34 @@
+# Registers/updates the "Quant Tracker Export" scheduled task (daily snapshot export + publish).
+# Run from an elevated or normal PowerShell as the logged-in user (Mini-PC).
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$cmd = Join-Path $root 'scripts\run_export.cmd'
+if (-not (Test-Path $cmd)) { throw "missing $cmd" }
+$taskName = 'Quant Tracker Export'
+$action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/c "' + $cmd + '"') -WorkingDirectory $root
+
+# 09:30 daily, repeating every 5 minutes for 6h10m (covers 09:30 -> 15:40 Riyadh)
+$base = New-ScheduledTaskTrigger -Daily -At 9:30am
+$rep = New-ScheduledTaskTrigger -Once -At 9:30am -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Hours 6 -Minutes 10)
+$base.Repetition = $rep.Repetition
+# 21:00 daily: lab / research / forward sync
+$evening = New-ScheduledTaskTrigger -Daily -At 9:00pm
+$triggers = @($base, $evening)
+
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+  -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
+$user = "$env:USERDOMAIN\$env:USERNAME"
+$principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+
+try {
+  Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $triggers -Settings $settings -Principal $principal `
+    -Description 'Quant Command Center: export local snapshot + publish to private data repo every 5 min during session' -Force | Out-Null
+  Write-Output "registered/updated: $taskName as $user"
+} catch {
+  Write-Output ("Register-ScheduledTask failed: " + $_.Exception.Message)
+  Write-Output "fallback: schtasks /Create ... (manual)"
+  exit 1
+}
+$t = Get-ScheduledTask -TaskName $taskName
+$i = $t | Get-ScheduledTaskInfo
+[pscustomobject]@{ Name = $t.TaskName; State = [string]$t.State; NextRun = $i.NextRunTime; LastRun = $i.LastRunTime } | Format-List
