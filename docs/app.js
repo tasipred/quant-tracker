@@ -11,8 +11,22 @@
   // ------------------------------------------------------------------ i18n
   const I = {
     ar: {
-      dir: "rtl", brandSub: "مركز القيادة الكمي", nav_overview: "النظرة العامة", nav_market: "عدسة السوق", nav_production: "الإنتاج",
+      dir: "rtl", brandSub: "مركز القيادة الكمي", nav_overview: "النظرة العامة", nav_market: "عدسة السوق", nav_metastock: "ميتاستوك", nav_production: "الإنتاج",
       nav_lab: "المختبر", nav_forward: "الاختبار الأمامي", nav_data: "البيانات والمجمع", nav_system: "النظام والاختبارات",
+      msTitle: "تاريخ MetaStock — تكرتشارت لايف", msSub: "بيانات تاريخية ضخمة (يومي 1993–2026، 15/30 دقيقة سنتان، 1 دقيقة 68 جلسة) لاختبار الأذرع والاستراتيجيات — بدون دفتر أوامر",
+      msSource: "المصدر", msUpdated: "آخر تحديث للملفات", msTimeframes: "الفريمات الزمنية", msTf: "الفريم", msKind: "النوع", msSymbols: "أكواد مقروءة", msEligible: "مؤهل للسوق الرئيسي",
+      msBars: "الشموع", msRange: "المدى", msDates: "الأيام", msLatest: "تنتهي 2026-12-29", msZero: "ملفات 0 بايت", msEma: "EMASTER مبتور", msCoverage: "تغطية المؤهلين (أيام/رمز p50)",
+      msCrossTitle: "المطابقة مع المسجل الحي (2026-12-29)", msCrossSub: "MetaStock مقابل Agent-Browser: الأسعار اليومية و AucJ و CLV و dayret",
+      msField: "الحقل", msExact: "تطابق تام %", msWithin01: "ضمن 0.1%", msMedAbs: "وسيط الانحراف %", msTf2: "الفريم", msCorr: "ارتباط", msWithinPP: "ضمن 0.1 نقطة %", msSign: "تطابق الإشارة %",
+      msStudiesTitle: "نتائج أولية: عائلة هبوط المزاد و V3 Arm-2", msStudiesSub: "501 جلسة (15min، سنتان) + 68 جلسة (1min) — نفس قواعد مخارج V3، عمولة 0.31%، محاكاة محفظة 10k (أفضل 4 يومياً)",
+      msMatrixTitle: "مصفوفة السيولة × حد AucJ — 15min (متوسط صافي % / صفقات)", msRegimeTitle: "فلتر نظام TASI (فوق/تحت 200DMA) — 15min",
+      msRobTitle: "المتانة: محاكاة متحفظة (low_first) مقابل متفائلة (high_first)", msRule: "القاعدة", msDays: "أيام", msAvgNet: "متوسط صافي %", msRet: "عائد %", msPort: "صافي SAR",
+      msHazimTitle: "هازم الصانع — الاختبار التاريخي (الفرع السعري فقط)", msHazimSub: "كمائن هبوط المزاد ≤ -0.35%، تنفيذ Limit-On-Open، وقف -1.60%، تتبع +0.75%/-0.35%، خروج 10:55",
+      msFill: "نسبة التعبئة %", msHazimTrap: "حساسية نسبة الكمين %", msHazimAucj: "حساسية حد هبوط المزاد %", msHazimStop: "حساسية وقف الحماية %",
+      msExitTitle: "متانة محرك المخارج — 1min (346 إشارة)", msExitSub: "خط الأساس: وقف -1.80%، تفعيل +0.75%، تتبع -0.35%، خروج 14:30 — النتائج مستقرة (plateau)",
+      msDailyTitle: "التاريخ اليومي الطويل (1993–2026)", msDailySub: "سلوك اليوم التالي حسب إغلاق اليوم السابق ونظام TASI (سيولة ≥ 5M)",
+      msNotes: "ملاحظات البيانات", msDocs: "تقارير ميتاستوك", msNoData: "لم تُفحص بيانات MetaStock بعد — شغّل سكربتات مجلد metastock.",
+      msSignals: "إشارات", msSensitivity: "الحساسية", msBucket: "الفئة", msNextOC: "غداً افتتاح→إغلاق %", msNextGap: "فجوة الافتتاح %",
       refresh: "تحديث", signout: "خروج", langBtn: "EN", autoRefresh: "تحديث تلقائي", lastSync: "آخر مزامنة", sync: "مزامنة",
       localMode: "وضع محلي — لم يُربط مستودع البيانات الخاص على GitHub بعد؛ البيانات من ملف محلي.",
       localModeShort: "بيانات محلية", privateData: "بيانات خاصة", refreshed: "تم التحديث", refreshFail: "فشل التحديث",
@@ -133,8 +147,22 @@
       "return": "العائد على 10k", first_live: "أول جلسة حية",
     },
     en: {
-      dir: "ltr", brandSub: "QUANT COMMAND CENTER", nav_overview: "Overview", nav_market: "Market Lens", nav_production: "Production",
+      dir: "ltr", brandSub: "QUANT COMMAND CENTER", nav_overview: "Overview", nav_market: "Market Lens", nav_metastock: "MetaStock", nav_production: "Production",
       nav_lab: "Lab", nav_forward: "Forward", nav_data: "Data & Collector", nav_system: "System & Tests",
+      msTitle: "MetaStock history — TickerChart Live", msSub: "Large historical dataset (Daily 1993–2026, 15/30-min 2 years, 1-min 68 sessions) to test arms and intraday strategies — no order book",
+      msSource: "Source", msUpdated: "Files updated", msTimeframes: "Timeframes", msTf: "Timeframe", msKind: "Kind", msSymbols: "Readable symbols", msEligible: "Main-market eligible",
+      msBars: "Bars", msRange: "Range", msDates: "Dates", msLatest: "End 2026-12-29", msZero: "0-byte files", msEma: "EMASTER truncated", msCoverage: "Eligible coverage (dates/symbol p50)",
+      msCrossTitle: "Live recorder cross-check (2026-12-29)", msCrossSub: "MetaStock vs Agent-Browser: daily prices, AucJ, CLV and dayret",
+      msField: "Field", msExact: "Exact match %", msWithin01: "Within 0.1%", msMedAbs: "Median abs dev %", msTf2: "Timeframe", msCorr: "Correlation", msWithinPP: "Within 0.1pp %", msSign: "Sign agreement %",
+      msStudiesTitle: "First results: auction-drop family & V3 Arm-2", msStudiesSub: "501 sessions (15-min, 2y) + 68 sessions (1-min) — production V3 exits, 0.31% cost, 10k portfolio top-4 daily",
+      msMatrixTitle: "Liquidity × AucJ matrix — 15-min (avg net % / trades)", msRegimeTitle: "TASI regime filter (above/below 200DMA) — 15-min",
+      msRobTitle: "Robustness: conservative (low_first) vs optimistic (high_first)", msRule: "Rule", msDays: "Days", msAvgNet: "Avg net %", msRet: "Return %", msPort: "Net SAR",
+      msHazimTitle: "Hazim Al-Sane — historical test (price branch only)", msHazimSub: "Auction drop ≤ -0.35% traps, Limit-On-Open fill, stop -1.60%, trail +0.75%/-0.35%, time exit 10:55",
+      msFill: "Fill rate %", msHazimTrap: "Trap discount sensitivity %", msHazimAucj: "Auction-drop threshold sensitivity %", msHazimStop: "Stop-loss sensitivity %",
+      msExitTitle: "Exit engine robustness — 1-min (346 signals)", msExitSub: "Baseline: stop -1.80%, trigger +0.75%, trail -0.35%, time exit 14:30 — stable plateau",
+      msDailyTitle: "Long daily history (1993–2026)", msDailySub: "Next-day behaviour by prior day return/CLV and TASI regime (liquidity ≥ 5M)",
+      msNotes: "Data notes", msDocs: "MetaStock reports", msNoData: "MetaStock data not audited yet — run the scripts in metastock/.",
+      msSignals: "Signals", msSensitivity: "Sensitivity", msBucket: "Bucket", msNextOC: "Next open→close %", msNextGap: "Next gap %",
       refresh: "Refresh", signout: "Sign out", langBtn: "ع", autoRefresh: "Auto-refresh", lastSync: "Last sync", sync: "Sync",
       localMode: "Local mode — GitHub private data repo is not configured yet; showing the local snapshot file.",
       localModeShort: "Local data", privateData: "Private data", refreshed: "Refreshed", refreshFail: "Refresh failed",
@@ -487,7 +515,8 @@
     const complete = (d.sessions || []).filter(s => s.core_complete);
     const picks = v3.planned_for_next_session?.picks || [];
     const champPicks = ls.champion_picks || [];
-    return { d, sys, prod, lab, fwd, ls, tests, col, br, tg, v3, v3b, haz, oos, base, testBest, trainBest, sortedSessions, complete, picks, champPicks };
+    const ms = d.metastock || {};
+    return { d, sys, prod, lab, fwd, ls, tests, col, br, tg, v3, v3b, haz, oos, base, testBest, trainBest, sortedSessions, complete, picks, champPicks, ms };
   }
   function statusKeyOfCollector(dv) {
     const s = dv.col.collector?.status || dv.col.status;
@@ -496,7 +525,7 @@
 
   // ------------------------------------------------------------------ topbar / shell
   function tabsHtml(dv) {
-    const list = [["overview", "activity", "nav_overview"], ["market", "eye", "nav_market"], ["production", "target", "nav_production"], ["lab", "flask", "nav_lab"], ["forward", "rocket", "nav_forward"], ["data", "db", "nav_data"], ["system", "cpu", "nav_system"]];
+    const list = [["overview", "activity", "nav_overview"], ["market", "eye", "nav_market"], ["metastock", "layers", "nav_metastock"], ["production", "target", "nav_production"], ["lab", "flask", "nav_lab"], ["forward", "rocket", "nav_forward"], ["data", "db", "nav_data"], ["system", "cpu", "nav_system"]];
     return list.map(([id, ic, key]) => `<button class="tab ${state.tab === id ? "active" : ""}" data-act="tab" data-tab="${id}" title="${esc(t(key))}">${icon(ic)}<span>${esc(t(key))}</span>${id === "overview" && state.newCount > 0 ? `<span class="tab-badge">${state.newCount}</span>` : ""}</button>`).join("");
   }
   function topbarHtml(dv) {
@@ -1006,6 +1035,92 @@
     </div>`;
   }
 
+  // ------------------------------------------------------------------ metastock tab
+  function metaHtml(dv) {
+    const ms = dv.ms || {};
+    const tfs = ms.timeframes || [];
+    if (!tfs.length) return `<div class="section-head"><div><h2 class="section-title">${icon("layers")}${esc(t("msTitle"))}</h2></div></div><div class="empty">${icon("db")}<b>${esc(t("msNoData"))}</b></div>`;
+    const cross = ms.crosscheck || {}, daily = cross.daily || {}, aucj = cross.aucj || {};
+    const studies = ms.studies || {}, rules = studies.rules || {};
+    const matrix = (studies.matrix || {})["15min_value_x_aucj"] || {};
+    const regime = studies.regime || {}, rob = studies.robustness || {};
+    const hazim = (ms.hazim || {}).variants || {};
+    const ex = ms.exit_study || {}, dh = ms.daily_history || {};
+    const totalBars = tfs.reduce((a, x) => a + (x.bars || 0), 0);
+    const maxElig = Math.max(...tfs.map(x => x.eligible || 0));
+    const tfRow = x => `<tr><td><span class="mono ltr">${esc(x.name)}</span></td><td>${badge(x.kind || "", x.kind === "daily" ? "violet" : "info")}</td><td class="tnum">${nf(x.symbols_ok, 0)} / ${nf(x.symbols_total, 0)}</td><td class="tnum">${nf(x.eligible, 0)}</td><td class="tnum">${nf(x.bars, 0)}</td><td class="small mono ltr nowrap">${esc(x.first_date || "")} → ${esc(x.last_date || "")}</td><td class="tnum">${nf(x.n_dates, 0)}</td><td class="tnum">${nf(x.latest_count, 0)}</td><td class="tnum">${x.zero_byte_files ? `<span class="warn-c">${x.zero_byte_files}</span>` : "0"}</td><td>${x.emaster_truncated ? badge(t("msEma"), "warn") : badge("ok", "good")}</td><td class="tnum">${nf(x.eligible_coverage?.dates_per_symbol?.p50, 0)}</td></tr>`;
+    const ruleRows = (tf, limit) => (rules[tf] || []).slice(0, limit).map(r => `<tr><td class="small">${esc(r.name)}</td><td class="tnum">${nf(r.trades, 0)}</td><td class="tnum">${nf(r.days, 0)}</td><td class="tnum">${nf(r.win_rate_pct, 2)}</td><td class="tnum">${nf(r.profit_factor, 2)}</td><td class="tnum"><span class="${clsOf(r.avg_net_pct)}">${sgn(r.avg_net_pct, 3)}</span></td><td class="tnum"><span class="${clsOf(r.total_net_sar)}">${sgn(r.total_net_sar, 0)}</span></td><td class="tnum">${sgn(r.return_on_10k_pct, 1)}</td><td class="tnum">${nf(r.max_drawdown_pct, 2)}</td></tr>`).join("");
+    const matrixHead = ["-0.27", "-0.4", "-0.6", "-0.8", "-1.0"];
+    const matrixRows = Object.entries(matrix).map(([v, row]) => `<tr><td class="tnum">≥ ${nf(Number(v) / 1e6, 2)}M</td>${matrixHead.map(k => { const c = row[k] || {}; return `<td class="tnum"><span class="${clsOf(c.avg_net_pct)}">${sgn(c.avg_net_pct, 2)}%</span><div class="small muted">${nf(c.trades, 0)} ص · WR ${nf(c.win_rate_pct, 0)}%</div></td>`; }).join("")}</tr>`).join("");
+    const regRows = Object.entries(regime).flatMap(([rule, seg]) => Object.entries(seg).map(([k, v]) => `<tr><td>${esc(rule)}</td><td class="small">${esc(k)}</td><td class="tnum">${nf(v.signals, 0)}</td><td class="tnum"><span class="${clsOf(v.avg_net_pct)}">${sgn(v.avg_net_pct, 3)}</span></td><td class="tnum">${nf(v.win_rate_pct, 1)}</td><td class="tnum">${sgn(v.portfolio?.total_net_sar, 0)}</td></tr>`)).join("");
+    const robRows = Object.entries(rob).flatMap(([rule, r]) => ["15min", "1min"].map(tf => { const a = r[tf + "_low_first"] || {}, b = r[tf + "_high_first"] || {}; return `<tr><td>${esc(rule)}</td><td>${esc(tf)}</td><td class="tnum">${nf(a.trades, 0)}</td><td class="tnum">${sgn(a.avg_net_pct, 3)}</td><td class="tnum">${sgn(b.avg_net_pct, 3)}</td><td class="tnum">${sgn(a.total_net_sar, 0)}</td><td class="tnum">${sgn(b.total_net_sar, 0)}</td></tr>`; })).join("");
+    const hazBaseRows = ["Intraday_1min", "Intraday_15min"].map(k => { const b = (hazim[k] || {}).baseline || {}, h = (hazim[k] || {}).baseline_high_first || {}; return `<tr><td class="mono ltr small">${esc(k.replace("Intraday_", ""))}</td><td class="tnum">${nf(b.trades, 0)}</td><td class="tnum">${nf(b.fill_rate_pct, 1)}</td><td class="tnum">${nf(b.win_rate_pct, 1)}</td><td class="tnum">${nf(b.profit_factor, 2)}</td><td class="tnum">${sgn(b.avg_net_pct, 3)}</td><td class="tnum">${sgn(b.portfolio_net_sar, 0)}</td><td class="tnum">${sgn(b.portfolio_return_10k_pct, 1)}</td><td class="tnum">${nf(b.portfolio_maxdd_pct, 2)}</td><td class="tnum">${sgn(h.avg_net_pct, 3)}</td></tr>`; }).join("");
+    const hazGridRow = (key) => ["Intraday_1min", "Intraday_15min"].map(tf => { const g = ((hazim[tf] || {}).grid || {})[key] || {}; return `<tr><td class="mono ltr small">${esc(tf.replace("Intraday_", ""))}</td><td>${Object.entries(g).map(([x, v]) => `<span class="chip-row" style="display:inline-flex;margin:2px 4px 2px 0"><span class="badge muted">${esc(x)}</span> <span class="small">${nf(v.trades, 0)} ص · <span class="${clsOf(v.avg_net_pct)}">${sgn(v.avg_net_pct, 2)}%</span> · PF ${nf(v.profit_factor, 2)}</span></span>`).join("")}</td></tr>`; }).join("");
+    const exitGrid = (grid, label) => Object.entries(grid || {}).map(([x, v]) => `<tr><td class="tnum">${esc(label === "stop" ? "-" : label === "trigger" ? "+" : label === "trail" ? "-" : "")}${esc(x)}</td><td class="tnum">${nf(v.n, 0)}</td><td class="tnum"><span class="${clsOf(v.avg_net_pct)}">${sgn(v.avg_net_pct, 3)}</span></td><td class="tnum">${nf(v.win_rate_pct, 2)}</td><td class="tnum">${nf(v.profit_factor, 2)}</td></tr>`).join("");
+    const dhBuckets = (dh.buckets || {});
+    const dhRows = Object.entries(dhBuckets).map(([k, v]) => `<tr><td class="small">${esc(k)}</td><td class="tnum">${nf(v.n, 0)}</td><td class="tnum"><span class="${clsOf(v.next_open_to_close_avg_pct)}">${sgn(v.next_open_to_close_avg_pct, 3)}</span></td><td class="tnum">${nf(v.next_open_to_close_wr_pct, 1)}</td><td class="tnum">${sgn(v.next_close_to_close_avg_pct, 3)}</td><td class="tnum">${sgn(v.next_gap_avg_pct, 3)}</td></tr>`).join("");
+    const exBase = ex.baseline || {};
+    return `${alertsHtml(dv)}
+    <div class="section-head"><div><h2 class="section-title">${icon("layers")}${esc(t("msTitle"))}<span class="en">METASTOCK HISTORY</span></h2><div class="section-sub">${esc(t("msSub"))}</div></div><span class="chip-row">${badge(`${t("msSource")}: TickerChart Live`, "violet")}${badge(`${t("msUpdated")}: ${ms.updated_at || "—"}`, "info", "clock")}</span></div>
+    <div class="stat-strip mb12" style="margin-bottom:14px">
+      <div class="stat"><div class="stat-label">${esc(t("msTimeframes"))}</div><div class="stat-value">${tfs.length}</div></div>
+      <div class="stat"><div class="stat-label">${esc(t("msBars"))}</div><div class="stat-value">${fmtVal(totalBars)}</div></div>
+      <div class="stat"><div class="stat-label">${esc(t("msEligible"))}</div><div class="stat-value">${nf(maxElig, 0)}</div></div>
+      <div class="stat"><div class="stat-label">${esc(t("msRange"))}</div><div class="stat-value" style="font-size:11.5px">${esc(tfs.find(x => x.kind === "daily")?.first_date || "—")} → ${esc(tfs.find(x => x.kind === "daily")?.last_date || "—")}</div></div>
+    </div>
+    <div class="card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("db")}${esc(t("msTimeframes"))}<span class="hint">${esc(t("msDocs"))}</span></div></div><span class="badge muted">${esc(ms.source || "")}</span></div>
+      <div class="card-body tight"><div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("msTf"))}</th><th>${esc(t("msKind"))}</th><th class="tnum">${esc(t("msSymbols"))}</th><th class="tnum">${esc(t("msEligible"))}</th><th class="tnum">${esc(t("msBars"))}</th><th>${esc(t("msRange"))}</th><th class="tnum">${esc(t("msDates"))}</th><th class="tnum">${esc(t("msLatest"))}</th><th class="tnum">${esc(t("msZero"))}</th><th>${esc(t("msEma"))}</th><th class="tnum">${esc(t("msCoverage"))}</th></tr></thead><tbody>${tfs.map(tfRow).join("")}</tbody></table></div>
+      <div class="note warn mt12">${icon("info")}<span>${(ms.notes || []).map(esc).join(" · ")}</span></div></div>
+    </div>
+    <div class="section grid2">
+      <div class="card"><div class="card-head bordered"><div><div class="card-title">${icon("check")}${esc(t("msCrossTitle"))}</div><div class="card-sub">${esc(t("msCrossSub"))}</div></div><span class="badge good">2026-12-29</span></div><div class="card-body tight"><div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("msField"))}</th><th class="tnum">${esc(t("msExact"))}</th><th class="tnum">${esc(t("msWithin01"))}</th><th class="tnum">${esc(t("msMedAbs"))}</th></tr></thead><tbody>${Object.entries((daily || {}).per_field || {}).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="tnum">${nf(v.exact_match_pct, 2)}</td><td class="tnum">${nf(v["within_0.1pct_pct"], 2)}</td><td class="tnum">${nf(v.median_abs_rel_pct, 3)}</td></tr>`).join("")}</tbody></table></div></div></div>
+      <div class="card"><div class="card-head bordered"><div><div class="card-title">${icon("activity")}AucJ — MetaStock vs live V3 15:11:30</div><div class="card-sub">${esc(t("msCrossSub"))}</div></div></div><div class="card-body tight"><div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("msTf2"))}</th><th class="tnum">n</th><th class="tnum">${esc(t("msCorr"))}</th><th class="tnum">${esc(t("msWithinPP"))}</th><th class="tnum">${esc(t("msSign"))}</th><th class="tnum">AucJ diff pp</th></tr></thead><tbody>${Object.entries(aucj || {}).map(([k, v]) => `<tr><td class="mono ltr small">${esc(k.replace("Intraday_", ""))}</td><td class="tnum">${nf(v.n, 0)}</td><td class="tnum">${nf(v.aucj_corr, 3)}</td><td class="tnum">${nf(v["aucj_within_0.1pp_pct"], 1)}</td><td class="tnum">${nf(v.sign_agreement_pct, 1)}</td><td class="tnum">${nf(v.aucj_median_abs_diff_pp, 3)}</td></tr>`).join("")}</tbody></table></div></div></div>
+    </div>
+    <div class="section card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("flask")}${esc(t("msStudiesTitle"))}<span class="hint">${esc(t("msStudiesSub"))}</span></div></div><span class="chip-row">${badge("15min · 501 " + t("daysWord"), "info")}${badge("1min · 68 " + t("daysWord"), "violet")}</span></div>
+      <div class="card-body tight"><div class="table-wrap tall"><table class="data"><thead><tr><th>${esc(t("msTf"))}</th><th>${esc(t("msRule"))}</th><th class="tnum">${esc(t("trades"))}</th><th class="tnum">${esc(t("msDays"))}</th><th class="tnum">${esc(t("winRate"))} %</th><th class="tnum">PF</th><th class="tnum">${esc(t("msAvgNet"))}</th><th class="tnum">${esc(t("msPort"))}</th><th class="tnum">${esc(t("msRet"))}</th><th class="tnum">DD %</th></tr></thead><tbody>
+      ${(["15min", "1min"].map(tf => (rules[tf] || []).slice(0, 7).map(r => `<tr><td>${badge(tf, tf === "15min" ? "info" : "violet")}</td><td class="small">${esc(r.name)}</td><td class="tnum">${nf(r.trades, 0)}</td><td class="tnum">${nf(r.days, 0)}</td><td class="tnum">${nf(r.win_rate_pct, 1)}</td><td class="tnum">${nf(r.profit_factor, 2)}</td><td class="tnum"><span class="${clsOf(r.avg_net_pct)}">${sgn(r.avg_net_pct, 3)}</span></td><td class="tnum ${clsOf(r.total_net_sar)}">${sgn(r.total_net_sar, 0)}</td><td class="tnum">${sgn(r.return_on_10k_pct, 1)}</td><td class="tnum">${nf(r.max_drawdown_pct, 2)}</td></tr>`).join("")).join(""))}
+      </tbody></table></div>
+      <div class="grid2 mt12">
+        <div><div class="card-title mb8">${icon("layers")}${esc(t("msMatrixTitle"))}</div><div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("value"))}</th>${matrixHead.map(x => `<th class="tnum">AucJ ≤ ${x}</th>`).join("")}</tr></thead><tbody>${matrixRows}</tbody></table></div></div>
+        <div><div class="card-title mb8">${icon("activity")}${esc(t("msRegimeTitle"))}</div><div class="table-wrap mid"><table class="data"><thead><tr><th>${esc(t("msRule"))}</th><th>${esc(t("msBucket"))}</th><th class="tnum">${esc(t("msSignals"))}</th><th class="tnum">${esc(t("msAvgNet"))}</th><th class="tnum">${esc(t("winRate"))} %</th><th class="tnum">${esc(t("msPort"))}</th></tr></thead><tbody>${regRows}</tbody></table></div></div>
+      </div>
+      <div class="mt12"><div class="card-title mb8">${icon("shield")}${esc(t("msRobTitle"))}</div><div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("msRule"))}</th><th>${esc(t("msTf"))}</th><th class="tnum">${esc(t("trades"))}</th><th class="tnum">${esc(t("msAvgNet"))} low</th><th class="tnum">${esc(t("msAvgNet"))} high</th><th class="tnum">${esc(t("msPort"))} low</th><th class="tnum">${esc(t("msPort"))} high</th></tr></thead><tbody>${robRows}</tbody></table></div></div>
+      </div>
+    </div>
+    <div class="section grid2">
+      <div class="card champ">
+        <div class="card-head bordered"><div><div class="card-title">${icon("shield")}${esc(t("msHazimTitle"))}</div><div class="card-sub">${esc(t("msHazimSub"))}</div></div><span class="badge amber">${esc(t("shadow"))}</span></div>
+        <div class="card-body tight">
+          <div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("msTf"))}</th><th class="tnum">${esc(t("trades"))}</th><th class="tnum">${esc(t("msFill"))}</th><th class="tnum">${esc(t("winRate"))} %</th><th class="tnum">PF</th><th class="tnum">${esc(t("msAvgNet"))}</th><th class="tnum">${esc(t("msPort"))}</th><th class="tnum">${esc(t("msRet"))}</th><th class="tnum">DD %</th><th class="tnum">high %</th></tr></thead><tbody>${hazBaseRows}</tbody></table></div>
+          <div class="small muted bold mt12 mb8">${esc(t("msHazimTrap"))}</div><div class="table-wrap"><table class="data"><tbody>${hazGridRow("trap_pct")}</tbody></table></div>
+          <div class="small muted bold mt12 mb8">${esc(t("msHazimAucj"))}</div><div class="table-wrap"><table class="data"><tbody>${hazGridRow("aucj_thr")}</tbody></table></div>
+          <div class="small muted bold mt12 mb8">${esc(t("msHazimStop"))}</div><div class="table-wrap"><table class="data"><tbody>${hazGridRow("stop_pct")}</tbody></table></div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <div class="card-head bordered"><div><div class="card-title">${icon("chart")}${esc(t("msExitTitle"))}</div><div class="card-sub">${esc(t("msExitSub"))}</div></div><span class="chip-row">${badge(`${exBase.n || 0} ${t("trades")}`, "info")}${badge(`${t("msAvgNet")}: ${nf(exBase.avg_net_pct, 3)}%`, "good")}${badge(`PF ${nf(exBase.profit_factor, 2)}`, "muted")}</span></div>
+          <div class="card-body tight"><div class="grid2">
+            <div><div class="small muted bold mb8">${esc(t("stop"))} %</div><div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("stop"))}</th><th class="tnum">n</th><th class="tnum">${esc(t("msAvgNet"))}</th><th class="tnum">${esc(t("winRate"))} %</th><th class="tnum">PF</th></tr></thead><tbody>${exitGrid(ex.grid_stop, "stop")}</tbody></table></div></div>
+            <div><div class="small muted bold mb8">${esc(t("trigger"))} %</div><div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("trigger"))}</th><th class="tnum">n</th><th class="tnum">${esc(t("msAvgNet"))}</th><th class="tnum">${esc(t("winRate"))} %</th><th class="tnum">PF</th></tr></thead><tbody>${exitGrid(ex.grid_trigger, "trigger")}</tbody></table></div></div>
+            <div><div class="small muted bold mb8">trail %</div><div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("stop"))}</th><th class="tnum">n</th><th class="tnum">${esc(t("msAvgNet"))}</th><th class="tnum">${esc(t("winRate"))} %</th><th class="tnum">PF</th></tr></thead><tbody>${exitGrid(ex.grid_trail, "trail")}</tbody></table></div></div>
+            <div><div class="small muted bold mb8">${esc(t("exit"))}</div><div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("time"))}</th><th class="tnum">n</th><th class="tnum">${esc(t("msAvgNet"))}</th><th class="tnum">${esc(t("winRate"))} %</th><th class="tnum">PF</th></tr></thead><tbody>${exitGrid(ex.grid_time, "")}</tbody></table></div></div>
+          </div></div>
+        </div>
+        <div class="card">
+          <div class="card-head bordered"><div><div class="card-title">${icon("book")}${esc(t("msDailyTitle"))}</div><div class="card-sub">${esc(t("msDailySub"))}</div></div><span class="badge muted">${nf(dh.universe?.rows_with_outcomes, 0)} rows</span></div>
+          <div class="card-body tight"><div class="table-wrap mid"><table class="data"><thead><tr><th>${esc(t("msBucket"))}</th><th class="tnum">n</th><th class="tnum">${esc(t("msNextOC"))}</th><th class="tnum">${esc(t("winRate"))} %</th><th class="tnum">CC %</th><th class="tnum">${esc(t("msNextGap"))}</th></tr></thead><tbody>${dhRows}</tbody></table></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="section card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("book")}${esc(t("msDocs"))}<span class="hint">${esc(t("librarySub"))}</span></div></div></div>
+      <div class="card-body"><div class="doc-grid">${(ms.docs || []).map(dc => `<button class="doc-item" data-act="open-doc" data-doc="${escAttr(dc.id)}"><span class="doc-ico">${icon("file")}</span><span><span class="doc-name">${esc(dc.title || dc.name)}</span><span class="doc-meta">${esc(dc.name)} · ${esc(String(dc.modified || "").slice(0, 16))}</span></span></button>`).join("")}</div></div>
+    </div>`;
+  }
+
   // ------------------------------------------------------------------ forward tab
   function forwardHtml(dv) {
     const fwd = dv.fwd, oos = dv.lab.oos || [];
@@ -1222,15 +1337,9 @@
   // ------------------------------------------------------------------ docs modal
   function openDoc(id) {
     const lab = state.snapshot?.lab || {};
-    let dc = (lab.docs || []).find(x => x.id === id);
-    if (!dc) {
-      for (const cand of (lab.docs || [])) { if (dc) break; }
-    }
-    if (!dc) {
-      // fall back: forward markdown or reports
-      if (id === "forward_validation" && state.snapshot?.forward?.markdown) dc = { title: "Forward validation ledger", name: "forward_validation.md", content: state.snapshot.forward.markdown };
-      else dc = (lab.docs || []).find(x => x.id === id);
-    }
+    const msDocs = state.snapshot?.metastock?.docs || [];
+    let dc = (lab.docs || []).concat(msDocs).find(x => x.id === id);
+    if (!dc && id === "forward_validation" && state.snapshot?.forward?.markdown) dc = { title: "Forward validation ledger", name: "forward_validation.md", content: state.snapshot.forward.markdown };
     if (!dc) { toast(t("noData"), "bad"); return; }
     state.modalTitle = dc.title || dc.name || id;
     state.modalHtml = `<div class="md">${mdToHtml(dc.content || "")}</div>`;
@@ -1249,6 +1358,7 @@
   function tabContent(dv) {
     switch (state.tab) {
       case "market": return marketHtml(dv);
+      case "metastock": return metaHtml(dv);
       case "production": return productionHtml(dv);
       case "lab": return labHtml(dv);
       case "forward": return forwardHtml(dv);

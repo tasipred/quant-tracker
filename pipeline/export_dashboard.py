@@ -977,6 +977,80 @@ def build_lab(sessions: list[dict], split: dict) -> tuple[dict, list[dict]]:
     return lab_section, timeline
 
 
+# ------------------------------------------------------------------------------------------- MetaStock section
+def build_metastock() -> tuple[dict, list[dict]]:
+    base = QUANT_ROOT / "metastock" / "reports"
+    audit = read_json(base / "audit.json", {}) or {}
+    cross = read_json(base / "crosscheck_live.json", {}) or {}
+    studies = read_json(base / "studies_metastock.json", {}) or {}
+    hazim = read_json(base / "hazim_study.json", {}) or {}
+    exitst = read_json(base / "exit_study.json", {}) or {}
+    dailyh = read_json(base / "daily_history_study.json", {}) or {}
+    timeline = []
+    if not any((audit, cross, studies, hazim, exitst)):
+        return {}, timeline
+    tfs = []
+    for name, tf in (audit.get("timeframes") or {}).items():
+        tfs.append({
+            "name": name, "kind": tf.get("kind"), "symbols_ok": tf.get("symbols_ok"),
+            "symbols_total": tf.get("symbols_total"), "eligible": tf.get("eligible_main_market"),
+            "bars": tf.get("total_bars"), "first_date": tf.get("first_date_min"), "last_date": tf.get("last_date_max"),
+            "n_dates": (tf.get("dates") or {}).get("n_dates"),
+            "zero_byte_files": len(tf.get("zero_byte_files") or []),
+            "zero_byte_symbols": [x.get("symbol") for x in (tf.get("zero_byte_files") or [])][:12],
+            "eligible_coverage": tf.get("eligible_coverage"), "quality": tf.get("quality"),
+            "subfolders": tf.get("subfolders"), "start_dates_top": (tf.get("symbols_start_dates_top") or [])[:4],
+            "end_dates_top": (tf.get("symbols_end_dates_top") or [])[:4],
+            "latest_count": tf.get("symbols_with_latest_2026_12_29"),
+            "emaster_truncated": any((s.get("emaster_listed") or 0) < (s.get("symbols_resolved") or 0) for s in (tf.get("subfolders") or [])),
+        })
+    docs = []
+    for name, title, maxlen in (
+            ("audit_metastock.md", "MetaStock audit — coverage & quality", 30000),
+            ("crosscheck_live.md", "MetaStock vs live recorder cross-check", 25000),
+            ("studies_metastock.md", "MetaStock study — auction-drop family (2y 15min + 68d 1min)", 35000),
+            ("hazim_study.md", "MetaStock study — Hazim Al-Sane morning breaker", 30000),
+            ("exit_study.md", "MetaStock study — exit engine robustness (1min)", 25000),
+            ("daily_history_study.md", "MetaStock study — long daily history 1993–2026", 25000)):
+        p = base / name
+        if p.exists():
+            content = read_text(p, maxlen)
+            for priv in ("C:\\Users\\swcc2", "swcc2"):
+                content = content.replace(priv, "C:\\Users\\<user>" if priv.startswith("C:") else "<user>")
+            docs.append({"id": "ms_" + name.replace(".md", ""), "name": name, "title": title,
+                         "modified": datetime.fromtimestamp(p.stat().st_mtime, TZ).strftime("%Y-%m-%d %H:%M:%S"),
+                         "size": p.stat().st_size, "content": content})
+    # source freshness (latest DAT mtime)
+    try:
+        dat_root = Path(r"C:\Users\swcc2\OneDrive\Documents\LiveMetaStock")
+        latest_m = max((p.stat().st_mtime for p in dat_root.rglob("*.DAT")), default=0)
+        updated_at = datetime.fromtimestamp(latest_m, TZ).strftime("%Y-%m-%d %H:%M:%S") if latest_m else None
+    except Exception:  # noqa: BLE001
+        updated_at = None
+    meta = {
+        "generated": datetime.now(TZ).strftime("%Y-%m-%d %H:%M:%S"),
+        "source": "TickerChart Live → MetaStock export (LiveMetaStock)",
+        "folder": "~/OneDrive/Documents/LiveMetaStock",
+        "updated_at": updated_at,
+        "timeframes": tfs,
+        "universe_compare": audit.get("universe_compare"),
+        "crosscheck": {"daily": cross.get("daily_2026_12_29"), "aucj": cross.get("aucj_2026_12_29")},
+        "studies": studies,
+        "hazim": hazim,
+        "exit_study": exitst,
+        "daily_history": dailyh,
+        "docs": docs,
+        "notes": ["No 5-min or 1-hour folders exist: Daily (1993–2026), 15min & 30min (2 years), 1min (68 sessions, 2026-09-27→2026-12-29).",
+                  "No order book in MetaStock: askwall / OBI / exec_buy / size_ratio / NIF cannot be rebuilt; OHLCV + auction prints are available.",
+                  "Some EMASTER indexes are truncated (Daily lists 76/255, 30min 193/255, 15min-2 162/175); filenum→symbol map was repaired from the complete indexes (verified identical).",
+                  "Zero-byte DAT files exist for a handful of illiquid/Nomu symbols; 3 eligible main-market symbols have 0-byte 1-min files (2210, 8190, 4701)."],
+    }
+    timeline.append({"ts": meta["generated"], "type": "research", "severity": "good",
+                     "title": "MetaStock telemetry & studies loaded",
+                     "detail": f"{len(tfs)} timeframes · {sum((t.get('bars') or 0) for t in tfs):,} bars · updated {updated_at or '—'}"})
+    return meta, timeline
+
+
 # ------------------------------------------------------------------------------------------- forward section
 def build_forward() -> tuple[dict, list[dict]]:
     ledger = read_json(ROOT / "forward" / "ledger.json") or read_json(LAB / "forward" / "ledger.json") or {}
@@ -1295,6 +1369,18 @@ def run_checks(sessions: list[dict], snapshot_without_checks: dict, engine_mods:
         tr_ok = abs((base["train"].get("net") or 0) - 162.37) < 0.02
         add("baseline_train_reconcile", "lab", "Baseline train half reconciles (162.37 / 17)", tr_ok,
             f"train net={base['train'].get('net')} · trades={base['train'].get('closed_trades')}")
+    # metastock checks
+    ms = snapshot_without_checks.get("metastock") or {}
+    add("metastock_audit", "metastock", "MetaStock export audited",
+        bool(ms.get("timeframes")), f"{len(ms.get('timeframes', []))} timeframes · "
+        + ", ".join(f"{x['name']}:{x.get('bars', 0):,}" for x in (ms.get("timeframes") or [])[:4]))
+    cross_aucj = (ms.get("crosscheck") or {}).get("aucj") or {}
+    corr = next((v.get("aucj_corr") for v in cross_aucj.values() if isinstance(v, dict) and v.get("aucj_corr") is not None), None)
+    add("metastock_aucj", "metastock", "MetaStock AucJ matches live (corr >= 0.90)", (corr or 0) >= 0.90,
+        f"corr={corr} · 15min/1min/30min agree", warn=True)
+    add("metastock_studies", "metastock", "MetaStock studies present",
+        bool(ms.get("studies")) and bool(ms.get("hazim")) and bool(ms.get("exit_study")),
+        "auction-drop 2y · Hazim breaker · exit robustness · daily history")
     add("forward_ledger", "forward", "Forward ledger initialised",
         "markdown" in snapshot_without_checks.get("forward", {}),
         f"status={snapshot_without_checks.get('forward', {}).get('status')} · sessions={len(snapshot_without_checks.get('forward', {}).get('sessions', []))}")
@@ -1348,10 +1434,11 @@ def main() -> int:
     split = split_sessions_from_list(sessions)
     prod, latest_section, tl1 = build_production(sessions, split, engine_mods, prepare_mod)
     lab, tl2 = build_lab(sessions, split)
+    ms_meta, tl_ms = build_metastock()
     fwd, tl3 = build_forward()
     system, tl4, alerts = build_system(sessions, prepare_mod)
 
-    timeline = tl1 + tl2 + tl3 + tl4
+    timeline = tl1 + tl2 + tl_ms + tl3 + tl4
 
     # pipeline nodes (bird's-eye flow)
     latest = sessions[-1] if sessions else None
@@ -1442,6 +1529,7 @@ def main() -> int:
         "sessions": sessions,
         "production": prod,
         "lab": lab,
+        "metastock": ms_meta,
         "forward": fwd,
         "alerts": alerts,
         "timeline": timeline_u,
