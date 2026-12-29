@@ -37,6 +37,7 @@ def git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
 
 
 def strip_volatile(payload: dict) -> dict:
+    """Remove fields that change on every export even when nothing operational changed."""
     d = copy.deepcopy(payload)
     meta = d.get("meta") or {}
     for k in ("generated_at", "generated_at_utc"):
@@ -46,6 +47,12 @@ def strip_volatile(payload: dict) -> dict:
         t.pop(k, None)
     for c in t.get("checks", []) or []:
         c.pop("ms", None)
+    sysi = d.get("system") or {}
+    col = sysi.get("collector") or {}
+    col.pop("seconds_to_next_open", None)
+    mach = sysi.get("machine") or {}
+    for k in ("ram_free_gb", "disk_free_gb"):
+        mach.pop(k, None)
     return d
 
 
