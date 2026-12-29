@@ -65,6 +65,22 @@ class TestSiteAssets(unittest.TestCase):
         extra = {u for u in urls if u not in allowed and not u.startswith("https://github.com/")}
         self.assertEqual(extra, set(), f"unexpected external origins in app.js: {extra}")
 
+    def test_metastock_indicative_warning_present(self):
+        # the MetaStock tab must carry an explicit non-execution warning and production-only rule
+        self.assertIn("ms-warning", self.app)
+        self.assertIn("msWarnTitle", self.app)
+        self.assertIn("msWarnProduction", self.app)
+        self.assertIn("RESEARCH ONLY · NOT FOR EXECUTION", self.app)
+        self.assertIn(".ms-warning", self.styles)
+        # production engines on this machine must not reference MetaStock data
+        import os
+        v2 = Path(os.environ.get("TC_V2_DIR", str(Path.home() / "quant" / "v2")))
+        if v2.exists():
+            for fn in ("collector.py", "v3.py", "hazim.py", "tasiticks.py"):
+                p = v2 / fn
+                if p.exists():
+                    self.assertNotIn("metastock", p.read_text(encoding="utf-8", errors="ignore").lower(), f"{fn} references MetaStock")
+
     def test_security_hygiene_in_frontend(self):
         # token kept in browser storage only; never appended to arbitrary URLs
         self.assertIn("localStorage", self.app)

@@ -18,7 +18,7 @@
       msBars: "الشموع", msRange: "المدى", msDates: "الأيام", msLatest: "تنتهي 2026-12-29", msZero: "ملفات 0 بايت", msEma: "EMASTER مبتور", msCoverage: "تغطية المؤهلين (أيام/رمز p50)",
       msCrossTitle: "المطابقة مع المسجل الحي (2026-12-29)", msCrossSub: "MetaStock مقابل Agent-Browser: الأسعار اليومية و AucJ و CLV و dayret",
       msField: "الحقل", msExact: "تطابق تام %", msWithin01: "ضمن 0.1%", msMedAbs: "وسيط الانحراف %", msTf2: "الفريم", msCorr: "ارتباط", msWithinPP: "ضمن 0.1 نقطة %", msSign: "تطابق الإشارة %",
-      msStudiesTitle: "نتائج أولية: عائلة هبوط المزاد و V3 Arm-2", msStudiesSub: "501 جلسة (15min، سنتان) + 68 جلسة (1min) — نفس قواعد مخارج V3، عمولة 0.31%، محاكاة محفظة 10k (أفضل 4 يومياً)",
+      msStudiesTitle: "مختبر تاريخي استرشادي (غير معتمد للتنفيذ): عائلة هبوط المزاد و V3 Arm-2", msStudiesSub: "501 جلسة (15min، سنتان) + 68 جلسة (1min) — أرقام محاكاة ورقية افتراضية بقواعد مخارج V3 وعمولة 0.31% (أفضل 4 يومياً)؛ لا تُستخدم للتنفيذ أو لتعديل الإنتاج",
       msMatrixTitle: "مصفوفة السيولة × حد AucJ — 15min (متوسط صافي % / صفقات)", msRegimeTitle: "فلتر نظام TASI (فوق/تحت 200DMA) — 15min",
       msRobTitle: "المتانة: محاكاة متحفظة (low_first) مقابل متفائلة (high_first)", msRule: "القاعدة", msDays: "أيام", msAvgNet: "متوسط صافي %", msRet: "عائد %", msPort: "صافي SAR",
       msHazimTitle: "هازم الصانع — الاختبار التاريخي (الفرع السعري فقط)", msHazimSub: "كمائن هبوط المزاد ≤ -0.35%، تنفيذ Limit-On-Open، وقف -1.60%، تتبع +0.75%/-0.35%، خروج 10:55",
@@ -27,6 +27,14 @@
       msDailyTitle: "التاريخ اليومي الطويل (1993–2026)", msDailySub: "سلوك اليوم التالي حسب إغلاق اليوم السابق ونظام TASI (سيولة ≥ 5M)",
       msNotes: "ملاحظات البيانات", msDocs: "تقارير ميتاستوك", msNoData: "لم تُفحص بيانات MetaStock بعد — شغّل سكربتات مجلد metastock.",
       msSignals: "إشارات", msSensitivity: "الحساسية", msBucket: "الفئة", msNextOC: "غداً افتتاح→إغلاق %", msNextGap: "فجوة الافتتاح %",
+      msIndicative: "استرشادي فقط — غير معتمد للتنفيذ",
+      msWarnTitle: "تحذير هندسي: هذا التبويب «مختبر تاريخي استرشادي فقط» — غير معتمد للتنفيذ",
+      msWarnProduction: "محركا الإنتاج V3 Operations Room وهازم الصانع يعتمدان حصرياً على بيانات تكرتشارت نت الحية (quotes + book_flow + liquidity) والخروج على last و bid فقط. يُمنع منعاً باتاً تعديل معادلاتهما أو عتباتهما بناءً على أرقام MetaStock.",
+      msWarnB1: "فخ ترتيب الشمعة (15min High/Low Trap): شمعة 15 دقيقة لا تحمل ترتيباً زمنياً داخلياً (هل ضُرب الوقف -1.80% أولاً أم القمة +0.75% أولاً؟) ولا يوجد bid حقيقي؛ أرقام المحفظة المعروضة تستخدم المسار المتحفظ (low_first) وليست المتفائل، لكنها تبقى تقديرية وغير قابلة للتنفيذ على أرض الواقع.",
+      msWarnB2: "فخ شمعة 1 دقيقة (Proxy): 68 جلسة فقط، وبلا دفتر أوامر ولا bid/ask حقيقي؛ الدخول والخروج تقديريان وليسا تنفيذيين.",
+      msWarnB3: "فخ الافتتاح/التطابق: تطابق الإغلاق التام مع المسجل الحي 82.94% فقط (ضمن 0.1% = 99.6%، وسيط الانحراف ~0.0%)، والأسعار/السيولة تقديرية.",
+      msWarnB4: "الاستخدام المسموح: توليد فرضيات ودراسات نظام سوق فقط؛ أي فكرة تُختبر في المختبر ثم الاختبار الأمامي الورقي ثم موافقة أبو عمر الصريحة قبل أي مساس بالإنتاج.",
+      msResearchBadge: "RESEARCH ONLY · NOT FOR EXECUTION",
       refresh: "تحديث", signout: "خروج", langBtn: "EN", autoRefresh: "تحديث تلقائي", lastSync: "آخر مزامنة", sync: "مزامنة",
       localMode: "وضع محلي — لم يُربط مستودع البيانات الخاص على GitHub بعد؛ البيانات من ملف محلي.",
       localModeShort: "بيانات محلية", privateData: "بيانات خاصة", refreshed: "تم التحديث", refreshFail: "فشل التحديث",
@@ -154,7 +162,7 @@
       msBars: "Bars", msRange: "Range", msDates: "Dates", msLatest: "End 2026-12-29", msZero: "0-byte files", msEma: "EMASTER truncated", msCoverage: "Eligible coverage (dates/symbol p50)",
       msCrossTitle: "Live recorder cross-check (2026-12-29)", msCrossSub: "MetaStock vs Agent-Browser: daily prices, AucJ, CLV and dayret",
       msField: "Field", msExact: "Exact match %", msWithin01: "Within 0.1%", msMedAbs: "Median abs dev %", msTf2: "Timeframe", msCorr: "Correlation", msWithinPP: "Within 0.1pp %", msSign: "Sign agreement %",
-      msStudiesTitle: "First results: auction-drop family & V3 Arm-2", msStudiesSub: "501 sessions (15-min, 2y) + 68 sessions (1-min) — production V3 exits, 0.31% cost, 10k portfolio top-4 daily",
+      msStudiesTitle: "Indicative historical lab (NOT for execution): auction-drop family & V3 Arm-2", msStudiesSub: "501 sessions (15-min, 2y) + 68 sessions (1-min) — virtual paper numbers using V3 exit rules and 0.31% cost (top-4 daily); never use for execution or production tuning",
       msMatrixTitle: "Liquidity × AucJ matrix — 15-min (avg net % / trades)", msRegimeTitle: "TASI regime filter (above/below 200DMA) — 15-min",
       msRobTitle: "Robustness: conservative (low_first) vs optimistic (high_first)", msRule: "Rule", msDays: "Days", msAvgNet: "Avg net %", msRet: "Return %", msPort: "Net SAR",
       msHazimTitle: "Hazim Al-Sane — historical test (price branch only)", msHazimSub: "Auction drop ≤ -0.35% traps, Limit-On-Open fill, stop -1.60%, trail +0.75%/-0.35%, time exit 10:55",
@@ -163,6 +171,14 @@
       msDailyTitle: "Long daily history (1993–2026)", msDailySub: "Next-day behaviour by prior day return/CLV and TASI regime (liquidity ≥ 5M)",
       msNotes: "Data notes", msDocs: "MetaStock reports", msNoData: "MetaStock data not audited yet — run the scripts in metastock/.",
       msSignals: "Signals", msSensitivity: "Sensitivity", msBucket: "Bucket", msNextOC: "Next open→close %", msNextGap: "Next gap %",
+      msIndicative: "Indicative only — not approved for execution",
+      msWarnTitle: "Engineering warning: this tab is an INDICATIVE HISTORICAL LAB ONLY — NOT approved for execution",
+      msWarnProduction: "Production V3 Operations Room and Hazim Al-Sane run exclusively on live TickerChart Net data (quotes + book_flow + liquidity; exits on last + bid only). Never modify their equations or thresholds from MetaStock numbers.",
+      msWarnB1: "15-min High/Low ordering trap: a 15-min bar has no intrabar sequence (was the -1.80% stop hit before or after the +0.75% peak?) and there is no real bid; the displayed portfolio numbers use the conservative low_first path (not the optimistic one) but remain approximations, not executable.",
+      msWarnB2: "1-min proxy trap: only 68 sessions, still OHLC bars with no order book and no real bid/ask; entries and exits are estimates, not executable fills.",
+      msWarnB3: "Open/close match trap: exact daily close match with the live recorder is only 82.94% (within 0.1%: 99.6%, median deviation ~0.0%); prices and turnover are approximations.",
+      msWarnB4: "Allowed use: hypothesis generation and market-regime studies only. Any idea must go through the lab, then forward paper validation, then Abu Omar's explicit approval before touching production.",
+      msResearchBadge: "RESEARCH ONLY · NOT FOR EXECUTION",
       refresh: "Refresh", signout: "Sign out", langBtn: "ع", autoRefresh: "Auto-refresh", lastSync: "Last sync", sync: "Sync",
       localMode: "Local mode — GitHub private data repo is not configured yet; showing the local snapshot file.",
       localModeShort: "Local data", privateData: "Private data", refreshed: "Refreshed", refreshFail: "Refresh failed",
@@ -1060,8 +1076,14 @@
     const dhBuckets = (dh.buckets || {});
     const dhRows = Object.entries(dhBuckets).map(([k, v]) => `<tr><td class="small">${esc(k)}</td><td class="tnum">${nf(v.n, 0)}</td><td class="tnum"><span class="${clsOf(v.next_open_to_close_avg_pct)}">${sgn(v.next_open_to_close_avg_pct, 3)}</span></td><td class="tnum">${nf(v.next_open_to_close_wr_pct, 1)}</td><td class="tnum">${sgn(v.next_close_to_close_avg_pct, 3)}</td><td class="tnum">${sgn(v.next_gap_avg_pct, 3)}</td></tr>`).join("");
     const exBase = ex.baseline || {};
+    const msWarning = `<div class="ms-warning" role="alert">
+      <div class="ms-warning-head">${icon("alert")}<span>${esc(t("msWarnTitle"))}</span><span class="badge bad lg">${esc(t("msResearchBadge"))}</span></div>
+      <ul><li>${esc(t("msWarnB1"))}</li><li>${esc(t("msWarnB2"))}</li><li>${esc(t("msWarnB3"))}</li><li>${esc(t("msWarnB4"))}</li></ul>
+      <div class="ms-warning-prod">${icon("lock")}<span>${esc(t("msWarnProduction"))}</span></div>
+    </div>`;
     return `${alertsHtml(dv)}
-    <div class="section-head"><div><h2 class="section-title">${icon("layers")}${esc(t("msTitle"))}<span class="en">METASTOCK HISTORY</span></h2><div class="section-sub">${esc(t("msSub"))}</div></div><span class="chip-row">${badge(`${t("msSource")}: TickerChart Live`, "violet")}${badge(`${t("msUpdated")}: ${ms.updated_at || "—"}`, "info", "clock")}</span></div>
+    <div class="section-head"><div><h2 class="section-title">${icon("layers")}${esc(t("msTitle"))}<span class="en">METASTOCK HISTORY · INDICATIVE</span></h2><div class="section-sub">${esc(t("msSub"))}</div></div><span class="chip-row">${badge(t("msIndicative"), "bad", "alert")}${badge(`${t("msSource")}: TickerChart Live`, "violet")}${badge(`${t("msUpdated")}: ${ms.updated_at || "—"}`, "info", "clock")}</span></div>
+    ${msWarning}
     <div class="stat-strip mb12" style="margin-bottom:14px">
       <div class="stat"><div class="stat-label">${esc(t("msTimeframes"))}</div><div class="stat-value">${tfs.length}</div></div>
       <div class="stat"><div class="stat-label">${esc(t("msBars"))}</div><div class="stat-value">${fmtVal(totalBars)}</div></div>
@@ -1078,7 +1100,7 @@
       <div class="card"><div class="card-head bordered"><div><div class="card-title">${icon("activity")}AucJ — MetaStock vs live V3 15:11:30</div><div class="card-sub">${esc(t("msCrossSub"))}</div></div></div><div class="card-body tight"><div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("msTf2"))}</th><th class="tnum">n</th><th class="tnum">${esc(t("msCorr"))}</th><th class="tnum">${esc(t("msWithinPP"))}</th><th class="tnum">${esc(t("msSign"))}</th><th class="tnum">AucJ diff pp</th></tr></thead><tbody>${Object.entries(aucj || {}).map(([k, v]) => `<tr><td class="mono ltr small">${esc(k.replace("Intraday_", ""))}</td><td class="tnum">${nf(v.n, 0)}</td><td class="tnum">${nf(v.aucj_corr, 3)}</td><td class="tnum">${nf(v["aucj_within_0.1pp_pct"], 1)}</td><td class="tnum">${nf(v.sign_agreement_pct, 1)}</td><td class="tnum">${nf(v.aucj_median_abs_diff_pp, 3)}</td></tr>`).join("")}</tbody></table></div></div></div>
     </div>
     <div class="section card">
-      <div class="card-head bordered"><div><div class="card-title">${icon("flask")}${esc(t("msStudiesTitle"))}<span class="hint">${esc(t("msStudiesSub"))}</span></div></div><span class="chip-row">${badge("15min · 501 " + t("daysWord"), "info")}${badge("1min · 68 " + t("daysWord"), "violet")}</span></div>
+      <div class="card-head bordered"><div><div class="card-title">${icon("flask")}${esc(t("msStudiesTitle"))}<span class="hint">${esc(t("msStudiesSub"))}</span></div></div><span class="chip-row">${badge(t("msIndicative"), "bad", "alert")}${badge("15min · 501 " + t("daysWord"), "info")}${badge("1min · 68 " + t("daysWord"), "violet")}</span></div>
       <div class="card-body tight"><div class="table-wrap tall"><table class="data"><thead><tr><th>${esc(t("msTf"))}</th><th>${esc(t("msRule"))}</th><th class="tnum">${esc(t("trades"))}</th><th class="tnum">${esc(t("msDays"))}</th><th class="tnum">${esc(t("winRate"))} %</th><th class="tnum">PF</th><th class="tnum">${esc(t("msAvgNet"))}</th><th class="tnum">${esc(t("msPort"))}</th><th class="tnum">${esc(t("msRet"))}</th><th class="tnum">DD %</th></tr></thead><tbody>
       ${(["15min", "1min"].map(tf => (rules[tf] || []).slice(0, 7).map(r => `<tr><td>${badge(tf, tf === "15min" ? "info" : "violet")}</td><td class="small">${esc(r.name)}</td><td class="tnum">${nf(r.trades, 0)}</td><td class="tnum">${nf(r.days, 0)}</td><td class="tnum">${nf(r.win_rate_pct, 1)}</td><td class="tnum">${nf(r.profit_factor, 2)}</td><td class="tnum"><span class="${clsOf(r.avg_net_pct)}">${sgn(r.avg_net_pct, 3)}</span></td><td class="tnum ${clsOf(r.total_net_sar)}">${sgn(r.total_net_sar, 0)}</td><td class="tnum">${sgn(r.return_on_10k_pct, 1)}</td><td class="tnum">${nf(r.max_drawdown_pct, 2)}</td></tr>`).join("")).join(""))}
       </tbody></table></div>
@@ -1091,7 +1113,7 @@
     </div>
     <div class="section grid2">
       <div class="card champ">
-        <div class="card-head bordered"><div><div class="card-title">${icon("shield")}${esc(t("msHazimTitle"))}</div><div class="card-sub">${esc(t("msHazimSub"))}</div></div><span class="badge amber">${esc(t("shadow"))}</span></div>
+        <div class="card-head bordered"><div><div class="card-title">${icon("shield")}${esc(t("msHazimTitle"))}</div><div class="card-sub">${esc(t("msHazimSub"))}</div></div><span class="chip-row">${badge(t("msIndicative"), "bad", "alert")}${badge(t("shadow"), "amber")}</span></div>
         <div class="card-body tight">
           <div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("msTf"))}</th><th class="tnum">${esc(t("trades"))}</th><th class="tnum">${esc(t("msFill"))}</th><th class="tnum">${esc(t("winRate"))} %</th><th class="tnum">PF</th><th class="tnum">${esc(t("msAvgNet"))}</th><th class="tnum">${esc(t("msPort"))}</th><th class="tnum">${esc(t("msRet"))}</th><th class="tnum">DD %</th><th class="tnum">high %</th></tr></thead><tbody>${hazBaseRows}</tbody></table></div>
           <div class="small muted bold mt12 mb8">${esc(t("msHazimTrap"))}</div><div class="table-wrap"><table class="data"><tbody>${hazGridRow("trap_pct")}</tbody></table></div>
@@ -1101,7 +1123,7 @@
       </div>
       <div class="stack">
         <div class="card">
-          <div class="card-head bordered"><div><div class="card-title">${icon("chart")}${esc(t("msExitTitle"))}</div><div class="card-sub">${esc(t("msExitSub"))}</div></div><span class="chip-row">${badge(`${exBase.n || 0} ${t("trades")}`, "info")}${badge(`${t("msAvgNet")}: ${nf(exBase.avg_net_pct, 3)}%`, "good")}${badge(`PF ${nf(exBase.profit_factor, 2)}`, "muted")}</span></div>
+          <div class="card-head bordered"><div><div class="card-title">${icon("chart")}${esc(t("msExitTitle"))}</div><div class="card-sub">${esc(t("msExitSub"))}</div></div><span class="chip-row">${badge(t("msIndicative"), "bad", "alert")}${badge(`${exBase.n || 0} ${t("trades")}`, "info")}${badge(`${t("msAvgNet")}: ${nf(exBase.avg_net_pct, 3)}%`, "good")}${badge(`PF ${nf(exBase.profit_factor, 2)}`, "muted")}</span></div>
           <div class="card-body tight"><div class="grid2">
             <div><div class="small muted bold mb8">${esc(t("stop"))} %</div><div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("stop"))}</th><th class="tnum">n</th><th class="tnum">${esc(t("msAvgNet"))}</th><th class="tnum">${esc(t("winRate"))} %</th><th class="tnum">PF</th></tr></thead><tbody>${exitGrid(ex.grid_stop, "stop")}</tbody></table></div></div>
             <div><div class="small muted bold mb8">${esc(t("trigger"))} %</div><div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("trigger"))}</th><th class="tnum">n</th><th class="tnum">${esc(t("msAvgNet"))}</th><th class="tnum">${esc(t("winRate"))} %</th><th class="tnum">PF</th></tr></thead><tbody>${exitGrid(ex.grid_trigger, "trigger")}</tbody></table></div></div>

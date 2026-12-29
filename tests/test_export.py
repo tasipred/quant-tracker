@@ -122,6 +122,19 @@ class TestSnapshot(unittest.TestCase):
             self.assertNotIn(f, self.raw, "snapshot leaked a forbidden secret/legacy string")
         self.assertNotIn("telegram_token", self.raw)
 
+    def test_metastock_is_non_execution_indicative(self):
+        ms = self.d.get("metastock") or {}
+        if not ms:
+            self.skipTest("metastock section not present")
+        self.assertIs(ms.get("execution_grade"), False)
+        self.assertEqual(ms.get("status"), "RESEARCH_ONLY_INDICATIVE")
+        self.assertIn("NOT APPROVED FOR EXECUTION", ms.get("approval", ""))
+        self.assertGreaterEqual(len(ms.get("warnings") or []), 4)
+        # production section must not embed MetaStock study numbers
+        prod_blob = json.dumps(self.d.get("production") or {})
+        self.assertNotIn("RESEARCH_ONLY_INDICATIVE", prod_blob)
+        self.assertNotIn("metastock", prod_blob.lower())
+
     def test_tests_green_and_size(self):
         t = self.d["tests"]
         self.assertEqual(t["failed"], 0, f"failing checks: {[c['id'] for c in t['checks'] if c['status'] == 'fail']}")

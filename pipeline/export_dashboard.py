@@ -1032,6 +1032,16 @@ def build_metastock() -> tuple[dict, list[dict]]:
         "source": "TickerChart Live → MetaStock export (LiveMetaStock)",
         "folder": "~/OneDrive/Documents/LiveMetaStock",
         "updated_at": updated_at,
+        "execution_grade": False,
+        "status": "RESEARCH_ONLY_INDICATIVE",
+        "approval": "NOT APPROVED FOR EXECUTION",
+        "warnings": [
+            "INDICATIVE HISTORICAL LAB ONLY — NOT APPROVED FOR EXECUTION OR PRODUCTION DECISIONS.",
+            "15-min OHLC bars have no intrabar tick sequence (high/low ordering bias) and no real bid/ask; the displayed portfolio numbers use the conservative low_first path but remain approximations.",
+            "1-min data is still bar-based (68 sessions only), lacks order book and real bid; exits and fills are estimates, not executable prices.",
+            "Daily close exact match with the live recorder is 82.94% (within 0.1%: 99.6%); open/high/low/volume and turnover are approximations.",
+            "Production V3 and Hazim Al-Sane run exclusively on live TickerChart Net data (quotes + book_flow + liquidity; exits on last + bid only). Never modify production parameters/engines from MetaStock numbers.",
+        ],
         "timeframes": tfs,
         "universe_compare": audit.get("universe_compare"),
         "crosscheck": {"daily": cross.get("daily_2026_12_29"), "aucj": cross.get("aucj_2026_12_29")},
@@ -1378,9 +1388,25 @@ def run_checks(sessions: list[dict], snapshot_without_checks: dict, engine_mods:
     corr = next((v.get("aucj_corr") for v in cross_aucj.values() if isinstance(v, dict) and v.get("aucj_corr") is not None), None)
     add("metastock_aucj", "metastock", "MetaStock AucJ matches live (corr >= 0.90)", (corr or 0) >= 0.90,
         f"corr={corr} · 15min/1min/30min agree", warn=True)
-    add("metastock_studies", "metastock", "MetaStock studies present",
+    add("metastock_studies", "metastock", "MetaStock studies present (indicative only)",
         bool(ms.get("studies")) and bool(ms.get("hazim")) and bool(ms.get("exit_study")),
-        "auction-drop 2y · Hazim breaker · exit robustness · daily history")
+        "auction-drop 2y · Hazim breaker · exit robustness · daily history — RESEARCH ONLY")
+    add("metastock_not_execution", "metastock", "MetaStock marked non-execution-grade",
+        ms.get("execution_grade") is False and bool(ms.get("warnings")),
+        f"status={ms.get('status')} · approval={ms.get('approval')}")
+    # production engines must never reference MetaStock / LiveMetaStock data
+    bad_refs = []
+    try:
+        for fn in ("collector.py", "v3.py", "hazim.py", "tasiticks.py"):
+            fp = V2 / fn
+            if fp.exists():
+                txt = fp.read_text(encoding="utf-8", errors="ignore").lower()
+                if "metastock" in txt or "livemetastock" in txt:
+                    bad_refs.append(fn)
+    except Exception:  # noqa: BLE001
+        pass
+    add("production_no_metastock", "security", "Production engines contain no MetaStock references",
+        not bad_refs, "checked collector.py · v3.py · hazim.py · tasiticks.py — production uses live TickerChart Net only" if not bad_refs else f"FOUND in {bad_refs}")
     add("forward_ledger", "forward", "Forward ledger initialised",
         "markdown" in snapshot_without_checks.get("forward", {}),
         f"status={snapshot_without_checks.get('forward', {}).get('status')} · sessions={len(snapshot_without_checks.get('forward', {}).get('sessions', []))}")
