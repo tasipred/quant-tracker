@@ -85,13 +85,20 @@ def main() -> int:
         tmp.replace(target)
         print(f"updated {target.name} ({target.stat().st_size/1024:.0f} KB)")
 
-    # forward ledger (mirror if present)
+    # forward ledger (mirror only when content changes; ignore the volatile 'generated' timestamp)
     led = ROOT / "forward" / "ledger.json"
     if led.exists():
-        ft = REPO / "forward" / "ledger.json"
-        ft.parent.mkdir(parents=True, exist_ok=True)
-        if not ft.exists() or ft.read_bytes() != led.read_bytes():
-            shutil.copyfile(led, ft)
+        try:
+            new_led = json.loads(led.read_text(encoding="utf-8"))
+            ft = REPO / "forward" / "ledger.json"
+            old_led = json.loads(ft.read_text(encoding="utf-8")) if ft.exists() else None
+            a = {k: v for k, v in new_led.items() if k != "generated"}
+            b = {k: v for k, v in (old_led or {}).items() if k != "generated"} if old_led is not None else None
+            if b is None or a != b:
+                ft.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(led, ft)
+        except Exception as e:  # noqa: BLE001
+            print("forward ledger mirror skipped:", e, file=sys.stderr)
 
     git("add", "-A")
     st = git("status", "--porcelain")
