@@ -14,7 +14,7 @@
 ```
 ┌──────────────── Mini-PC (Windows, Riyadh) ────────────────┐        ┌──────── GitHub ────────┐
 │ agent-browser ─► collector.py ─► server_days/*.parquet    │        │  quant-tracker (عام)   │
-│        (V3 15:11:30 · Hazim 10:00–10:55 · Telegram)       │        │  site/ + workflows     │
+│        (V3 15:11:30 · Hazim 10:00–10:55 · Telegram)       │        │  docs/ + workflows     │
 │                         │                                 │        │  GitHub Pages + Actions│
 │ lab/ (50/50 split) ─────┤                                 │        └───────────▲────────────┘
 │ forward/ledger.json ────┤                                 │                    │
@@ -23,7 +23,7 @@
 │        (reads logs/parquet/reports/scheduler, scrubs)     │        ┌───────────┴────────────┐
 │                         │                                 │        │ quant-tracker-data     │
 │        tracker/data/snapshot.json  ── publish_data.py ────┼───────►│ (خاص) data/snapshot.json│
-│        (local dev copy in site/data, git-ignored)         │  git   │ forward/ledger.json    │
+│        (local dev copy in docs/data, git-ignored)         │  git   │ forward/ledger.json    │
 └───────────────────────────────────────────────────────────┘        └───────────▲────────────┘
                                                                                  │ GitHub API (Contents: Read)
                                                                      المتصفح: تسجيل دخول GitHub ← رمز دقيق
@@ -59,10 +59,10 @@
 
 | المستودع | النوع | المحتوى |
 |---|---|---|
-| `OWNER/quant-tracker` | **عام** | `site/` + `pipeline/` + `tests/` + `.github/workflows/` + هذا الملف (لا بيانات) |
+| `OWNER/quant-tracker` | **عام** | `docs/` + `pipeline/` + `tests/` + `.github/workflows/` + هذا الملف (لا بيانات) |
 | `OWNER/quant-tracker-data` | **خاص** | `data/snapshot.json` + `forward/ledger.json` (تحدّث كل 5 دقائق أثناء الجلسة) |
 
-> `OWNER` يُحدَّد تلقائياً عند إعداد GitHub؛ تُكتب القيم في `site/config.js` قبل أول Push.
+> `OWNER` يُحدَّد تلقائياً عند إعداد GitHub؛ تُكتب القيم في `docs/config.js` قبل أول Push.
 
 ---
 
@@ -70,7 +70,7 @@
 
 الواجهة لا تستطيع إتمام OAuth التقليدي كموقع ثابت (GitHub لا يسمح بـ CORS لنقطة تبادل الرمز)، لذلك تستخدم **Fine-grained Personal Access Token** للقراءة فقط:
 
-1. افتح الرابط من زر «فتح رابط GitHub وتوليد الرمز» (أو `site/config.js → tokenUrl`).
+1. افتح الرابط من زر «فتح رابط GitHub وتوليد الرمز» (أو `docs/config.js → tokenUrl`).
 2. الاسم: `quant-tracker-dashboard` — الصلاحية: 30–90 يوماً.
 3. **Repository access:** Only select repositories → `OWNER/quant-tracker-data`.
 4. **Permissions:** `Contents: Read-only` (و`Metadata: Read-only` تُضاف تلقائياً).
@@ -107,7 +107,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\export_and_push.ps1
 
 **المهمة المجدولة:** `Quant Tracker Export` (يومياً 09:30 بتكرار كل 5 دقائق لمدة ~6 ساعات، + 21:00 لمزامنة تقارير المختبر). تُثبَّت عبر `scripts\install_schedule.ps1` إن لم تكن موجودة.
 
-**النشر:** أي Push إلى `main` في المستودع العام يشغّل `Test & Deploy GitHub Pages`: اختبارات → رفع `site/` → نشر Pages. `healthcheck.yml` يعمل يومياً (07:00 الرياض) ويتحقق من الاختبارات وسلامة الموقع وعدم وجود بيانات في المستودع العام.
+**النشر (مجلد docs):** GitHub Pages يُقدَّم مباشرة من مجلد `docs/` في الفرع `main` (Settings → Pages → Source: Deploy from a branch → `main` / `/docs`). أي Push يعدّل `docs/` يُحدّث الموقع تلقائياً خلال ~1 دقيقة دون الحاجة إلى Actions. ملفات Actions في المستودع (`healthcheck.yml`) تشغّل اختبارات الوحدة وفحص الموقع اليومي (07:00 الرياض) وتعمل تلقائياً بعد حل مشكلة الفواتير — ملاحظة: حساب GitHub الحالي موقوف مؤقتاً من Actions بسبب مشكلة فواتير، لذلك تعمل الصفحة عبر مجلد `docs/` الآن، وستعمل الـ Actions تلقائياً بعد حل المشكلة.
 
 ---
 
@@ -116,7 +116,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\export_and_push.ps1
 - اللقطة لا تحتوي **إطلاقاً**: رمز تيليجرام، معرّف المحادثة، اسم مستخدم Windows (`swcc2`)، إشارات المحرك القديم («بلس 3» / «بلس 2 متذبذب»)، أو أي رمز GitHub.
 - `export_dashboard.py` يفحص اللقطة آلياً بحثاً عن هذه القيم (`privacy_scan`) قبل الكتابة، والاختبارات تفشل إن ظهر أي منها.
 - لوحة فحص الصحة تعرض 20 فحصاً محلياً (15+ مطلوباً في الاختبارات) ونتيجتها محفوظة داخل اللقطة.
-- `.gitignore` يمنع `data/` و`data_repo/` و`site/data/` و`cache/` من الدخول إلى المستودع العام؛ و`healthcheck.yml` يفشل إذا وُجدت.
+- `.gitignore` يمنع `data/` و`data_repo/` و`docs/data/` و`cache/` من الدخول إلى المستودع العام؛ و`healthcheck.yml` يفشل إذا وُجدت.
 - اللوحة **للقراءة فقط**: لا تنفّذ أوامر، لا ترسل تيليجرام، ولا تعدّل ملفات الإنتاج. الاعتماد والنقل يدويان وبموافقة أبو عمر الصريحة.
 
 ---
@@ -128,7 +128,7 @@ tracker/
 ├─ pipeline/
 │  ├─ export_dashboard.py      # مُصدِّر اللقطة (قراءة فقط + فحص خصوصية + اختبارات)
 │  └─ publish_data.py          # Commit/Push إلى مستودع البيانات الخاص عند تغيّر المحتوى فقط
-├─ site/
+├─ docs/
 │  ├─ index.html · styles.css · charts.js · app.js · config.js · .nojekyll
 │  └─ data/snapshot.json       # نسخة محلية للمعاينة فقط (git-ignored)
 ├─ tests/

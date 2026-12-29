@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE = ROOT / "site"
+SITE = ROOT / "docs"   # GitHub Pages "docs folder" layout: Settings -> Pages -> main /docs
 
 
 class TestSiteAssets(unittest.TestCase):
@@ -20,7 +20,7 @@ class TestSiteAssets(unittest.TestCase):
 
     def test_required_assets_exist(self):
         for name in ("index.html", "app.js", "charts.js", "styles.css", "config.js", ".nojekyll"):
-            self.assertTrue((SITE / name).exists(), f"missing site/{name}")
+            self.assertTrue((SITE / name).exists(), f"missing docs/{name}")
 
     def test_index_wires_scripts_and_meta(self):
         for needle in ('charset="utf-8"', 'name="viewport"', "styles.css", "config.js", "charts.js", "app.js", "i-bolt"):
@@ -79,18 +79,32 @@ class TestSiteAssets(unittest.TestCase):
 class TestWorkflowsAndDocs(unittest.TestCase):
     def test_workflows_present(self):
         wf = ROOT / ".github" / "workflows"
-        deploy = (wf / "deploy.yml").read_text(encoding="utf-8")
         health = (wf / "healthcheck.yml").read_text(encoding="utf-8")
-        self.assertIn("actions/deploy-pages", deploy)
-        self.assertIn("actions/upload-pages-artifact", deploy)
-        self.assertIn("pages: write", deploy)
-        self.assertIn("python -m unittest", deploy)
         self.assertIn("schedule", health)
         self.assertIn("workflow_dispatch", health)
+        for name in ("tests.yml", "deploy.yml"):
+            p = wf / name
+            if p.exists():
+                self.assertIn("python -m unittest", p.read_text(encoding="utf-8"))
+
+    def test_docs_folder_pages_layout(self):
+        # GitHub Pages is served from main /docs; the built site must live there with no data committed
+        self.assertTrue((SITE / "index.html").exists())
+        tracked = []
+        try:
+            import subprocess
+            p = subprocess.run(["git", "ls-files"], cwd=str(ROOT), capture_output=True, text=True, timeout=10)
+            tracked = p.stdout.splitlines()
+        except Exception:  # noqa: BLE001
+            pass
+        if tracked:
+            self.assertIn("docs/index.html", tracked)
+            self.assertNotIn("docs/data/snapshot.json", tracked)
+            self.assertNotIn("data/snapshot.json", tracked)
 
     def test_gitignore_protects_data(self):
         gi = (ROOT / ".gitignore").read_text(encoding="utf-8")
-        for pat in ("data/", "data_repo/", "site/data/", "cache/"):
+        for pat in ("data/", "data_repo/", "docs/data/", "cache/"):
             self.assertIn(pat, gi)
 
     def test_readme_exists(self):

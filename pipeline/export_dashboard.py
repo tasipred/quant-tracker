@@ -4,7 +4,7 @@
 Reads the production archive, production engines/backtest reports, lab state, forward ledger,
 logs, Windows scheduler and machine status, then writes a single privacy-scrubbed snapshot:
     tracker/data/snapshot.json          (real data repo, private)
-    tracker/site/data/snapshot.json     (local dev convenience; git-ignored)
+    tracker/docs/data/snapshot.json     (local dev convenience; git-ignored, never in the public repo)
 
 Run:
     python pipeline/export_dashboard.py
@@ -39,7 +39,7 @@ V2 = Path(os.environ.get("TC_V2_DIR", str(Path.home() / "quant" / "v2")))
 TOOLS = Path(os.environ.get("TC_TOOLS_DIR", str(Path.home() / "quant" / "tools")))
 PROFILE = Path(os.environ.get("TC_BROWSER_PROFILE", str(Path.home() / "quant" / "ab-profile")))
 OUT_DIR = Path(os.environ.get("TC_TRACKER_DATA", str(ROOT / "data")))
-SITE_DATA = ROOT / "site" / "data"
+SITE_DATA = ROOT / "docs" / "data"
 CACHE_FILE = ROOT / "cache" / "session_stats.json"
 SCHEMA_VERSION = 1
 CORE = ("quotes.parquet", "book_flow.parquet", "liquidity.parquet")
