@@ -48,11 +48,15 @@ def strip_volatile(payload: dict) -> dict:
     for c in t.get("checks", []) or []:
         c.pop("ms", None)
     sysi = d.get("system") or {}
+    sysi.pop("generated_at", None)
     col = sysi.get("collector") or {}
     col.pop("seconds_to_next_open", None)
     mach = sysi.get("machine") or {}
     for k in ("ram_free_gb", "disk_free_gb"):
         mach.pop(k, None)
+    proc = (sysi.get("browser") or {}).get("process") or {}
+    for k in ("cpu", "mem_mb"):
+        proc.pop(k, None)
     return d
 
 
