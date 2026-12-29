@@ -986,6 +986,23 @@ def build_metastock() -> tuple[dict, list[dict]]:
     hazim = read_json(base / "hazim_study.json", {}) or {}
     exitst = read_json(base / "exit_study.json", {}) or {}
     dailyh = read_json(base / "daily_history_study.json", {}) or {}
+    # strict zero-look-ahead research (close-only exits) lives in lab/metastock_strict
+    strict_base = QUANT_ROOT / "lab" / "metastock_strict" / "reports"
+    strict = read_json(strict_base / "strict_results.json", {}) or {}
+    strict_compact = None
+    if strict:
+        strict_compact = {
+            "frozen_at": strict.get("frozen_at"), "evaluated_at": strict.get("evaluated_at"),
+            "protocol": strict.get("protocol"), "gate": strict.get("gate"),
+            "results": [{
+                "id": r.get("model", {}).get("id"), "path": r.get("model", {}).get("path"),
+                "name_en": r.get("model", {}).get("name_en"), "name_ar": r.get("model", {}).get("name_ar"),
+                "rule_en": r.get("model", {}).get("rule_en"),
+                "train": {k: r.get("train", {}).get(k) for k in ("trades", "days", "win_rate_pct", "profit_factor", "avg_net_pct", "total_net_sar", "return_on_10k_pct", "max_drawdown_pct", "positive_days", "negative_days", "exit_reasons", "wins", "losses")},
+                "oos": {k: r.get("oos", {}).get(k) for k in ("trades", "days", "win_rate_pct", "profit_factor", "avg_net_pct", "total_net_sar", "return_on_10k_pct", "max_drawdown_pct", "positive_days", "negative_days", "exit_reasons", "wins", "losses", "unique_symbols", "avg_aucj", "gate_pass")},
+            } for r in (strict.get("results") or [])],
+            "paths_explored_train": strict.get("paths_explored_train"),
+        }
     timeline = []
     if not any((audit, cross, studies, hazim, exitst)):
         return {}, timeline
@@ -1005,14 +1022,16 @@ def build_metastock() -> tuple[dict, list[dict]]:
             "emaster_truncated": any((s.get("emaster_listed") or 0) < (s.get("symbols_resolved") or 0) for s in (tf.get("subfolders") or [])),
         })
     docs = []
-    for name, title, maxlen in (
-            ("audit_metastock.md", "MetaStock audit — coverage & quality", 30000),
-            ("crosscheck_live.md", "MetaStock vs live recorder cross-check", 25000),
-            ("studies_metastock.md", "MetaStock study — auction-drop family (2y 15min + 68d 1min)", 35000),
-            ("hazim_study.md", "MetaStock study — Hazim Al-Sane morning breaker", 30000),
-            ("exit_study.md", "MetaStock study — exit engine robustness (1min)", 25000),
-            ("daily_history_study.md", "MetaStock study — long daily history 1993–2026", 25000)):
-        p = base / name
+    for src_dir, name, title, maxlen in (
+            (base, "audit_metastock.md", "MetaStock audit — coverage & quality", 30000),
+            (base, "crosscheck_live.md", "MetaStock vs live recorder cross-check", 25000),
+            (base, "studies_metastock.md", "MetaStock study — auction-drop family (2y 15min + 68d 1min)", 35000),
+            (base, "hazim_study.md", "MetaStock study — Hazim Al-Sane morning breaker", 30000),
+            (base, "exit_study.md", "MetaStock study — exit engine robustness (1min)", 25000),
+            (base, "daily_history_study.md", "MetaStock study — long daily history 1993–2026", 25000),
+            (strict_base, "strict_train_discovery.md", "Strict research — train-only discovery (first 250 sessions)", 30000),
+            (strict_base, "strict_results.md", "Strict research — Train vs OOS (zero look-ahead, close-only exits)", 30000)):
+        p = src_dir / name
         if p.exists():
             content = read_text(p, maxlen)
             for priv in ("C:\\Users\\swcc2", "swcc2"):
@@ -1049,6 +1068,7 @@ def build_metastock() -> tuple[dict, list[dict]]:
         "hazim": hazim,
         "exit_study": exitst,
         "daily_history": dailyh,
+        "strict_research": strict_compact,
         "docs": docs,
         "notes": ["No 5-min or 1-hour folders exist: Daily (1993–2026), 15min & 30min (2 years), 1min (68 sessions, 2026-09-27→2026-12-29).",
                   "No order book in MetaStock: askwall / OBI / exec_buy / size_ratio / NIF cannot be rebuilt; OHLCV + auction prints are available.",
@@ -1058,6 +1078,13 @@ def build_metastock() -> tuple[dict, list[dict]]:
     timeline.append({"ts": meta["generated"], "type": "research", "severity": "good",
                      "title": "MetaStock telemetry & studies loaded",
                      "detail": f"{len(tfs)} timeframes · {sum((t.get('bars') or 0) for t in tfs):,} bars · updated {updated_at or '—'}"})
+    if strict_compact and strict_compact.get("results"):
+        best = strict_compact["results"][0]
+        o = best.get("oos") or {}
+        timeline.append({"ts": strict_compact.get("evaluated_at") or meta["generated"], "type": "research", "severity": "good",
+                         "title": "Strict MetaStock research (Train 250 vs OOS 251, close-only exits)",
+                         "detail": f"{best.get('id')}: OOS WR {o.get('win_rate_pct')}% · PF {o.get('profit_factor')} · DD {o.get('max_drawdown_pct')}% · "
+                                   f"{o.get('trades')} trades · gate={'PASS' if o.get('gate_pass') else 'FAIL'} (research only, not execution-grade)"})
     return meta, timeline
 
 

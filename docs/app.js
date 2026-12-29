@@ -35,6 +35,11 @@
       msWarnB3: "فخ الافتتاح/التطابق: تطابق الإغلاق التام مع المسجل الحي 82.94% فقط (ضمن 0.1% = 99.6%، وسيط الانحراف ~0.0%)، والأسعار/السيولة تقديرية.",
       msWarnB4: "الاستخدام المسموح: توليد فرضيات ودراسات نظام سوق فقط؛ أي فكرة تُختبر في المختبر ثم الاختبار الأمامي الورقي ثم موافقة أبو عمر الصريحة قبل أي مساس بالإنتاج.",
       msResearchBadge: "RESEARCH ONLY · NOT FOR EXECUTION",
+      msStrictTitle: "البحث الصارم (Zero Look-Ahead): تدريب 250 جلسة مقابل اختبار مستقبلي 251 جلسة — مخارج الإغلاق فقط",
+      msStrictSub: "نماذج مجمّدة من نصف التدريب فقط · بدون استخدام high/low للمخارج · دخول/خروج بإغلاق الشموع فقط · عمولة 0.310% · اختبار OOS مرة واحدة",
+      msStrictGate: "بوابة القبول في العينة المستقبلية: فوز ≥ 65% · PF ≥ 1.80 · أقصى تراجع ≤ 8% · صفقات مغلقة ≥ 40",
+      msStrictNote: "النموذج M1 فقط اجتاز بوابة OOS في هذه الجولة (فوز 80.06% · PF 2.448 · تراجع 7.082% · 351 صفقة). M2 و M3 فشلا بفارق ضئيل في أقصى تراجع (> 8%). المسارَان 2 (NR7) و3 (RS pullback) لم ينتجا حافة على التدريب فاستُبعدا قبل الاختبار. هذه النتائج بحثية ولا تُعدّل الإنتاج؛ أي ترقية تمر بالمختبر ثم الاختبار الأمامي الورقي ثم موافقة أبو عمر.",
+      msModel: "النموذج", msPeriod: "الفترة", msTrain250: "تدريب 250", msOos251: "OOS 251", msGate: "البوابة", msPass: "اجتاز", msFail: "فشل", msRuleShort: "القاعدة",
       refresh: "تحديث", signout: "خروج", langBtn: "EN", autoRefresh: "تحديث تلقائي", lastSync: "آخر مزامنة", sync: "مزامنة",
       localMode: "وضع محلي — لم يُربط مستودع البيانات الخاص على GitHub بعد؛ البيانات من ملف محلي.",
       localModeShort: "بيانات محلية", privateData: "بيانات خاصة", refreshed: "تم التحديث", refreshFail: "فشل التحديث",
@@ -179,6 +184,11 @@
       msWarnB3: "Open/close match trap: exact daily close match with the live recorder is only 82.94% (within 0.1%: 99.6%, median deviation ~0.0%); prices and turnover are approximations.",
       msWarnB4: "Allowed use: hypothesis generation and market-regime studies only. Any idea must go through the lab, then forward paper validation, then Abu Omar's explicit approval before touching production.",
       msResearchBadge: "RESEARCH ONLY · NOT FOR EXECUTION",
+      msStrictTitle: "Strict research (zero look-ahead): Train 250 vs OOS 251 — close-only exits",
+      msStrictSub: "Models frozen from the train half only · no high/low used for exits · entries/exits on bar closes only · 0.310% cost · OOS evaluated once",
+      msStrictGate: "OOS gate: Win rate ≥ 65% · PF ≥ 1.80 · Max drawdown ≤ 8% · Closed trades ≥ 40",
+      msStrictNote: "Only M1 passed the OOS gate (WR 80.06% · PF 2.448 · DD 7.082% · 351 trades). M2 and M3 missed only the max-drawdown criterion (>8%). Paths 2 (NR7) and 3 (RS pullback) found no train edge and were discarded before OOS. These are research candidates; no production change without lab → forward paper → Abu Omar's approval.",
+      msModel: "Model", msPeriod: "Period", msTrain250: "Train 250", msOos251: "OOS 251", msGate: "Gate", msPass: "PASS", msFail: "FAIL", msRuleShort: "Rule",
       refresh: "Refresh", signout: "Sign out", langBtn: "ع", autoRefresh: "Auto-refresh", lastSync: "Last sync", sync: "Sync",
       localMode: "Local mode — GitHub private data repo is not configured yet; showing the local snapshot file.",
       localModeShort: "Local data", privateData: "Private data", refreshed: "Refreshed", refreshFail: "Refresh failed",
@@ -1076,6 +1086,19 @@
     const dhBuckets = (dh.buckets || {});
     const dhRows = Object.entries(dhBuckets).map(([k, v]) => `<tr><td class="small">${esc(k)}</td><td class="tnum">${nf(v.n, 0)}</td><td class="tnum"><span class="${clsOf(v.next_open_to_close_avg_pct)}">${sgn(v.next_open_to_close_avg_pct, 3)}</span></td><td class="tnum">${nf(v.next_open_to_close_wr_pct, 1)}</td><td class="tnum">${sgn(v.next_close_to_close_avg_pct, 3)}</td><td class="tnum">${sgn(v.next_gap_avg_pct, 3)}</td></tr>`).join("");
     const exBase = ex.baseline || {};
+    const sr = ms.strict_research || {};
+    const srRows = (sr.results || []).flatMap(r => [
+      `<tr><td><div class="cand-id">${esc(r.id)}</div><div class="small muted">${esc(r.path || "")}</div></td><td>${badge(t("msTrain250"), "muted")}</td><td class="tnum">${nf(r.train?.trades, 0)}</td><td class="tnum">${nf(r.train?.days, 0)}</td><td class="tnum">${nf(r.train?.win_rate_pct, 2)}</td><td class="tnum">${nf(r.train?.profit_factor, 3)}</td><td class="tnum"><span class="${clsOf(r.train?.avg_net_pct)}">${sgn(r.train?.avg_net_pct, 3)}</span></td><td class="tnum ${clsOf(r.train?.total_net_sar)}">${sgn(r.train?.total_net_sar, 0)}</td><td class="tnum">${nf(r.train?.max_drawdown_pct, 2)}</td><td>—</td></tr>`,
+      `<tr class="${r.oos?.gate_pass ? "hl" : ""}"><td class="small muted">${esc(t("msOos251"))} — ${esc(r.name_ar || r.name_en || "")}</td><td>${badge(t("msOos251"), r.oos?.gate_pass ? "good" : "bad")}</td><td class="tnum">${nf(r.oos?.trades, 0)}</td><td class="tnum">${nf(r.oos?.days, 0)}</td><td class="tnum">${nf(r.oos?.win_rate_pct, 2)}</td><td class="tnum">${nf(r.oos?.profit_factor, 3)}</td><td class="tnum"><span class="${clsOf(r.oos?.avg_net_pct)}">${sgn(r.oos?.avg_net_pct, 3)}</span></td><td class="tnum ${clsOf(r.oos?.total_net_sar)}">${sgn(r.oos?.total_net_sar, 0)}</td><td class="tnum">${nf(r.oos?.max_drawdown_pct, 2)}</td><td>${r.oos?.gate_pass ? badge(t("msPass"), "good", "check") : badge(t("msFail"), "bad", "alert")}</td></tr>`
+    ]).join("");
+    const srCard = sr.results && sr.results.length ? `<div class="section card glow">
+      <div class="card-head bordered"><div><div class="card-title">${icon("shield")}${esc(t("msStrictTitle"))}</div><div class="card-sub">${esc(t("msStrictSub"))}</div></div><span class="chip-row">${badge(t("msIndicative"), "bad", "alert")}${badge(esc(sr.gate ? `WR≥${sr.gate.win_rate_pct_min}% · PF≥${sr.gate.profit_factor_min} · DD≤${sr.gate.max_drawdown_pct_max}% · n≥${sr.gate.trades_min}` : ""), "muted")}</span></div>
+      <div class="card-body tight">
+        <div class="note mb12">${icon("info")}<span><b>${esc(t("msStrictGate"))}</b> · ${esc(t("msStrictNote"))}</span></div>
+        <div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("msModel"))} / ${esc(t("msPeriod"))}</th><th>${esc(t("msPeriod"))}</th><th class="tnum">${esc(t("trades"))}</th><th class="tnum">${esc(t("msDays"))}</th><th class="tnum">${esc(t("winRate"))} %</th><th class="tnum">PF</th><th class="tnum">${esc(t("msAvgNet"))}</th><th class="tnum">${esc(t("msPort"))}</th><th class="tnum">DD %</th><th>${esc(t("msGate"))}</th></tr></thead><tbody>${srRows}</tbody></table></div>
+        <div class="small muted mt8">${esc(state.lang === "ar" ? "فترة التدريب: 2024-12-29 → 2025-12-25 (250 جلسة) · العينة المستقبلية: 2025-12-28 → 2026-12-29 (251 جلسة) · تجميد النماذج: " + (sr.frozen_at || "—") + " · تقييم OOS: " + (sr.evaluated_at || "—") : "Train: 2024-12-29 → 2025-12-25 (250 sessions) · OOS: 2025-12-28 → 2026-12-29 (251 sessions) · frozen: " + (sr.frozen_at || "—") + " · OOS evaluated: " + (sr.evaluated_at || "—"))}</div>
+      </div>
+    </div>` : "";
     const msWarning = `<div class="ms-warning" role="alert">
       <div class="ms-warning-head">${icon("alert")}<span>${esc(t("msWarnTitle"))}</span><span class="badge bad lg">${esc(t("msResearchBadge"))}</span></div>
       <ul><li>${esc(t("msWarnB1"))}</li><li>${esc(t("msWarnB2"))}</li><li>${esc(t("msWarnB3"))}</li><li>${esc(t("msWarnB4"))}</li></ul>
@@ -1084,6 +1107,7 @@
     return `${alertsHtml(dv)}
     <div class="section-head"><div><h2 class="section-title">${icon("layers")}${esc(t("msTitle"))}<span class="en">METASTOCK HISTORY · INDICATIVE</span></h2><div class="section-sub">${esc(t("msSub"))}</div></div><span class="chip-row">${badge(t("msIndicative"), "bad", "alert")}${badge(`${t("msSource")}: TickerChart Live`, "violet")}${badge(`${t("msUpdated")}: ${ms.updated_at || "—"}`, "info", "clock")}</span></div>
     ${msWarning}
+    ${srCard}
     <div class="stat-strip mb12" style="margin-bottom:14px">
       <div class="stat"><div class="stat-label">${esc(t("msTimeframes"))}</div><div class="stat-value">${tfs.length}</div></div>
       <div class="stat"><div class="stat-label">${esc(t("msBars"))}</div><div class="stat-value">${fmtVal(totalBars)}</div></div>
