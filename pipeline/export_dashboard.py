@@ -608,8 +608,66 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
                              latest.get("book_rows") if fname == "book_flow.parquet" else latest.get("liq_rows")),
                 }
 
+    # ---- M1 paper forward ledger (file: run/m1_paper.json — paper only, separate from V3 positions)
+    m1_path = V2 / "run" / "m1_paper.json"
+    m1_state = read_json(m1_path, {}) if m1_path.exists() else {}
+    if not isinstance(m1_state, dict):
+        m1_state = {"positions": m1_state} if isinstance(m1_state, list) else {}
+    m1_positions = []
+    for p in (m1_state.get("positions", []) or []):
+        if not isinstance(p, dict):
+            continue
+        m1_positions.append({
+            "id": p.get("id"), "sym": str(p.get("sym", "")), "name": p.get("name", ""),
+            "entry_date": p.get("entry_date"), "entry_time": p.get("entry_time"), "entry": r(p.get("entry"), 4),
+            "qty": p.get("qty"), "alloc": r(p.get("alloc"), 2), "aucj": r(p.get("aucj"), 4),
+            "last_pre": r(p.get("last_pre"), 4), "target": r(p.get("target"), 4), "stop_initial": r(p.get("stop_initial"), 4),
+            "status": p.get("status"), "exit_date": p.get("exit_date"), "exit_time": p.get("exit_time"),
+            "exit_price": r(p.get("exit_price"), 4), "exit_bid": r(p.get("exit_bid"), 4), "exit_last": r(p.get("exit_last"), 4),
+            "exit_reason": p.get("exit_reason"), "gross_pct": r(p.get("gross_pct"), 3),
+            "net_pct": r(p.get("net_pct"), 3), "pnl_net": r(p.get("pnl_net"), 2), "exit_ts": p.get("exit_ts"),
+        })
+    m1_open = [p for p in m1_positions if p.get("status") == "open"]
+    m1_closed = sorted([p for p in m1_positions if p.get("status") == "closed"],
+                       key=lambda x: (x.get("exit_ts") or 0, x.get("exit_date") or ""))
+    m1_wins = [p for p in m1_closed if (p.get("net_pct") or 0) > 0]
+    m1_losses = [p for p in m1_closed if (p.get("net_pct") or 0) <= 0]
+    m1_gp = sum(float(p.get("pnl_net") or 0) for p in m1_wins)
+    m1_gl = abs(sum(float(p.get("pnl_net") or 0) for p in m1_losses))
+    eq = 10000.0; peak = 10000.0; m1_dd = 0.0; m1_dd_pct = 0.0
+    for p in m1_closed:
+        eq += float(p.get("pnl_net") or 0)
+        peak = max(peak, eq)
+        m1_dd = max(m1_dd, peak - eq)
+        m1_dd_pct = max(m1_dd_pct, (peak - eq) / peak * 100.0 if peak > 0 else 0.0)
+    m1_sessions = m1_state.get("sessions", []) or []
+    m1_metrics = {
+        "trades": len(m1_closed), "wins": len(m1_wins), "losses": len(m1_losses),
+        "win_rate_pct": round(len(m1_wins) / len(m1_closed) * 100.0, 2) if m1_closed else 0.0,
+        "avg_net_pct": round(sum(float(p.get("net_pct") or 0) for p in m1_closed) / len(m1_closed), 3) if m1_closed else 0.0,
+        "profit_factor": round(m1_gp / m1_gl, 3) if m1_gl > 0 else None,
+        "total_net_sar": round(sum(float(p.get("pnl_net") or 0) for p in m1_closed), 2),
+        "max_drawdown_pct": round(m1_dd_pct, 3), "open_positions": len(m1_open),
+    }
+    m1_section = {
+        "exists": m1_path.exists(), "paper_only": True, "orders": False, "telegram": False,
+        "model_id": "M1_auction_reversion_aucj12",
+        "thresholds": {"aucj_max": -1.2, "target_pct": 0.5, "stop_pct": 4.0, "time_exit": "15:00", "cost_pct": 0.31,
+                       "monitor_window": "10:15–15:00", "rank": "aucj_asc", "top_n": 4, "eval_time": "15:11:30"},
+        "rules": "AucJ <= -1.2% at 15:11:30; entry = live last (closing auction); next session 10:15-15:00: "
+                 "trigger on live last (target +0.5% / stop -4.0% / time 15:00), fill at real bid (fallback last); cost 0.310%.",
+        "sessions_evaluated": len(m1_sessions), "target_sessions": 10,
+        "progress_pct": round(min(len(m1_sessions), 10) / 10.0 * 100.0, 1),
+        "first_eval_date": m1_sessions[0].get("date") if m1_sessions else None,
+        "last_eval_date": m1_sessions[-1].get("date") if m1_sessions else None,
+        "sessions": m1_sessions[-15:], "open_positions": m1_open, "closed_positions": m1_closed[-60:],
+        "metrics": m1_metrics, "ledger": "~/quant/v2/run/m1_paper.json",
+        "updated": m1_state.get("updated"),
+    }
+
     prod = {
         "mode": cfg.get("mode", "production"),
+        "m1_paper": m1_section,
         "v3": {
             "name": "V3 Operations Room",
             "evaluation_time": "15:11:30 Riyadh",
@@ -1421,6 +1479,27 @@ def run_checks(sessions: list[dict], snapshot_without_checks: dict, engine_mods:
     add("metastock_not_execution", "metastock", "MetaStock marked non-execution-grade",
         ms.get("execution_grade") is False and bool(ms.get("warnings")),
         f"status={ms.get('status')} · approval={ms.get('approval')}")
+    # M1 paper forward ledger must stay separate from live V3 orders
+    m1 = (snapshot_without_checks.get("production") or {}).get("m1_paper") or {}
+    sep_ok = True
+    sep_detail = "ledger not created yet — awaiting first live session"
+    try:
+        v3p_raw = read_text(V2 / "run" / "v3_positions.json", 200000)
+        if "m1:" in v3p_raw:
+            sep_ok = False
+        m1_raw = read_text(V2 / "run" / "m1_paper.json", 400000)
+        if m1_raw:
+            m1_obj = json.loads(m1_raw) if m1_raw.strip().startswith("{") else None
+            if isinstance(m1_obj, dict) and isinstance(m1_obj.get("positions"), list):
+                for p in m1_obj["positions"]:
+                    if isinstance(p, dict) and p.get("id") and not str(p.get("id")).startswith("m1:"):
+                        sep_ok = False
+            sep_detail = (f"sessions={m1.get('sessions_evaluated', 0)}/10 · closed={m1.get('metrics', {}).get('trades', 0)} · "
+                          f"paper_only={m1.get('paper_only')} · telegram={m1.get('telegram')} · file=run/m1_paper.json")
+    except Exception as e:  # noqa: BLE001
+        sep_ok = False
+        sep_detail = str(e)[:160]
+    add("m1_paper_separate", "production", "M1 paper forward ledger separate from V3 orders", sep_ok, sep_detail)
     # production engines must never reference MetaStock / LiveMetaStock data
     bad_refs = []
     try:

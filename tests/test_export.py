@@ -135,6 +135,18 @@ class TestSnapshot(unittest.TestCase):
         self.assertNotIn("RESEARCH_ONLY_INDICATIVE", prod_blob)
         self.assertNotIn("metastock", prod_blob.lower())
 
+    def test_m1_paper_forward_is_separate_and_paper_only(self):
+        m = (self.d.get("production") or {}).get("m1_paper") or {}
+        self.assertIs(m.get("paper_only"), True)
+        self.assertIs(m.get("orders"), False)
+        self.assertIs(m.get("telegram"), False)
+        self.assertEqual(m.get("model_id"), "M1_auction_reversion_aucj12")
+        self.assertEqual(m.get("thresholds", {}).get("aucj_max"), -1.2)
+        # paper positions must never appear inside live V3 positions
+        v3p = ((self.d.get("production") or {}).get("v3") or {}).get("live", {}).get("positions", [])
+        for p in v3p:
+            self.assertFalse(str(p.get("id", "")).startswith("m1:"), "M1 paper position leaked into V3 live positions")
+
     def test_tests_green_and_size(self):
         t = self.d["tests"]
         self.assertEqual(t["failed"], 0, f"failing checks: {[c['id'] for c in t['checks'] if c['status'] == 'fail']}")

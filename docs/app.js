@@ -40,6 +40,10 @@
       msStrictGate: "بوابة القبول في العينة المستقبلية: فوز ≥ 65% · PF ≥ 1.80 · أقصى تراجع ≤ 8% · صفقات مغلقة ≥ 40",
       msStrictNote: "النموذج M1 فقط اجتاز بوابة OOS في هذه الجولة (فوز 80.06% · PF 2.448 · تراجع 7.082% · 351 صفقة). M2 و M3 فشلا بفارق ضئيل في أقصى تراجع (> 8%). المسارَان 2 (NR7) و3 (RS pullback) لم ينتجا حافة على التدريب فاستُبعدا قبل الاختبار. هذه النتائج بحثية ولا تُعدّل الإنتاج؛ أي ترقية تمر بالمختبر ثم الاختبار الأمامي الورقي ثم موافقة أبو عمر.",
       msModel: "النموذج", msPeriod: "الفترة", msTrain250: "تدريب 250", msOos251: "OOS 251", msGate: "البوابة", msPass: "اجتاز", msFail: "فشل", msRuleShort: "القاعدة",
+      m1Title: "M1 — الاختبار الأمامي الورقي الحي (سجل منفصل عن V3)", m1Sub: "النموذج المجتاز لبوابة OOS: AucJ ≤ -1.2% عند 15:11:30 · دخول بآخر سعر حقيقي (المزاد) · هدف +0.5% / وقف −4.0% / خروج وقتي 15:00 · تنفيذ على bid الحقيقي · عمولة 0.31%",
+      m1PaperOnly: "ورقي فقط — بلا أوامر وبلا تيليجرام", m1Sessions: "جلسات التقييم", m1Waiting: "لم تبدأ بعد — أول تقييم حي عند 15:11:30 من أول جلسة تشغيل (2026-12-30).",
+      m1Open: "مراكز ورقية مفتوحة", m1Closed: "صفقات ورقية مغلقة", m1NoClosed: "لا صفقات مغلقة بعد", m1Note: "السجل في ~/quant/v2/run/m1_paper.json منفصل تماماً عن v3_positions.json — V3 وهازم الصانع مقفلان بدون تعديل.",
+      m1Start: "بدء التتبع", m1Target10: "الهدف: تقييم واقعي بعد 10 جلسات حية", m1OpenNone: "لا توجد مراكز مفتوحة حالياً", m1LastEval: "آخر تقييم", target: "الهدف",
       refresh: "تحديث", signout: "خروج", langBtn: "EN", autoRefresh: "تحديث تلقائي", lastSync: "آخر مزامنة", sync: "مزامنة",
       localMode: "وضع محلي — لم يُربط مستودع البيانات الخاص على GitHub بعد؛ البيانات من ملف محلي.",
       localModeShort: "بيانات محلية", privateData: "بيانات خاصة", refreshed: "تم التحديث", refreshFail: "فشل التحديث",
@@ -189,6 +193,10 @@
       msStrictGate: "OOS gate: Win rate ≥ 65% · PF ≥ 1.80 · Max drawdown ≤ 8% · Closed trades ≥ 40",
       msStrictNote: "Only M1 passed the OOS gate (WR 80.06% · PF 2.448 · DD 7.082% · 351 trades). M2 and M3 missed only the max-drawdown criterion (>8%). Paths 2 (NR7) and 3 (RS pullback) found no train edge and were discarded before OOS. These are research candidates; no production change without lab → forward paper → Abu Omar's approval.",
       msModel: "Model", msPeriod: "Period", msTrain250: "Train 250", msOos251: "OOS 251", msGate: "Gate", msPass: "PASS", msFail: "FAIL", msRuleShort: "Rule",
+      m1Title: "M1 — live paper forward test (ledger separate from V3)", m1Sub: "OOS-passing model: AucJ ≤ -1.2% at 15:11:30 · entry at live last (auction) · target +0.5% / stop −4.0% / time exit 15:00 · fill at real bid · cost 0.31%",
+      m1PaperOnly: "Paper only — no orders, no Telegram", m1Sessions: "Evaluated sessions", m1Waiting: "Not started yet — first live evaluation at 15:11:30 on the first live session (2026-12-30).",
+      m1Open: "Open paper positions", m1Closed: "Closed paper trades", m1NoClosed: "No closed trades yet", m1Note: "Ledger: ~/quant/v2/run/m1_paper.json — completely separate from v3_positions.json; V3 and Hazim are locked and untouched.",
+      m1Start: "Tracking since", m1Target10: "Goal: realistic evaluation after 10 live sessions", m1OpenNone: "No open positions right now", m1LastEval: "Last evaluation", target: "Target",
       refresh: "Refresh", signout: "Sign out", langBtn: "ع", autoRefresh: "Auto-refresh", lastSync: "Last sync", sync: "Sync",
       localMode: "Local mode — GitHub private data repo is not configured yet; showing the local snapshot file.",
       localModeShort: "Local data", privateData: "Private data", refreshed: "Refreshed", refreshFail: "Refresh failed",
@@ -828,6 +836,40 @@
     </div>`;
   }
 
+  // ------------------------------------------------------------------ M1 paper forward card
+  function m1PaperCardHtml(dv) {
+    const m = (dv.prod && dv.prod.m1_paper) || {};
+    const met = m.metrics || {};
+    const open = m.open_positions || [];
+    const closed = m.closed_positions || [];
+    const sessions = m.sessions_evaluated || 0, target = m.target_sessions || 10;
+    const pct = Math.min(100, (sessions / target) * 100);
+    const openRows = open.length ? open.map(p => `<tr><td><span class="sym shadow">${esc(p.sym)}</span></td><td class="small">${esc(p.name || "")}</td><td class="small mono ltr">${esc(p.entry_date || "")} ${esc(p.entry_time || "")}</td><td class="tnum">${sgn(p.aucj, 3)}%</td><td class="tnum">${nf(p.entry, 2)}</td><td class="tnum">${nf(p.qty, 0)}</td><td class="tnum">${nf(p.alloc, 0)}</td><td class="tnum">${nf(p.target, 2)}</td><td class="tnum">${nf(p.stop_initial, 2)}</td><td>${badge(p.status || "open", "violet")}</td></tr>`).join("") : `<tr><td colspan="10"><div class="small muted" style="padding:6px 2px">${esc(t("m1OpenNone"))}</div></td></tr>`;
+    const closedRows = closed.length ? closed.slice().reverse().map(p => `<tr><td><span class="sym shadow">${esc(p.sym)}</span></td><td class="small">${esc(p.name || "")}</td><td class="small mono ltr">${esc(p.entry_date || "")} → ${esc(p.exit_date || "")} ${esc(p.exit_time || "")}</td><td class="tnum">${sgn(p.aucj, 3)}%</td><td class="tnum">${nf(p.entry, 2)} → ${nf(p.exit_price, 2)}</td><td>${badge(p.exit_reason || "", p.exit_reason === "target" ? "good" : p.exit_reason === "stop" ? "bad" : "amber")}</td><td class="tnum ${clsOf(p.net_pct)}">${sgn(p.net_pct, 3)}%</td><td class="tnum ${clsOf(p.pnl_net)}">${sgn(p.pnl_net, 2)}</td></tr>`).join("") : `<tr><td colspan="8"><div class="small muted" style="padding:6px 2px">${esc(t("m1NoClosed"))}</div></td></tr>`;
+    return `<div class="card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("rocket")}${esc(t("m1Title"))}</div><div class="card-sub">${esc(t("m1Sub"))}</div></div><span class="chip-row">${badge(t("m1PaperOnly"), "violet", "lock")}${badge(`${t("m1Sessions")}: ${nf(sessions, 0)}/${target}`, sessions >= target ? "good" : "info")}${badge(t("msOos251") + " PASS", "good", "check")}</span></div>
+      <div class="card-body">
+        <div class="stat-strip mb12">
+          <div class="stat"><div class="stat-label">${esc(t("m1Sessions"))}</div><div class="stat-value">${nf(sessions, 0)} <small>/ ${target}</small></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("m1Open"))}</div><div class="stat-value">${nf(open.length, 0)}</div></div>
+          <div class="stat"><div class="stat-label">${esc(t("trades"))}</div><div class="stat-value">${nf(met.trades, 0)} <small>${nf(met.wins, 0)}/${nf(met.losses, 0)}</small></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("winRate"))}</div><div class="stat-value">${nf(met.win_rate_pct, 2)}<small>%</small></div></div>
+          <div class="stat"><div class="stat-label">PF</div><div class="stat-value">${nf(met.profit_factor, 2)}</div></div>
+          <div class="stat"><div class="stat-label">${esc(t("msAvgNet"))}</div><div class="stat-value ${clsOf(met.avg_net_pct)}">${sgn(met.avg_net_pct, 3)}<small>%</small></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("msPort"))}</div><div class="stat-value ${clsOf(met.total_net_sar)}">${sgn(met.total_net_sar, 2)}</div></div>
+          <div class="stat"><div class="stat-label">${esc(t("maxDD"))}</div><div class="stat-value">${nf(met.max_drawdown_pct, 2)}<small>%</small></div></div>
+        </div>
+        <div class="flex between center wrap gap10 mb12"><div class="small muted">${esc(t("m1Note"))}</div><div class="small muted">${esc(t("m1Start"))}: ${esc(m.first_eval_date || "—")} · ${esc(t("m1LastEval"))}: ${esc(m.last_eval_date || "—")}</div></div>
+        <div class="meter" style="margin-bottom:12px"><span style="width:${pct.toFixed(1)}%"></span></div>
+        ${sessions === 0 ? `<div class="note violet mb12">${icon("clock")}<span>${esc(t("m1Waiting"))}</span></div>` : ""}
+        <div class="card-title mb8">${icon("shield")}${esc(t("m1Open"))}</div>
+        <div class="table-wrap mb12"><table class="data"><thead><tr><th>${esc(t("symbol"))}</th><th>${esc(t("name"))}</th><th>${esc(t("date"))}</th><th class="tnum">AucJ</th><th class="tnum">${esc(t("entry"))}</th><th class="tnum">${esc(t("qty"))}</th><th class="tnum">${esc(t("alloc"))}</th><th class="tnum">${esc(t("target"))}</th><th class="tnum">${esc(t("stop"))}</th><th>${esc(t("status"))}</th></tr></thead><tbody>${openRows}</tbody></table></div>
+        <div class="card-title mb8">${icon("activity")}${esc(t("m1Closed"))}${badge(t("m1Target10"), "muted")}</div>
+        <div class="table-wrap mid"><table class="data"><thead><tr><th>${esc(t("symbol"))}</th><th>${esc(t("name"))}</th><th>${esc(t("date"))}</th><th class="tnum">AucJ</th><th class="tnum">${esc(t("entry"))} → ${esc(t("exit"))}</th><th>${esc(t("reason"))}</th><th class="tnum">${esc(t("msAvgNet"))}</th><th class="tnum">${esc(t("msPort"))}</th></tr></thead><tbody>${closedRows}</tbody></table></div>
+      </div>
+    </div>`;
+  }
+
   // ------------------------------------------------------------------ production tab
   function productionHtml(dv) {
     const v3 = dv.v3, v3b = dv.v3b, consts = v3.constants || {};
@@ -868,6 +910,7 @@
         </div>
       </div>
     </div>
+    <div class="section">${m1PaperCardHtml(dv)}</div>
     <div class="section card">
       <div class="card-head bordered"><div><div class="card-title">${icon("chart")}${esc(t("v3BacktestTitle"))}<span class="hint">${esc(t("v3BacktestSub"))}</span></div></div><span class="chip-row">${badge(esc(t("backtestMeta", { n: v3b.closed_trades, w: v3b.wins, l: v3b.losses, days: v3b.signal_days, pos: v3b.positive_days })), "muted")}</span></div>
       <div class="card-body">
@@ -1108,6 +1151,7 @@
     <div class="section-head"><div><h2 class="section-title">${icon("layers")}${esc(t("msTitle"))}<span class="en">METASTOCK HISTORY · INDICATIVE</span></h2><div class="section-sub">${esc(t("msSub"))}</div></div><span class="chip-row">${badge(t("msIndicative"), "bad", "alert")}${badge(`${t("msSource")}: TickerChart Live`, "violet")}${badge(`${t("msUpdated")}: ${ms.updated_at || "—"}`, "info", "clock")}</span></div>
     ${msWarning}
     ${srCard}
+    <div class="section">${m1PaperCardHtml(dv)}</div>
     <div class="stat-strip mb12" style="margin-bottom:14px">
       <div class="stat"><div class="stat-label">${esc(t("msTimeframes"))}</div><div class="stat-value">${tfs.length}</div></div>
       <div class="stat"><div class="stat-label">${esc(t("msBars"))}</div><div class="stat-value">${fmtVal(totalBars)}</div></div>
