@@ -12,7 +12,7 @@ window.QC_CONFIG = {
   allowedUsers: ["tasipred"],
   dataBranch: "main",
   dataPath: "data/snapshot.json",
-  tokenUrl: "https://github.com/settings/personal-access-tokens/new",
+  tokenUrl: "https://github.com/settings/personal-access-tokens/new?name=quant-tracker-dashboard&description=Read-only+dashboard+access+to+private+snapshot&target_name=tasipred&expires_in=90&contents=read",
   tokenName: "quant-tracker-dashboard",
   refreshSeconds: 60,
   pagesUrl: "https://tasipred.github.io/quant-tracker/",
