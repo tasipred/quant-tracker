@@ -1447,7 +1447,7 @@
   });
   window.addEventListener("hashchange", () => {
     const tab = location.hash.replace("#", "") || "overview";
-    if (tab !== state.tab && ["overview", "market", "production", "lab", "forward", "data", "system"].includes(tab)) { state.tab = tab; if (state.snapshot) render(); }
+    if (tab !== state.tab && ["overview", "market", "metastock", "production", "lab", "forward", "data", "system"].includes(tab)) { state.tab = tab; if (state.snapshot) render(); }
   });
 
   // ------------------------------------------------------------------ go
