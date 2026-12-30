@@ -177,6 +177,30 @@ class TestSnapshot(unittest.TestCase):
             self.assertEqual(p.get("book"), "R5_GAP")
             self.assertFalse(str(p.get("id", "")).startswith("pv3:"), "R5 paper position leaked into V3 paper book")
 
+    def test_trades_log_unified_summary_and_sources(self):
+        tl = self.d.get("trades_log") or {}
+        s = tl.get("summary") or {}
+        for k in ("production", "lab", "grand"):
+            self.assertIn(k, s)
+            for f in ("open", "closed", "win_rate_pct", "profit_factor", "net_sar"):
+                self.assertIn(f, s[k])
+        self.assertEqual(s["grand"]["open"], s["production"]["open"] + s["lab"]["open"])
+        self.assertEqual(s["grand"]["closed"], s["production"]["closed"] + s["lab"]["closed"])
+        trades = tl.get("trades") or []
+        self.assertGreaterEqual(len(trades), 10)
+        keys = {t.get("strategy") for t in trades}
+        self.assertTrue({"v3_prod", "hazim_prod", "m1"} <= keys)
+        for k in ("v3_prod", "hazim_prod", "r5", "r4", "m1"):
+            self.assertIn(k, tl.get("by_strategy") or {})
+        order = [(t.get("entry_date") or "", t.get("entry_time") or "") for t in trades]
+        self.assertEqual(order, sorted(order, reverse=True))
+        for t in trades:
+            self.assertIn(t.get("status"), ("open", "closed"))
+            self.assertIn(t.get("strategy"), ("v3_prod", "hazim_prod", "r5", "r4", "m1"))
+            if t.get("status") == "closed":
+                self.assertIsNotNone(t.get("net_pct"))
+                self.assertIsNotNone(t.get("pnl"))
+
     def test_tests_green_and_size(self):
         t = self.d["tests"]
         self.assertEqual(t["failed"], 0, f"failing checks: {[c['id'] for c in t['checks'] if c['status'] == 'fail']}")

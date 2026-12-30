@@ -64,6 +64,14 @@
       r5Equity: "قيمة السليف", r5Return: "العائد على 10k", r5OpenTitle: "المراكز المفتوحة — R5", r5ClosedTitle: "آخر الصفقات المغلقة — R5",
       r5NoOpen: "لا توجد مراكز مفتوحة حالياً", r5NoClosed: "لا صفقات مغلقة بعد", r5Waiting: "السليف جاهز — يبدأ صباح 2026-12-31: دخول الفجوة 10:00–10:05 ثم مراقبة المخارج 10:15–15:00 في يوم الدخول والجلسة التالية.",
       r5LastSession: "آخر جلسة", r5Ledger: "السجل: ~/quant/v2/run/r5_gap_paper.json — مستقل تماماً",
+      nav_trades: "سجل الصفقات", tlogTitle: "سجل الصفقات الشامل (#trades)", tlogSub: "كل الصفقات من الإنتاج الفعلي والمختبر الورقي الحي — مرتبة من الأحدث للأقدم · الإحصائيات بعد العمولات",
+      tlogProd: "الإنتاج الفعلي (V3 + هازم الصانع)", tlogLab: "المختبر الورقي الحي (R5 + R4_Axis4 + M1)", tlogGrand: "الإجمالي الكلي (Grand Total)",
+      tlogOpen: "مفتوحة", tlogClosed: "مغلقة", tlogWr: "نسبة الفوز", tlogPf: "معامل الربح PF", tlogNet: "صافي الربح (ر.س)",
+      tlogAll: "الكل", tlogStatusAll: "كل الحالات", tlogOpenStatus: "مفتوحة", tlogClosedStatus: "مغلقة", tlogSearch: "بحث برمز أو اسم السهم...",
+      tlogStrategy: "الاستراتيجية", tlogEntryDate: "تاريخ الدخول", tlogExitDate: "تاريخ ووقت الخروج", tlogSymbol: "الرمز واسم السهم",
+      tlogAlloc: "المخصص (ر.س)", tlogBuy: "سعر الشراء", tlogStop: "الوقف", tlogTarget: "الهدف / التفعيل", tlogExitPx: "سعر الخروج الفعلي",
+      tlogReason: "سبب الخروج", tlogNetPct: "العائد الصافي %", tlogPnl: "الربح/الخسارة (ر.س)", tlogNoRows: "لا توجد صفقات مطابقة للفلتر",
+      tlogNote: "ملاحظة: صفقات هازم الإنتاج مُستخرجة من سجل المجمع بمخصص افتراضي 1,000 ر.س لكل كمين وعمولة 0.310% (لا يوجد سجل وسيط منفصل لهازم) · صفقات V3 من v3_positions.json · المختبر الورقي من سجلات R5 وR4 وM1 المستقلة.",
       refresh: "تحديث", signout: "خروج", langBtn: "EN", autoRefresh: "تحديث تلقائي", lastSync: "آخر مزامنة", sync: "مزامنة",
       liveBadge: "مباشر", liveUpdated: "آخر تحديث", liveError: "تعذّر التحديث",
       localMode: "وضع محلي — لم يُربط مستودع البيانات الخاص على GitHub بعد؛ البيانات من ملف محلي.",
@@ -238,6 +246,14 @@
       r5Equity: "Sleeve equity", r5Return: "Return on 10k", r5OpenTitle: "Open positions — R5", r5ClosedTitle: "Recent closed trades — R5",
       r5NoOpen: "No open positions right now", r5NoClosed: "No closed trades yet", r5Waiting: "Sleeve ready — starts 2026-12-31 morning: gap entry 10:00–10:05, then exit monitoring 10:15–15:00 on entry day and the next session.",
       r5LastSession: "Last session", r5Ledger: "Ledger: ~/quant/v2/run/r5_gap_paper.json — fully independent",
+      nav_trades: "Trades Log", tlogTitle: "Comprehensive Trades Log (#trades)", tlogSub: "All trades from production and live lab paper sleeves — newest to oldest · statistics after commissions",
+      tlogProd: "Production (V3 + Hazim Al-Sane)", tlogLab: "Live Lab Paper (R5 + R4_Axis4 + M1)", tlogGrand: "Grand Total",
+      tlogOpen: "Open", tlogClosed: "Closed", tlogWr: "Win rate", tlogPf: "Profit factor PF", tlogNet: "Net P&L (SAR)",
+      tlogAll: "All", tlogStatusAll: "All statuses", tlogOpenStatus: "Open", tlogClosedStatus: "Closed", tlogSearch: "Search symbol or name...",
+      tlogStrategy: "Strategy", tlogEntryDate: "Entry date", tlogExitDate: "Exit date & time", tlogSymbol: "Symbol & name",
+      tlogAlloc: "Allocation (SAR)", tlogBuy: "Entry price", tlogStop: "Stop", tlogTarget: "Target / Trigger", tlogExitPx: "Actual exit price",
+      tlogReason: "Exit reason", tlogNetPct: "Net return %", tlogPnl: "P&L (SAR)", tlogNoRows: "No trades match the filter",
+      tlogNote: "Note: production Hazim trades are reconstructed from collector logs with a fixed 1,000 SAR notional per trap and 0.310% cost (no separate broker ledger) · V3 trades from v3_positions.json · lab paper from the independent R5, R4 and M1 ledgers.",
       refresh: "Refresh", signout: "Sign out", langBtn: "ع", autoRefresh: "Auto-refresh", lastSync: "Last sync", sync: "Sync",
       liveBadge: "Live", liveUpdated: "Updated", liveError: "Update failed",
       localMode: "Local mode — GitHub private data repo is not configured yet; showing the local snapshot file.",
@@ -366,6 +382,7 @@
     ghRuns: null, ghCommit: null, ghError: null, ghLoaded: false,
     marketFilter: { q: "", filter: "all", sort: "aucj", dir: "asc", limit: 60 },
     tradesFilter: "all", lbFilter: "all", runsFilter: "all", sessFilter: "all",
+    tradeLog: { strategy: "all", status: "all", q: "" },
     nextRefresh: 0, newCount: 0, lastSeen: localStorage.getItem("qc_last_seen") || "",
     lastSync: null, refreshing: false, modalDoc: null, modalTitle: null, modalHtml: null,
     tickTimer: null, refreshingMeta: false,
@@ -647,7 +664,8 @@
     const champPicks = ls.champion_picks || [];
     const ms = d.metastock || {};
     const pr = d.paper_room || {};
-    return { d, sys, prod, lab, fwd, ls, tests, col, br, tg, v3, v3b, haz, oos, base, testBest, trainBest, sortedSessions, complete, picks, champPicks, ms, pr };
+    const tr = d.trades_log || {};
+    return { d, sys, prod, lab, fwd, ls, tests, col, br, tg, v3, v3b, haz, oos, base, testBest, trainBest, sortedSessions, complete, picks, champPicks, ms, pr, tr };
   }
   function statusKeyOfCollector(dv) {
     const s = dv.col.collector?.status || dv.col.status;
@@ -656,7 +674,7 @@
 
   // ------------------------------------------------------------------ topbar / shell
   function tabsHtml(dv) {
-    const list = [["overview", "activity", "nav_overview"], ["paper", "award", "nav_paper"], ["market", "eye", "nav_market"], ["metastock", "layers", "nav_metastock"], ["production", "target", "nav_production"], ["lab", "flask", "nav_lab"], ["forward", "rocket", "nav_forward"], ["data", "db", "nav_data"], ["system", "cpu", "nav_system"]];
+    const list = [["overview", "activity", "nav_overview"], ["paper", "award", "nav_paper"], ["trades", "book", "nav_trades"], ["market", "eye", "nav_market"], ["metastock", "layers", "nav_metastock"], ["production", "target", "nav_production"], ["lab", "flask", "nav_lab"], ["forward", "rocket", "nav_forward"], ["data", "db", "nav_data"], ["system", "cpu", "nav_system"]];
     return list.map(([id, ic, key]) => `<button class="tab ${state.tab === id ? "active" : ""}" data-act="tab" data-tab="${id}" title="${esc(t(key))}">${icon(ic)}<span>${esc(t(key))}</span>${id === "overview" && state.newCount > 0 ? `<span class="tab-badge">${state.newCount}</span>` : ""}</button>`).join("");
   }
   function topbarHtml(dv) {
@@ -1444,6 +1462,69 @@
     <div class="section card"><div class="card-head bordered"><div class="card-title">${icon("shield")}${esc(t("paperRulesTitle"))}</div></div><div class="card-body"><div class="note">${icon("info")}<span>${esc(t("paperRulesText"))}</span></div></div></div>`;
   }
 
+  // ------------------------------------------------------------------ comprehensive trades log tab (#trades)
+  function tradesHtml(dv) {
+    const tr = dv.tr || {};
+    const s = tr.summary || {};
+    const prod = s.production || {}, lab = s.lab || {}, grand = s.grand || { all: 0 };
+    const f = state.tradeLog || { strategy: "all", status: "all", q: "" };
+    const all = tr.trades || [];
+    const query = String(f.q || "").trim().toLowerCase();
+    const list = all.filter(x => {
+      if (f.strategy && f.strategy !== "all" && x.strategy !== f.strategy) return false;
+      if (f.status && f.status !== "all" && x.status !== f.status) return false;
+      if (query && !((String(x.sym || "") + " " + String(x.name || "")).toLowerCase().includes(query))) return false;
+      return true;
+    });
+    const stratBadge = x => {
+      const col = { v3_prod: "info", hazim_prod: "amber", r5: "good", r4: "violet", m1: "muted" }[x.strategy] || "muted";
+      const label = state.lang === "ar" ? (x.strategy_label || x.strategy) : (x.strategy_label_en || x.strategy_label || x.strategy);
+      return badge(label, col) + (x.subbook ? ` <span class="small muted">${esc(x.subbook)}</span>` : "");
+    };
+    const sumCard = (title, m, ico) => `<div class="card"><div class="card-head bordered"><div><div class="card-title">${icon(ico)}${esc(title)}</div></div><span class="chip-row">${badge(t("tlogOpen") + " " + nf(m.open, 0), "info")}${badge(t("tlogClosed") + " " + nf(m.closed, 0), "muted")}</span></div><div class="card-body"><div class="stat-strip">
+      <div class="stat"><div class="stat-label">${esc(t("tlogOpen"))} / ${esc(t("tlogClosed"))}</div><div class="stat-value">${nf(m.open, 0)} / ${nf(m.closed, 0)}</div></div>
+      <div class="stat"><div class="stat-label">${esc(t("tlogWr"))}</div><div class="stat-value">${m.closed ? nf(m.win_rate_pct, 2) + "%" : "—"}</div></div>
+      <div class="stat"><div class="stat-label">${esc(t("tlogPf"))}</div><div class="stat-value">${m.profit_factor == null ? "—" : nf(m.profit_factor, 3)}</div></div>
+      <div class="stat"><div class="stat-label">${esc(t("tlogNet"))}</div><div class="stat-value ${clsOf(m.net_sar)}">${sgn(m.net_sar, 2)}</div></div>
+    </div></div></div>`;
+    const strategies = tr.strategies || [{ key: "all", label: "الكل", label_en: "All" }];
+    const stratBtns = strategies.map(x => `<button class="seg-btn ${f.strategy === x.key ? "active" : ""}" data-act="tlog-strategy" data-filter="${escAttr(x.key)}">${esc(state.lang === "ar" ? (x.label || x.key) : (x.label_en || x.label || x.key))}</button>`).join("");
+    const statusBtns = [["all", "tlogStatusAll"], ["open", "tlogOpenStatus"], ["closed", "tlogClosedStatus"]].map(([k, key]) => `<button class="seg-btn ${f.status === k ? "active" : ""}" data-act="tlog-status" data-filter="${k}">${esc(t(key))}</button>`).join("");
+    const rows = list.length ? list.map(x => {
+      const isOpen = x.status === "open";
+      const targetTxt = [x.target, x.trigger].filter(v => v !== null && v !== undefined).map(v => nf(v, 2)).join(" / ");
+      const exitCell = isOpen ? badge(t("tlogOpenStatus"), "info") : `<span class="mono ltr">${esc(x.exit_date || "")} ${esc(x.exit_time || "")}</span>`;
+      const reason = isOpen ? badge(t("tlogOpenStatus"), "info") : badge(x.exit_reason || "—", x.exit_reason === "target" ? "good" : x.exit_reason === "stop" ? "bad" : x.exit_reason === "time" ? "amber" : "violet");
+      return `<tr>
+        <td class="small mono ltr">${esc(x.entry_date || "")}<br><span class="muted">${esc(x.entry_time || "")}</span></td>
+        <td class="small mono ltr">${exitCell}</td>
+        <td>${stratBadge(x)}</td>
+        <td><span class="sym">${esc(x.sym || "")}</span> <span class="small">${esc(x.name || "")}</span></td>
+        <td class="tnum">${nf(x.alloc, 2)}</td><td class="tnum">${nf(x.entry, 2)}</td><td class="tnum">${nf(x.stop, 2)}</td>
+        <td class="tnum">${targetTxt || "—"}</td><td class="tnum">${isOpen ? "—" : nf(x.exit_price, 2)}</td>
+        <td>${reason}</td>
+        <td class="tnum ${clsOf(x.net_pct)}">${x.net_pct == null ? "—" : sgn(x.net_pct, 2) + "%"}</td>
+        <td class="tnum ${clsOf(x.pnl)}">${x.pnl == null ? "—" : sgn(x.pnl, 2)}</td></tr>`;
+    }).join("") : `<tr><td colspan="12"><div class="small muted" style="padding:6px 2px">${esc(t("tlogNoRows"))}</div></td></tr>`;
+    return `<div class="section-head"><div><h2 class="section-title">${icon("book")}${esc(t("tlogTitle"))}<span class="en">#TRADES</span></h2><div class="section-sub">${esc(t("tlogSub"))}</div></div><span class="chip-row">${badge(`${nf(list.length, 0)} / ${nf(all.length, 0)}`, "muted")}${badge(tr.generated_at || "—", "info", "clock")}</span></div>
+    <div class="section grid2">
+      ${sumCard(t("tlogProd"), prod, "target")}
+      ${sumCard(t("tlogLab"), lab, "flask")}
+    </div>
+    <div class="section">${sumCard(t("tlogGrand"), grand, "award")}</div>
+    <div class="section card"><div class="card-head bordered"><div><div class="card-title">${icon("search")}${esc(t("tlogTitle"))}</div></div><span class="chip-row">${badge(t("tlogStrategy") + ": " + (state.lang === "ar" ? ((strategies.find(z => z.key === f.strategy) || {}).label || f.strategy) : ((strategies.find(z => z.key === f.strategy) || {}).label_en || f.strategy)), "info")}</span></div><div class="card-body"><div class="flex between center wrap gap10">
+      <div class="seg">${stratBtns}</div>
+      <div class="seg">${statusBtns}</div>
+      <div class="search-box">${icon("search")}<input id="tlog-q" type="search" placeholder="${escAttr(t("tlogSearch"))}" value="${escAttr(f.q || "")}" autocomplete="off"></div>
+    </div></div></div>
+    <div class="section card"><div class="card-body tight"><div class="table-wrap tall"><table class="data"><thead><tr>
+      <th>${esc(t("tlogEntryDate"))}</th><th>${esc(t("tlogExitDate"))}</th><th>${esc(t("tlogStrategy"))}</th><th>${esc(t("tlogSymbol"))}</th>
+      <th class="tnum">${esc(t("tlogAlloc"))}</th><th class="tnum">${esc(t("tlogBuy"))}</th><th class="tnum">${esc(t("tlogStop"))}</th><th class="tnum">${esc(t("tlogTarget"))}</th>
+      <th class="tnum">${esc(t("tlogExitPx"))}</th><th>${esc(t("tlogReason"))}</th><th class="tnum">${esc(t("tlogNetPct"))}</th><th class="tnum">${esc(t("tlogPnl"))}</th>
+    </tr></thead><tbody>${rows}</tbody></table></div></div></div>
+    <div class="section card"><div class="card-body"><div class="note">${icon("info")}<span>${esc(t("tlogNote"))}</span></div></div></div>`;
+  }
+
   // ------------------------------------------------------------------ forward tab
   function forwardHtml(dv) {
     const fwd = dv.fwd, oos = dv.lab.oos || [];
@@ -1681,6 +1762,7 @@
   function tabContent(dv) {
     switch (state.tab) {
       case "paper": return paperHtml(dv);
+      case "trades": return tradesHtml(dv);
       case "market": return marketHtml(dv);
       case "metastock": return metaHtml(dv);
       case "production": return productionHtml(dv);
@@ -1818,6 +1900,8 @@
     if (act === "uni-more") { state.marketFilter.limit += 100; render(); return; }
     if (act === "uni-all") { state.marketFilter.limit = 10000; render(); return; }
     if (act === "trades-filter") { state.tradesFilter = el.getAttribute("data-filter"); render(); return; }
+    if (act === "tlog-strategy") { state.tradeLog.strategy = el.getAttribute("data-filter"); render({ inPlace: true }); return; }
+    if (act === "tlog-status") { state.tradeLog.status = el.getAttribute("data-filter"); render({ inPlace: true }); return; }
     if (act === "lb-filter") { state.lbFilter = el.getAttribute("data-filter"); render(); return; }
     if (act === "runs-filter") { state.runsFilter = el.getAttribute("data-filter"); render(); return; }
     if (act === "sess-filter") { state.sessFilter = el.getAttribute("data-filter"); render(); return; }
@@ -1826,6 +1910,7 @@
   });
   document.addEventListener("input", e => {
     if (e.target && e.target.id === "uni-q") { state.marketFilter.q = e.target.value; state.marketFilter.limit = 60; const pos = e.target.selectionStart; render(); const el = $("#uni-q"); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (err) {} } }
+    if (e.target && e.target.id === "tlog-q") { state.tradeLog.q = e.target.value; render({ inPlace: true }); }
   });
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && state.modalDoc) closeModal();
@@ -1833,7 +1918,7 @@
   });
   window.addEventListener("hashchange", () => {
     const tab = location.hash.replace("#", "") || "overview";
-    if (tab !== state.tab && ["overview", "paper", "market", "metastock", "production", "lab", "forward", "data", "system"].includes(tab)) { state.tab = tab; if (state.snapshot) render(); }
+    if (tab !== state.tab && ["overview", "paper", "trades", "market", "metastock", "production", "lab", "forward", "data", "system"].includes(tab)) { state.tab = tab; if (state.snapshot) render(); }
   });
 
   // ------------------------------------------------------------------ go

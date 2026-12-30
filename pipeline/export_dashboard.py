@@ -1415,6 +1415,222 @@ def build_paper_room() -> tuple[dict, list[dict]]:
     return pr, timeline
 
 
+# ------------------------------------------------------------------------------------------- comprehensive trades log (#trades)
+def build_trades_log() -> dict:
+    """Unified trade ledger: production (V3 live ledger + Hazim production log reconstruction) and
+    live paper sleeves (R5 + R4_Axis4 + M1). Read-only; no secrets. Closed-trade WR/PF/net use realized
+    after-commission values; open rows show unrealized where the source ledger provides it."""
+    import re
+    rows = []
+
+    def _ts_time(ts):
+        try:
+            if ts and int(ts) > 0:
+                return datetime.fromtimestamp(int(ts) / 1000, TZ).strftime("%H:%M:%S")
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+
+    # ---- production V3 (run/v3_positions.json)
+    v3 = read_json(V2 / "run" / "v3_positions.json", {}) or {}
+    for p in (v3.get("positions") or []):
+        if not isinstance(p, dict):
+            continue
+        status = "closed" if p.get("status") == "closed" else "open"
+        rows.append({
+            "id": "v3p:" + str(p.get("id") or f"{p.get('entry_date')}:{p.get('sym')}"),
+            "strategy": "v3_prod", "strategy_label": "V3 الإنتاجي", "strategy_label_en": "V3 Production",
+            "group": "production", "subbook": None, "status": status,
+            "sym": str(p.get("sym", "")), "name": p.get("name", ""),
+            "entry_date": p.get("entry_date"), "entry_time": "15:11:30",
+            "exit_date": p.get("exit_date"), "exit_time": _ts_time(p.get("exit_ts")) if status == "closed" else None,
+            "alloc": r(p.get("alloc"), 2), "qty": p.get("qty"), "entry": r(p.get("entry"), 4),
+            "stop": r(p.get("stop") if p.get("stop") is not None else p.get("stop_initial"), 4),
+            "stop_initial": r(p.get("stop_initial"), 4), "target": None, "trigger": r(p.get("trigger"), 4),
+            "exit_price": r(p.get("exit_price"), 4) if status == "closed" else None,
+            "exit_reason": p.get("exit_reason") if status == "closed" else None,
+            "net_pct": r(p.get("net_pct"), 3) if status == "closed" else None,
+            "pnl": r(p.get("pnl_net"), 2) if status == "closed" else None,
+            "is_unrealized": False, "source": "v3_positions.json",
+        })
+
+    # ---- production Hazim (reconstructed from collector log lines; production Hazim has no broker ledger)
+    fills = {}
+    logs_dir = V2 / "logs"
+    if logs_dir.exists():
+        for lp in sorted(logs_dir.glob("*.log")):
+            day = lp.stem
+            try:
+                text = lp.read_text(encoding="utf-8", errors="replace")
+            except Exception:  # noqa: BLE001
+                continue
+            for line in text.splitlines():
+                mf = re.match(r"^(\d{2}):(\d{2}):(\d{2}) HAZIM filled (\d{4}) entry=([\d.]+) stop=([\d.]+) trigger=([\d.]+)", line)
+                if mf:
+                    hh, mm, ss, sym, entry, stop, trig = mf.groups()
+                    fills[(day, sym)] = {"day": day, "sym": sym, "entry_time": f"{hh}:{mm}:{ss}",
+                                         "entry": float(entry), "stop": float(stop), "trigger": float(trig),
+                                         "exit_time": None, "exit_price": None, "exit_reason": None, "gross_pct": None}
+                    continue
+                me = re.match(r"^(\d{2}):(\d{2}):(\d{2}) HAZIM exit (trailing|stop|time) (\d{4}) exit=([\d.]+) entry=([\d.]+) gross=([-\d.]+)%", line)
+                if me:
+                    hh, mm, ss, reason, sym, ex, entry, gross = me.groups()
+                    rec = fills.setdefault((day, sym), {"day": day, "sym": sym, "entry_time": "10:00:00", "entry": float(entry),
+                                                        "stop": None, "trigger": None, "exit_time": None, "exit_price": None,
+                                                        "exit_reason": None, "gross_pct": None})
+                    rec.update({"exit_time": f"{hh}:{mm}:{ss}", "exit_price": float(ex), "exit_reason": reason, "gross_pct": float(gross)})
+    haz_names = {}
+    try:
+        import csv as _csv
+        _cfg = read_json(V2 / "config.json", {}) or {}
+        _sp = Path(_cfg.get("symbols_csv", ""))
+        if _sp.exists():
+            with open(_sp, encoding="utf-8-sig") as _f:
+                for _row in _csv.DictReader(_f):
+                    haz_names[str(_row.get("sym", "")).strip()] = (_row.get("name") or "").strip()
+    except Exception:  # noqa: BLE001
+        haz_names = {}
+    for (day, sym), f in sorted(fills.items()):
+        entry = float(f.get("entry") or 0.0)
+        alloc = 1000.0  # paper-room approved Hazim notional (production Hazim is alert-only; no broker qty)
+        qty = int(alloc // entry) if entry > 0 else 0
+        invested = round(qty * entry, 2)
+        fee = invested * 0.310 / 100.0
+        closed = f.get("exit_price") is not None and invested > 0
+        if closed:
+            ex = float(f["exit_price"])
+            gross_pnl = (ex - entry) * qty
+            net_pnl = gross_pnl - fee
+            net_pct = net_pnl / invested * 100.0
+            reason = f.get("exit_reason")
+            exit_time = f.get("exit_time")
+            status = "closed"
+        else:
+            ex = net_pnl = net_pct = None
+            reason = exit_time = None
+            status = "open"
+        rows.append({
+            "id": f"hazimp:{day}:{sym}", "strategy": "hazim_prod", "strategy_label": "هازم الصانع",
+            "strategy_label_en": "Hazim Al-Sane", "group": "production", "subbook": None, "status": status,
+            "sym": sym, "name": haz_names.get(sym, ""), "entry_date": day, "entry_time": f.get("entry_time") or "10:00:00",
+            "exit_date": day if closed else None, "exit_time": exit_time,
+            "alloc": alloc if qty > 0 else None, "qty": qty if qty > 0 else None, "entry": r(entry, 4),
+            "stop": r(f.get("stop"), 4), "stop_initial": r(f.get("stop"), 4), "target": None, "trigger": r(f.get("trigger"), 4),
+            "exit_price": r(ex, 4) if ex is not None else None, "exit_reason": reason,
+            "net_pct": r(net_pct, 3) if net_pct is not None else None, "pnl": r(net_pnl, 2) if net_pnl is not None else None,
+            "is_unrealized": False, "source": "collector log (HAZIM lines; fixed 1,000 SAR notional, net of 0.310%)",
+        })
+
+    # ---- R5 live paper sleeve
+    r5 = read_json(V2 / "run" / "r5_gap_paper.json", {}) or {}
+    for p in (r5.get("positions") or []):
+        if not isinstance(p, dict):
+            continue
+        status = "closed" if p.get("status") == "closed" else "open"
+        rows.append({
+            "id": str(p.get("id") or f"r5:{p.get('entry_date')}:{p.get('sym')}"),
+            "strategy": "r5", "strategy_label": "R5 الفجوة النشطة", "strategy_label_en": "R5 Active Gap Fade",
+            "group": "lab", "subbook": None, "status": status, "sym": str(p.get("sym", "")), "name": p.get("name", ""),
+            "entry_date": p.get("entry_date"), "entry_time": p.get("entry_time"), "exit_date": p.get("exit_date"),
+            "exit_time": p.get("exit_time") if status == "closed" else None,
+            "alloc": r(p.get("slot"), 2) if p.get("slot") is not None else r(p.get("invested"), 2),
+            "qty": p.get("qty"), "entry": r(p.get("entry"), 4),
+            "stop": r(p.get("stop") if p.get("stop") is not None else p.get("stop_initial"), 4),
+            "stop_initial": r(p.get("stop_initial"), 4), "target": r(p.get("target"), 4), "trigger": None,
+            "exit_price": r(p.get("exit_price"), 4) if status == "closed" else None,
+            "exit_reason": p.get("exit_reason") if status == "closed" else None,
+            "net_pct": r(p.get("net_pct"), 3) if status == "closed" else r(p.get("unrealized_pct"), 3),
+            "pnl": r(p.get("net_pnl"), 2) if status == "closed" else r(p.get("unrealized_sar"), 2),
+            "is_unrealized": status == "open", "source": "r5_gap_paper.json",
+        })
+
+    # ---- R4 Axis4 live paper sleeve (two sub-books)
+    r4 = read_json(V2 / "run" / "r4_axis4_paper.json", {}) or {}
+    for p in (r4.get("positions") or []):
+        if not isinstance(p, dict):
+            continue
+        status = "closed" if p.get("status") == "closed" else "open"
+        rows.append({
+            "id": str(p.get("id") or f"r4:{p.get('entry_date')}:{p.get('sym')}"),
+            "strategy": "r4", "strategy_label": "R4 المحركان الموحدان", "strategy_label_en": "R4 Axis4 Dual Engine",
+            "group": "lab", "subbook": p.get("book"), "status": status, "sym": str(p.get("sym", "")), "name": p.get("name", ""),
+            "entry_date": p.get("entry_date"), "entry_time": p.get("entry_time"), "exit_date": p.get("exit_date"),
+            "exit_time": p.get("exit_time") if status == "closed" else None,
+            "alloc": r(p.get("alloc"), 2) if p.get("alloc") is not None else r(p.get("invested"), 2),
+            "qty": p.get("qty"), "entry": r(p.get("entry"), 4),
+            "stop": r(p.get("stop") if p.get("stop") is not None else p.get("stop_initial"), 4),
+            "stop_initial": r(p.get("stop_initial"), 4), "target": r(p.get("target"), 4), "trigger": None,
+            "exit_price": r(p.get("exit_price"), 4) if status == "closed" else None,
+            "exit_reason": p.get("exit_reason") if status == "closed" else None,
+            "net_pct": r(p.get("net_pct"), 3) if status == "closed" else r(p.get("unrealized_pct"), 3),
+            "pnl": r(p.get("net_pnl"), 2) if status == "closed" else r(p.get("unrealized_sar"), 2),
+            "is_unrealized": status == "open", "source": "r4_axis4_paper.json",
+        })
+
+    # ---- M1 live paper sleeve (equal sleeve fields; same trade set as conviction sleeve)
+    m1 = read_json(V2 / "run" / "m1_paper.json", {}) or {}
+    for p in (m1.get("positions") or []):
+        if not isinstance(p, dict):
+            continue
+        status = "closed" if p.get("status") == "closed" else "open"
+        rows.append({
+            "id": str(p.get("id") or f"m1:{p.get('entry_date')}:{p.get('sym')}"),
+            "strategy": "m1", "strategy_label": "M1 الورقي", "strategy_label_en": "M1 Paper",
+            "group": "lab", "subbook": None, "status": status, "sym": str(p.get("sym", "")), "name": p.get("name", ""),
+            "entry_date": p.get("entry_date"), "entry_time": p.get("entry_time") or "15:11:30", "exit_date": p.get("exit_date"),
+            "exit_time": p.get("exit_time") if status == "closed" else None,
+            "alloc": r(p.get("alloc"), 2), "qty": p.get("qty"), "entry": r(p.get("entry"), 4),
+            "stop": r(p.get("stop_initial"), 4), "stop_initial": r(p.get("stop_initial"), 4),
+            "target": r(p.get("target"), 4), "trigger": None,
+            "exit_price": r(p.get("exit_price"), 4) if status == "closed" else None,
+            "exit_reason": p.get("exit_reason") if status == "closed" else None,
+            "net_pct": r(p.get("net_pct"), 3) if status == "closed" else None,
+            "pnl": r(p.get("pnl_net"), 2) if status == "closed" else None,
+            "is_unrealized": False, "source": "m1_paper.json",
+        })
+
+    def _sort_key(x):
+        return (str(x.get("entry_date") or ""), str(x.get("entry_time") or ""), str(x.get("id") or ""))
+
+    rows.sort(key=_sort_key, reverse=True)
+
+    def _summ(sub):
+        closed = [x for x in sub if x.get("status") == "closed"]
+        openr = [x for x in sub if x.get("status") == "open"]
+        wins = [x for x in closed if (x.get("net_pct") or 0) > 0]
+        losses = [x for x in closed if (x.get("net_pct") or 0) <= 0]
+        gp = sum(float(x.get("pnl") or 0.0) for x in wins)
+        gl = abs(sum(float(x.get("pnl") or 0.0) for x in losses))
+        net = sum(float(x.get("pnl") or 0.0) for x in closed)
+        unreal = sum(float(x.get("pnl") or 0.0) for x in openr if x.get("is_unrealized"))
+        return {"open": len(openr), "closed": len(closed), "wins": len(wins), "losses": len(losses),
+                "win_rate_pct": round(len(wins) / len(closed) * 100.0, 2) if closed else 0.0,
+                "profit_factor": round(gp / gl, 3) if gl > 0 else None,
+                "net_sar": round(net, 2), "open_unrealized_sar": round(unreal, 2)}
+
+    prod = [x for x in rows if x.get("group") == "production"]
+    lab = [x for x in rows if x.get("group") == "lab"]
+    by_strategy = {}
+    for key in ("v3_prod", "hazim_prod", "r5", "r4", "m1"):
+        by_strategy[key] = _summ([x for x in rows if x.get("strategy") == key])
+    return {
+        "generated_at": now_r().strftime("%Y-%m-%d %H:%M:%S"),
+        "ledger_note": "Production: V3 from run/v3_positions.json; Hazim reconstructed from collector logs with fixed 1,000 SAR notional and 0.310% cost (no broker ledger). Lab paper: R5 + R4 + M1 from their independent ledgers. Closed-trade stats are after commissions.",
+        "summary": {"production": _summ(prod), "lab": _summ(lab), "grand": _summ(rows)},
+        "by_strategy": by_strategy,
+        "counts": {"total": len(rows), "production": len(prod), "lab": len(lab)},
+        "strategies": [
+            {"key": "all", "label": "الكل", "label_en": "All"},
+            {"key": "v3_prod", "label": "V3 الإنتاجي", "label_en": "V3 Production"},
+            {"key": "hazim_prod", "label": "هازم الصانع", "label_en": "Hazim Al-Sane"},
+            {"key": "r5", "label": "R5 الفجوة النشطة", "label_en": "R5 Active Gap Fade"},
+            {"key": "r4", "label": "R4 المحركان الموحدان", "label_en": "R4 Axis4 Dual Engine"},
+            {"key": "m1", "label": "M1 الورقي", "label_en": "M1 Paper"},
+        ],
+        "trades": rows[:2000],
+    }
+
+
 # ------------------------------------------------------------------------------------------- forward section
 def build_forward() -> tuple[dict, list[dict]]:
     ledger = read_json(ROOT / "forward" / "ledger.json") or read_json(LAB / "forward" / "ledger.json") or {}
@@ -1856,6 +2072,7 @@ def main() -> int:
     ms_meta, tl_ms = build_metastock()
     paper_sec, tl_pr = build_paper_room()
     fwd, tl3 = build_forward()
+    trades_sec = build_trades_log()
     system, tl4, alerts = build_system(sessions, prepare_mod)
 
     timeline = tl1 + tl2 + tl_ms + tl_pr + tl3 + tl4
@@ -1951,6 +2168,7 @@ def main() -> int:
         "lab": lab,
         "metastock": ms_meta,
         "paper_room": paper_sec,
+        "trades_log": trades_sec,
         "forward": fwd,
         "alerts": alerts,
         "timeline": timeline_u,
