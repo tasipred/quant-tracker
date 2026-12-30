@@ -1163,6 +1163,88 @@ def build_metastock() -> tuple[dict, list[dict]]:
     return meta, timeline
 
 
+# ------------------------------------------------------------------------------------------- R4 Axis4 independent paper sleeve
+def build_r4_axis4_paper() -> dict:
+    """Read-only snapshot of the independent live paper sleeve run/r4_axis4_paper.json (paper only)."""
+    path = V2 / "run" / "r4_axis4_paper.json"
+    initial = 10000.0
+    base = {"exists": False, "paper_only": True, "orders": False, "telegram": False,
+            "ledger": "~/quant/v2/run/r4_axis4_paper.json", "model": "R4_Axis4_DualEngine_IdleCashGap",
+            "capital": initial, "cash": initial, "idle_cash": initial, "invested": 0.0, "market_value": 0.0,
+            "equity": initial, "realized_pnl": 0.0, "unrealized_pnl": 0.0, "total_pnl": 0.0, "return_pct": 0.0,
+            "identity_ok": True, "open_positions": [], "closed_recent": [], "closed_today": [], "daily": [],
+            "sessions": [], "counts": {"open": 0, "closed": 0, "open_m1": 0, "open_gap": 0, "closed_m1": 0, "closed_gap": 0},
+            "last_session": {}}
+    if not path.exists():
+        return base
+    st = read_json(path, {}) or {}
+    if not isinstance(st, dict):
+        return base
+    positions = []
+    for p in (st.get("positions") or []):
+        if not isinstance(p, dict):
+            continue
+        positions.append({
+            "id": p.get("id"), "book": p.get("book", "M1_TOP3"), "paper": True, "sym": str(p.get("sym", "")),
+            "name": p.get("name", ""), "entry_date": p.get("entry_date"), "entry_time": p.get("entry_time"),
+            "entry": r(p.get("entry"), 4), "qty": p.get("qty"), "alloc": r(p.get("alloc"), 2),
+            "invested": r(p.get("invested"), 2), "weight": r(p.get("weight"), 6),
+            "aucj": r(p.get("aucj"), 4), "gap": r(p.get("gap"), 3), "prev_close": r(p.get("prev_close"), 4),
+            "prev_aucj": r(p.get("prev_aucj"), 4), "prev_ret1": r(p.get("prev_ret1"), 4),
+            "target": r(p.get("target"), 4), "stop_initial": r(p.get("stop_initial"), 4), "stop": r(p.get("stop"), 4),
+            "status": p.get("status"), "exit_date": p.get("exit_date"), "exit_time": p.get("exit_time"),
+            "exit_price": r(p.get("exit_price"), 4), "exit_bid": r(p.get("exit_bid"), 4), "exit_last": r(p.get("exit_last"), 4),
+            "exit_reason": p.get("exit_reason"), "gross_pnl": r(p.get("gross_pnl"), 2), "cost_sar": r(p.get("cost_sar"), 2),
+            "net_pnl": r(p.get("net_pnl"), 2), "gross_pct": r(p.get("gross_pct"), 3), "net_pct": r(p.get("net_pct"), 3),
+            "last_mark": r(p.get("last_mark"), 4), "last_bid": r(p.get("last_bid"), 4),
+            "unrealized_sar": r(p.get("unrealized_sar"), 2), "unrealized_pct": r(p.get("unrealized_pct"), 3),
+            "exit_ts": p.get("exit_ts"),
+        })
+    openp = [p for p in positions if p.get("status") == "open"]
+    closed = sorted([p for p in positions if p.get("status") == "closed"],
+                    key=lambda x: (x.get("exit_ts") or 0, x.get("exit_date") or ""))
+    for p in openp:
+        mark = float(p.get("last_mark") or p.get("entry") or 0.0)
+        entry = float(p.get("entry") or 0.0)
+        qty = int(p.get("qty") or 0)
+        inv = float(p.get("invested") or qty * entry)
+        unr = (mark - entry) * qty
+        p["unrealized_sar"] = round(unr, 2)
+        p["unrealized_pct"] = round(unr / inv * 100.0, 3) if inv > 0 else 0.0
+        p["market_value"] = round(mark * qty, 2)
+    cash = round(float(st.get("cash", initial)), 2)
+    invested = round(sum(float(p.get("invested") or 0.0) for p in openp), 2)
+    market_value = round(sum(float(p.get("market_value") or 0.0) for p in openp), 2)
+    unrealized = round(sum(float(p.get("unrealized_sar") or 0.0) for p in openp), 2)
+    realized = round(sum(float(p.get("net_pnl") or 0.0) for p in closed), 2)
+    total_pnl = round(realized + unrealized, 2)
+    equity = round(cash + market_value, 2)
+    idle = round(max(0.0, initial - sum(float(p.get("alloc") or 0.0) for p in openp if p.get("book") == "M1_TOP3")), 2)
+    today = now_r().strftime("%Y-%m-%d")
+    closed_today = [p for p in closed if p.get("exit_date") == today]
+    daily = sorted([d for d in (st.get("daily") or []) if isinstance(d, dict)], key=lambda x: x.get("date") or "")
+    sessions = sorted([s for s in (st.get("sessions") or []) if isinstance(s, dict)], key=lambda x: x.get("date") or "")
+    counts = {
+        "open": len(openp), "closed": len(closed),
+        "open_m1": sum(1 for p in openp if p.get("book") == "M1_TOP3"),
+        "open_gap": sum(1 for p in openp if p.get("book") == "GAP_IDLE"),
+        "closed_m1": sum(1 for p in closed if p.get("book") == "M1_TOP3"),
+        "closed_gap": sum(1 for p in closed if p.get("book") == "GAP_IDLE"),
+    }
+    identity_ok = abs((cash + invested - realized) - initial) <= 1.0
+    return {
+        "exists": True, "paper_only": True, "orders": False, "telegram": False, "updated": st.get("updated"),
+        "created": st.get("created"), "ledger": "~/quant/v2/run/r4_axis4_paper.json", "model": st.get("model") or base["model"],
+        "config": st.get("config") or {}, "capital": initial, "cash": cash, "idle_cash": idle,
+        "invested": invested, "market_value": market_value, "equity": equity,
+        "realized_pnl": realized, "unrealized_pnl": unrealized, "total_pnl": total_pnl,
+        "return_pct": round(total_pnl / initial * 100.0, 3), "identity_ok": identity_ok,
+        "open_positions": openp, "closed_recent": list(reversed(closed[-60:])),
+        "closed_today": list(reversed(closed_today)), "daily": daily, "sessions": sessions[-60:],
+        "counts": counts, "last_session": (sessions[-1] if sessions else {}),
+    }
+
+
 # ------------------------------------------------------------------------------------------- paper room section
 def build_paper_room() -> tuple[dict, list[dict]]:
     path = V2 / "run" / "paper_portfolio.json"
@@ -1171,7 +1253,8 @@ def build_paper_room() -> tuple[dict, list[dict]]:
         return {"exists": False, "paper_only": True, "initial": initial, "cash": {"V3": 10000.0, "Hazim": 10000.0, "total": 20000.0},
                 "invested": 0.0, "market_value": 0.0, "equity": 20000.0, "realized_pnl": 0.0, "unrealized_pnl": 0.0,
                 "total_pnl": 0.0, "return_pct": 0.0, "open_positions": [], "closed_today": [], "closed_recent": [],
-                "daily": [], "books": {}, "counts": {"open": 0, "closed": 0, "closed_today": 0}}, []
+                "daily": [], "books": {}, "counts": {"open": 0, "closed": 0, "closed_today": 0},
+                "r4_axis4": build_r4_axis4_paper()}, []
     st = read_json(path, {}) or {}
     if not isinstance(st, dict):
         st = {}
@@ -1245,6 +1328,7 @@ def build_paper_room() -> tuple[dict, list[dict]]:
         "counts": {"open": len(openp), "closed": len(closed), "closed_today": len(closed_today)},
         "hazim_session": {"date": hs.get("date"), "candidates": len(hs.get("candidates") or []),
                           "filled": len(hs.get("filled") or []), "budget_per": hs.get("budget_per")},
+        "r4_axis4": build_r4_axis4_paper(),
     }
     timeline = []
     if pr["counts"]["open"] or pr["counts"]["closed"]:

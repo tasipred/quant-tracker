@@ -147,6 +147,20 @@ class TestSnapshot(unittest.TestCase):
         for p in v3p:
             self.assertFalse(str(p.get("id", "")).startswith("m1:"), "M1 paper position leaked into V3 live positions")
 
+    def test_r4_axis4_paper_sleeve_is_independent_and_paper_only(self):
+        pr = self.d.get("paper_room") or {}
+        r4 = pr.get("r4_axis4") or {}
+        self.assertIs(r4.get("paper_only"), True)
+        self.assertIs(r4.get("orders"), False)
+        self.assertIs(r4.get("telegram"), False)
+        self.assertEqual(float(r4.get("capital") or 0), 10000.0)
+        self.assertEqual(r4.get("model"), "R4_Axis4_DualEngine_IdleCashGap")
+        self.assertIn("r4_axis4_paper.json", str(r4.get("ledger") or ""))
+        self.assertIs(r4.get("identity_ok"), True)
+        for p in (r4.get("open_positions") or []):
+            self.assertIn(p.get("book"), ("M1_TOP3", "GAP_IDLE"))
+            self.assertFalse(str(p.get("id", "")).startswith("pv3:"), "R4 paper position leaked into V3 paper book")
+
     def test_tests_green_and_size(self):
         t = self.d["tests"]
         self.assertEqual(t["failed"], 0, f"failing checks: {[c['id'] for c in t['checks'] if c['status'] == 'fail']}")

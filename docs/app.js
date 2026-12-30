@@ -54,6 +54,11 @@
       paperMark: "آخر سعر (Mark)", paperMarketValue: "القيمة السوقية", paperUnrCol: "غير محقق", paperBook: "المحفظة", paperRulesTitle: "قواعد التنفيذ الورقي (مطابقة للواقع)",
       paperRulesText: "• هازم الصانع: يُنفَّذ الشراء الورقي فقط إذا تحقق open ≤ limit_px وبسعر open الفعلي (مخصص ثابت 1,000 ر.س لكل كمين = 10,000 ÷ 10 كمائن، ليتسع الكاش لجميع الكمائن العشرة). • V3: يُنفَّذ الشراء عند 15:11:30 بسعر last الفعلي بنفس اختيارات V3 (مع ترحيل مراكز 2026-12-29 الثلاثة 2084 و4040 و1301). • المخارج: في V3 الورقي وقف الحماية −1.80% يبدأ 10:02 (تأجيل دقيقتين لنفضة الافتتاح) بينما تفعيل الوقف المتحرك +0.75% وتتبعه من 10:00 · التفعيل على last والتنفيذ على bid الحقيقي لحظة الضرب (وإلا last) · خصم 0.310% كاملة من كل صفقة. • السجل: run\\paper_portfolio.json — مستقل تماماً عن v3_positions.json وm1_paper.json.",
       paperNoData: "لم يُنشأ سجل الغرفة الورقية بعد.", paperNoClosed: "لا صفقات مغلقة بعد", paperDailyOpen: "مفتوحة",
+      r4Title: "R4_Axis4 — المحركان الموحدان (اختبار ورقي حي)", r4Sub: "سليف ورقي مستقل 10,000 ر.س: M1 بقناعة أفضل 3 عند 15:11:30 + ارتداد فجوة الافتتاح على الكاش الخامل فقط عند 10:00 · بلا رفع · هدف +0.5% / وقف −4% / 15:00 · تنفيذ على bid · عمولة 0.31%",
+      r4PaperOnly: "ورقي فقط — بلا أوامر وبلا تيليجرام", r4Capital: "رأس المال", r4IdleCash: "الكاش الخامل", r4Open: "مراكز مفتوحة", r4Closed: "صفقات مغلقة", r4TotalPnl: "صافي الربح التراكمي",
+      r4Equity: "قيمة السليف", r4Return: "العائد على 10k", r4OpenTitle: "المراكز المفتوحة — R4_Axis4", r4ClosedTitle: "آخر الصفقات المغلقة — R4_Axis4",
+      r4NoOpen: "لا توجد مراكز مفتوحة حالياً", r4NoClosed: "لا صفقات مغلقة بعد", r4BookM1: "M1_TOP3 (مسائي)", r4BookGap: "GAP_IDLE (صباحي)",
+      r4Waiting: "السليف جاهز — يبدأ صباح 2026-12-31: الذراع الصباحي 10:00 على الكاش الخامل ثم ذراع M1 عند 15:11:30.", r4LastSession: "آخر جلسة", r4Ledger: "السجل: ~/quant/v2/run/r4_axis4_paper.json — مستقل تماماً",
       refresh: "تحديث", signout: "خروج", langBtn: "EN", autoRefresh: "تحديث تلقائي", lastSync: "آخر مزامنة", sync: "مزامنة",
       liveBadge: "مباشر", liveUpdated: "آخر تحديث", liveError: "تعذّر التحديث",
       localMode: "وضع محلي — لم يُربط مستودع البيانات الخاص على GitHub بعد؛ البيانات من ملف محلي.",
@@ -218,6 +223,11 @@
       paperMark: "Last mark", paperMarketValue: "Market value", paperUnrCol: "Unrealized", paperBook: "Book", paperRulesTitle: "Paper execution rules (realistic)",
       paperRulesText: "• Hazim Al-Sane: paper buy ONLY if open ≤ limit_px, filled at actual open (fixed 1,000 SAR per trap candidate = 10,000 ÷ 10, so all ten traps can fill). • V3: paper buy at 15:11:30 at actual last with the production V3 picks (seeded with the 3 open 2026-12-29 positions 2084, 4040, 1301). • Exits: in paper V3 the protective stop −1.80% starts at 10:02 (2-minute opening-shakeout grace) while trailing activation +0.75% and trailing run from 10:00 · trigger on live last, fill at the real bid at the trigger moment (fallback last) · full 0.310% cost per trade. • Ledger: run\\paper_portfolio.json — completely separate from v3_positions.json and m1_paper.json.",
       paperNoData: "Paper room ledger not created yet.", paperNoClosed: "No closed trades yet", paperDailyOpen: "open",
+      r4Title: "R4_Axis4 — Unified Dual Engine (Live Paper Test)", r4Sub: "Independent 10,000 SAR paper sleeve: M1 conviction top 3 at 15:11:30 + opening gap-down fade on idle cash only at 10:00 · no leverage · target +0.5% / stop −4% / 15:00 · fill at bid · 0.31% cost",
+      r4PaperOnly: "Paper only — no orders, no Telegram", r4Capital: "Capital", r4IdleCash: "Idle cash", r4Open: "Open positions", r4Closed: "Closed trades", r4TotalPnl: "Cumulative net P&L",
+      r4Equity: "Sleeve equity", r4Return: "Return on 10k", r4OpenTitle: "Open positions — R4_Axis4", r4ClosedTitle: "Recent closed trades — R4_Axis4",
+      r4NoOpen: "No open positions right now", r4NoClosed: "No closed trades yet", r4BookM1: "M1_TOP3 (evening)", r4BookGap: "GAP_IDLE (morning)",
+      r4Waiting: "Sleeve ready — starts 2026-12-31 morning: gap arm at 10:00 on idle cash, then M1 arm at 15:11:30.", r4LastSession: "Last session", r4Ledger: "Ledger: ~/quant/v2/run/r4_axis4_paper.json — fully independent",
       refresh: "Refresh", signout: "Sign out", langBtn: "ع", autoRefresh: "Auto-refresh", lastSync: "Last sync", sync: "Sync",
       liveBadge: "Live", liveUpdated: "Updated", liveError: "Update failed",
       localMode: "Local mode — GitHub private data repo is not configured yet; showing the local snapshot file.",
@@ -1320,6 +1330,44 @@
     const ctRows = ct.length ? ct.map(closedRow).join("") : `<tr><td colspan="8"><div class="small muted" style="padding:6px 2px">${esc(t("paperNoClosedToday"))}</div></td></tr>`;
     const crRows = cr.length ? cr.map(closedRow).join("") : `<tr><td colspan="8"><div class="small muted" style="padding:6px 2px">${esc(t("paperNoClosed"))}</div></td></tr>`;
     const dailyRows = daily.slice().reverse().map(d => `<tr><td class="mono nowrap">${esc(d.date)}</td><td class="tnum">${nf(d.cash, 2)}</td><td class="tnum">${nf(d.market_value, 2)}</td><td class="tnum">${nf(d.equity, 2)}</td><td class="tnum ${clsOf(d.realized_cum)}">${sgn(d.realized_cum, 2)}</td><td class="tnum ${clsOf(d.unrealized)}">${sgn(d.unrealized, 2)}</td><td class="tnum ${clsOf(d.total_pnl)}">${sgn(d.total_pnl, 2)}</td><td class="tnum">${nf(d.open_positions, 0)}</td></tr>`).join("");
+    const r4 = p.r4_axis4 || {};
+    const r4Open = r4.open_positions || [], r4Closed = r4.closed_recent || [], r4C = r4.counts || {};
+    const r4Book = b => b === "GAP_IDLE" ? t("r4BookGap") : t("r4BookM1");
+    const r4OpenRows = r4Open.length ? r4Open.map(x => `<tr>
+      <td>${badge(r4Book(x.book), x.book === "GAP_IDLE" ? "amber" : "info")}</td>
+      <td><span class="sym">${esc(x.sym)}</span></td><td class="small">${esc(x.name || "")}</td>
+      <td class="small mono ltr">${esc(x.entry_date || "")} ${esc(x.entry_time || "")}</td>
+      <td class="tnum">${nf(x.entry, 2)}</td><td class="tnum">${nf(x.qty, 0)}</td><td class="tnum">${nf(x.invested, 2)}</td>
+      <td class="tnum">${nf(x.last_mark ?? x.entry, 2)}</td>
+      <td class="tnum ${clsOf(x.unrealized_sar)}">${sgn(x.unrealized_sar, 2)} <span class="small">(${sgn(x.unrealized_pct, 2)}%)</span></td>
+      <td class="tnum">${nf(x.target, 2)} / ${nf(x.stop, 2)}</td></tr>`).join("") : `<tr><td colspan="10"><div class="small muted" style="padding:6px 2px">${esc(t("r4NoOpen"))}</div></td></tr>`;
+    const r4ClosedRows = r4Closed.length ? r4Closed.slice(0, 20).map(x => `<tr>
+      <td class="small mono ltr">${esc(x.exit_date || "")} ${esc(x.exit_time || "")}</td>
+      <td>${badge(r4Book(x.book), x.book === "GAP_IDLE" ? "amber" : "info")}</td>
+      <td><span class="sym">${esc(x.sym)}</span></td><td class="small">${esc(x.name || "")}</td>
+      <td class="tnum">${nf(x.entry, 2)} → ${nf(x.exit_price, 2)}</td>
+      <td>${badge(x.exit_reason || "", x.exit_reason === "target" ? "good" : x.exit_reason === "stop" ? "bad" : x.exit_reason === "time" ? "amber" : "violet")}</td>
+      <td class="tnum ${clsOf(x.net_pct)}">${sgn(x.net_pct, 3)}%</td><td class="tnum ${clsOf(x.net_pnl)}">${sgn(x.net_pnl, 2)}</td></tr>`).join("") : `<tr><td colspan="8"><div class="small muted" style="padding:6px 2px">${esc(t("r4NoClosed"))}</div></td></tr>`;
+    const r4Card = `<div class="section card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("layers")}${esc(t("r4Title"))}<span class="en">R4_AXIS4 · PAPER ONLY</span></div><div class="card-sub">${esc(t("r4Sub"))}</div></div>
+        <span class="chip-row">${badge(t("r4PaperOnly"), "violet", "lock")}${badge(`${t("paperUpdated")}: ${r4.updated || "—"}`, "info", "clock")}${badge(r4.identity_ok ? "accounting ✓" : "check accounting", r4.identity_ok ? "good" : "warn")}</span></div>
+      <div class="card-body">
+        ${r4.exists ? `<div class="stat-strip mb12">
+          <div class="stat"><div class="stat-label">${esc(t("r4Capital"))}</div><div class="stat-value">${nf(r4.capital, 0)} <span class="small">SAR</span></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("r4IdleCash"))}</div><div class="stat-value">${nf(r4.idle_cash, 2)} <span class="small">SAR</span></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("r4Open"))}</div><div class="stat-value">${nf(r4C.open, 0)} <span class="small">(M1 ${nf(r4C.open_m1, 0)} · GAP ${nf(r4C.open_gap, 0)})</span></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("r4Closed"))}</div><div class="stat-value">${nf(r4C.closed, 0)} <span class="small">(M1 ${nf(r4C.closed_m1, 0)} · GAP ${nf(r4C.closed_gap, 0)})</span></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("r4TotalPnl"))}</div><div class="stat-value ${clsOf(r4.total_pnl)}">${sgn(r4.total_pnl, 2)} <span class="small">SAR</span></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("r4Equity"))}</div><div class="stat-value">${nf(r4.equity, 2)} <span class="small">SAR</span></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("r4Return"))}</div><div class="stat-value ${clsOf(r4.total_pnl)}">${sgn(r4.return_pct, 2)}%</div></div>
+        </div>
+        <div class="small muted mb12">${esc(t("r4Ledger"))}${r4.last_session && r4.last_session.date ? ` · ${esc(t("r4LastSession"))}: <b class="mono ltr">${esc(r4.last_session.date)}</b>` : ` · ${esc(t("r4Waiting"))}`}</div>
+        <div class="table-wrap mb12"><table class="data"><thead><tr><th>${esc(t("paperBook"))}</th><th>${esc(t("symbol"))}</th><th>${esc(t("name"))}</th><th>${esc(t("date"))}</th><th class="tnum">${esc(t("entry"))}</th><th class="tnum">${esc(t("qty"))}</th><th class="tnum">${esc(t("paperInvested"))}</th><th class="tnum">${esc(t("paperMark"))}</th><th class="tnum">${esc(t("paperUnrCol"))}</th><th class="tnum">${esc(t("target"))} / ${esc(t("stop"))}</th></tr></thead><tbody>${r4OpenRows}</tbody></table></div>
+        <div class="card-title" style="font-size:12px;margin:8px 0 4px">${icon("check")}${esc(t("r4ClosedTitle"))}</div>
+        <div class="table-wrap mid"><table class="data"><thead><tr><th>${esc(t("exit"))}</th><th>${esc(t("paperBook"))}</th><th>${esc(t("symbol"))}</th><th>${esc(t("name"))}</th><th class="tnum">${esc(t("entry"))} → ${esc(t("exit"))}</th><th>${esc(t("reason"))}</th><th class="tnum">%</th><th class="tnum">${esc(t("msPort"))}</th></tr></thead><tbody>${r4ClosedRows}</tbody></table></div>`
+        : `<div class="empty"><b>${esc(t("r4Waiting"))}</b></div>`}
+      </div>
+    </div>`;
     return `${alertsHtml(dv)}
     <div class="section-head"><div><h2 class="section-title">${icon("award")}${esc(t("paperTitle"))}<span class="en">LIVE PAPER ROOM</span></h2><div class="section-sub">${esc(t("paperSub"))}</div></div><span class="chip-row">${badge(t("paperPaperOnly"), "violet", "lock")}${badge(`${t("paperUpdated")}: ${p.updated || "—"}`, "info", "clock")}${badge("V3 · Hazim", "muted")}</span></div>
     <div class="hero-grid">
@@ -1330,6 +1378,7 @@
       ${kpiCard({ accent: p.realized_pnl >= 0 ? "green" : "red", ico: "check", label: t("paperRealized"), value: `<span class="${clsOf(p.realized_pnl)}">${sgn(p.realized_pnl, 2)}</span><small>SAR</small>`, sub: `${esc(t("paperClosedTodayTitle"))}: ${nf(p.counts.closed_today, 0)} · ${esc(t("paperClosedCount"))}: ${nf(p.counts.closed, 0)}`, foot: `${badge("0.310% cost", "muted")}` })}
       ${kpiCard({ accent: p.total_pnl >= 0 ? "green" : "red", ico: "target", label: t("paperTotalPnl"), value: `<span class="${clsOf(p.total_pnl)}">${sgn(p.total_pnl, 2)}</span><small>SAR</small>`, sub: `20,000 → ${nf(p.equity, 2)} SAR`, foot: `${badge(t("paperReturn") + " " + sgn(p.return_pct, 2) + "%", p.total_pnl >= 0 ? "good" : "bad")}${badge(p.identity_ok ? "accounting ✓" : "check accounting", p.identity_ok ? "good" : "warn")}` })}
     </div>
+    ${r4Card}
     <div class="section grid2">
       ${bookCard("V3", t("paperBookV3"), "target")}
       ${bookCard("Hazim", t("paperBookHazim"), "shield")}
