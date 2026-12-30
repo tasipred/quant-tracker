@@ -45,6 +45,17 @@ SCHEMA_VERSION = 1
 CORE = ("quotes.parquet", "book_flow.parquet", "liquidity.parquet")
 TRADING_WEEKDAYS = (6, 0, 1, 2, 3)  # Python weekday(): Sun, Mon, Tue, Wed, Thu
 FORBIDDEN_IN_SNAPSHOT = ("بلس 3", "بلس 2 متذبذب")
+BOT_TOKEN_RE = re.compile(r"\d{6,}:[A-Za-z0-9_-]{20,}")
+
+
+def redact_log_text(text, cfg: dict) -> str:
+    """Remove Telegram secrets from log lines before they enter the snapshot."""
+    out = str(text or "")
+    for key in ("telegram_token", "telegram_chat_id"):
+        secret = str((cfg or {}).get(key) or "").strip()
+        if len(secret) >= 4:
+            out = out.replace(secret, "<REDACTED>")
+    return BOT_TOKEN_RE.sub("<REDACTED>", out)
 
 
 # ------------------------------------------------------------------------------------------- utilities
@@ -578,7 +589,13 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
 
     # compare replay picks against official open picks (integrity)
     replay_syms = [p["sym"] for p in uni.get("v3_picks", [])]
-    official_open = full.get("open_picks_2026_12_29") or full.get("open_plans_without_exit_yet") or []
+    # Official picks for the latest session come from the saved live V3 positions (entry_date == latest_day);
+    # fall back to the historical backtest report for older sessions.
+    official_open = [p for p in live_positions if str(p.get("entry_date")) == str(latest_day)]
+    if not official_open:
+        official_open = full.get(f"open_picks_{str(latest_day).replace('-', '_')}") or []
+    if not official_open:
+        official_open = full.get("open_plans_without_exit_yet") or []
     official_open_syms = [str(p.get("sym")) for p in official_open if isinstance(p, dict)]
 
     # Hazim candidates for the next session
@@ -711,7 +728,7 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
             },
             "planned_for_next_session": {
                 "session_date": next_day,
-                "source": "replay of 2026-12-29 15:11:30 features (not yet live orders)",
+                "source": f"replay of {latest_day} 15:11:30 features (not yet live orders)",
                 "picks": uni.get("v3_picks", []),
                 "matches_official_open_picks": (sorted(replay_syms) == sorted(official_open_syms)) if official_open_syms else None,
             },
@@ -1388,6 +1405,7 @@ def build_system(sessions: list[dict], prepare_mod) -> tuple[dict, list[dict]]:
         for ln in lines[-80:]:
             m = re.match(r"^(\d{2}:\d{2}:\d{2})\s+(.*)$", ln)
             t, msg = (m.group(1), m.group(2)) if m else ("", ln)
+            msg = redact_log_text(msg, cfg)
             low = msg.lower()
             level = "info"
             if any(w in low for w in ("error", "failed", "crash", "traceback", "timeout", "not connected", "abort")):
@@ -1626,7 +1644,8 @@ def run_checks(sessions: list[dict], snapshot_without_checks: dict, engine_mods:
 
     # replay vs official open picks
     v3 = snapshot_without_checks.get("production", {}).get("v3", {})
-    add("v3_replay_match", "production", "V3 replay matches official open picks (2026-12-29)",
+    latest_day_chk = str((snapshot_without_checks.get("latest_session") or {}).get("date") or "")
+    add("v3_replay_match", "production", f"V3 replay matches official open picks ({latest_day_chk})",
         bool(v3.get("backtest", {}).get("replay_matches_official")),
         f"replay={v3.get('backtest', {}).get('replay_open_picks')} · official={[p.get('sym') for p in (v3.get('backtest', {}).get('open_picks_official') or []) if isinstance(p, dict)]}", warn=True)
 
