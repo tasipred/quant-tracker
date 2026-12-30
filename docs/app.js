@@ -44,6 +44,16 @@
       m1PaperOnly: "ورقي فقط — بلا أوامر وبلا تيليجرام", m1Sessions: "جلسات التقييم", m1Waiting: "لم تبدأ بعد — أول تقييم حي عند 15:11:30 من أول جلسة تشغيل (2026-12-30).",
       m1Open: "مراكز ورقية مفتوحة", m1Closed: "صفقات ورقية مغلقة", m1NoClosed: "لا صفقات مغلقة بعد", m1Note: "السجل في ~/quant/v2/run/m1_paper.json منفصل تماماً عن v3_positions.json — V3 وهازم الصانع مقفلان بدون تعديل.",
       m1Start: "بدء التتبع", m1Target10: "الهدف: تقييم واقعي بعد 10 جلسات حية", m1OpenNone: "لا توجد مراكز مفتوحة حالياً", m1LastEval: "آخر تقييم", target: "الهدف",
+      nav_paper: "غرفة التداول الورقية", paperTitle: "غرفة التداول الورقية الحية (Live Paper Room)", paperSub: "محفظتان ورقيّتان مستقلتان: V3 (10,000 ر.س) + هازم الصانع (10,000 ر.س) = 20,000 ر.س · بدون أي تعديل على محركات الإنتاج",
+      paperPaperOnly: "ورقي فقط — بلا أوامر حقيقية", paperUpdated: "آخر تحديث للسجل", paperEquity: "قيمة المحفظة الحالية", paperCash: "الكاش الحر", paperInvested: "المبلغ المستثمر",
+      paperUnrealized: "ربح/خسارة غير محققة", paperRealized: "صافي الربح المحقق", paperTotalPnl: "إجمالي صافي الربح/الخسارة", paperReturn: "العائد على 20k",
+      paperBooks: "توزيع المحافظ الورقية", paperBookV3: "V3 Operations Room — ورقي", paperBookHazim: "هازم الصانع — ورقي", paperCapital: "رأس المال", paperOpenCount: "مراكز مفتوحة", paperClosedCount: "صفقات مغلقة",
+      paperOpenTitle: "المراكز الورقية المفتوحة الآن", paperOpenSub: "التقييم اللحظي على آخر سعر · التنفيذ الفعلي للخروج على bid الحقيقي", paperNoOpen: "لا توجد مراكز مفتوحة حالياً",
+      paperClosedTodayTitle: "صفقات مغلقة اليوم", paperNoClosedToday: "لا صفقات مغلقة اليوم بعد", paperClosedRecentTitle: "آخر الصفقات المغلقة",
+      paperCurveTitle: "منحنى نمو المحفظة التراكمي (Cumulative Net P&L)", paperCurveSub: "يومياً بالريال — إجمالي المحقق + غير المحقق", paperDailyTitle: "سجل المحفظة اليومي",
+      paperMark: "آخر سعر (Mark)", paperMarketValue: "القيمة السوقية", paperUnrCol: "غير محقق", paperBook: "المحفظة", paperRulesTitle: "قواعد التنفيذ الورقي (مطابقة للواقع)",
+      paperRulesText: "• هازم الصانع: يُنفَّذ الشراء الورقي فقط إذا تحقق open ≤ limit_px وبسعر open الفعلي (ميزانية متساوية لكل كمين في قائمة اليوم بحد 4,000 ر.س). • V3: يُنفَّذ الشراء عند 15:11:30 بسعر last الفعلي بنفس اختيارات V3 (مع ترحيل مراكز 2026-12-29 الثلاثة 2084 و4040 و1301). • المخارج: التفعيل على last والتنفيذ على bid الحقيقي لحظة الضرب (وإلا last) · خصم 0.310% كاملة من كل صفقة. • السجل: run\\paper_portfolio.json — مستقل تماماً عن v3_positions.json وm1_paper.json.",
+      paperNoData: "لم يُنشأ سجل الغرفة الورقية بعد.", paperNoClosed: "لا صفقات مغلقة بعد", paperDailyOpen: "مفتوحة",
       refresh: "تحديث", signout: "خروج", langBtn: "EN", autoRefresh: "تحديث تلقائي", lastSync: "آخر مزامنة", sync: "مزامنة",
       localMode: "وضع محلي — لم يُربط مستودع البيانات الخاص على GitHub بعد؛ البيانات من ملف محلي.",
       localModeShort: "بيانات محلية", privateData: "بيانات خاصة", refreshed: "تم التحديث", refreshFail: "فشل التحديث",
@@ -197,6 +207,16 @@
       m1PaperOnly: "Paper only — no orders, no Telegram", m1Sessions: "Evaluated sessions", m1Waiting: "Not started yet — first live evaluation at 15:11:30 on the first live session (2026-12-30).",
       m1Open: "Open paper positions", m1Closed: "Closed paper trades", m1NoClosed: "No closed trades yet", m1Note: "Ledger: ~/quant/v2/run/m1_paper.json — completely separate from v3_positions.json; V3 and Hazim are locked and untouched.",
       m1Start: "Tracking since", m1Target10: "Goal: realistic evaluation after 10 live sessions", m1OpenNone: "No open positions right now", m1LastEval: "Last evaluation", target: "Target",
+      nav_paper: "Paper Room", paperTitle: "Live Paper Trading Room", paperSub: "Two independent paper wallets: V3 (10,000 SAR) + Hazim Al-Sane (10,000 SAR) = 20,000 SAR · production engines untouched",
+      paperPaperOnly: "Paper only — no real orders", paperUpdated: "Ledger updated", paperEquity: "Current equity", paperCash: "Free cash", paperInvested: "Invested",
+      paperUnrealized: "Unrealized P&L", paperRealized: "Realized net P&L", paperTotalPnl: "Total net P&L", paperReturn: "Return on 20k",
+      paperBooks: "Paper wallet breakdown", paperBookV3: "V3 Operations Room — paper", paperBookHazim: "Hazim Al-Sane — paper", paperCapital: "Capital", paperOpenCount: "Open positions", paperClosedCount: "Closed trades",
+      paperOpenTitle: "Open paper positions (live)", paperOpenSub: "Marked at latest last · exits execute at real bid", paperNoOpen: "No open positions right now",
+      paperClosedTodayTitle: "Closed today", paperNoClosedToday: "No closed trades today yet", paperClosedRecentTitle: "Recent closed trades",
+      paperCurveTitle: "Cumulative portfolio growth (Cumulative Net P&L)", paperCurveSub: "Daily, in SAR — realized + unrealized", paperDailyTitle: "Daily portfolio history",
+      paperMark: "Last mark", paperMarketValue: "Market value", paperUnrCol: "Unrealized", paperBook: "Book", paperRulesTitle: "Paper execution rules (realistic)",
+      paperRulesText: "• Hazim Al-Sane: paper buy ONLY if open ≤ limit_px, filled at actual open (equal budget per daily candidate, capped 4,000 SAR). • V3: paper buy at 15:11:30 at actual last with the production V3 picks (seeded with the 3 open 2026-12-29 positions 2084, 4040, 1301). • Exits: trigger on live last, fill at the real bid at the trigger moment (fallback last) · full 0.310% cost per trade. • Ledger: run\\paper_portfolio.json — completely separate from v3_positions.json and m1_paper.json.",
+      paperNoData: "Paper room ledger not created yet.", paperNoClosed: "No closed trades yet", paperDailyOpen: "open",
       refresh: "Refresh", signout: "Sign out", langBtn: "ع", autoRefresh: "Auto-refresh", lastSync: "Last sync", sync: "Sync",
       localMode: "Local mode — GitHub private data repo is not configured yet; showing the local snapshot file.",
       localModeShort: "Local data", privateData: "Private data", refreshed: "Refreshed", refreshFail: "Refresh failed",
@@ -550,7 +570,8 @@
     const picks = v3.planned_for_next_session?.picks || [];
     const champPicks = ls.champion_picks || [];
     const ms = d.metastock || {};
-    return { d, sys, prod, lab, fwd, ls, tests, col, br, tg, v3, v3b, haz, oos, base, testBest, trainBest, sortedSessions, complete, picks, champPicks, ms };
+    const pr = d.paper_room || {};
+    return { d, sys, prod, lab, fwd, ls, tests, col, br, tg, v3, v3b, haz, oos, base, testBest, trainBest, sortedSessions, complete, picks, champPicks, ms, pr };
   }
   function statusKeyOfCollector(dv) {
     const s = dv.col.collector?.status || dv.col.status;
@@ -559,7 +580,7 @@
 
   // ------------------------------------------------------------------ topbar / shell
   function tabsHtml(dv) {
-    const list = [["overview", "activity", "nav_overview"], ["market", "eye", "nav_market"], ["metastock", "layers", "nav_metastock"], ["production", "target", "nav_production"], ["lab", "flask", "nav_lab"], ["forward", "rocket", "nav_forward"], ["data", "db", "nav_data"], ["system", "cpu", "nav_system"]];
+    const list = [["overview", "activity", "nav_overview"], ["paper", "award", "nav_paper"], ["market", "eye", "nav_market"], ["metastock", "layers", "nav_metastock"], ["production", "target", "nav_production"], ["lab", "flask", "nav_lab"], ["forward", "rocket", "nav_forward"], ["data", "db", "nav_data"], ["system", "cpu", "nav_system"]];
     return list.map(([id, ic, key]) => `<button class="tab ${state.tab === id ? "active" : ""}" data-act="tab" data-tab="${id}" title="${esc(t(key))}">${icon(ic)}<span>${esc(t(key))}</span>${id === "overview" && state.newCount > 0 ? `<span class="tab-badge">${state.newCount}</span>` : ""}</button>`).join("");
   }
   function topbarHtml(dv) {
@@ -1211,6 +1232,66 @@
     </div>`;
   }
 
+  // ------------------------------------------------------------------ live paper room tab
+  function paperHtml(dv) {
+    const p = dv.pr || {};
+    if (!p.exists) {
+      return `${alertsHtml(dv)}<div class="section-head"><div><h2 class="section-title">${icon("award")}${esc(t("paperTitle"))}<span class="en">LIVE PAPER ROOM</span></h2><div class="section-sub">${esc(t("paperSub"))}</div></div></div><div class="empty">${icon("award")}<b>${esc(t("paperNoData"))}</b></div>`;
+    }
+    const open = p.open_positions || [], ct = p.closed_today || [], cr = p.closed_recent || [], daily = p.daily || [], books = p.books || {}, cash = p.cash || {};
+    const unrPct = p.invested > 0 ? p.unrealized_pnl / p.invested * 100 : 0;
+    const bookCard = (bk, label, ico) => {
+      const b = books[bk] || {};
+      return `<div class="card"><div class="card-head bordered"><div><div class="card-title">${icon(ico)}${esc(label)}</div><div class="card-sub">${esc(t("paperCapital"))}: ${nf(b.capital, 0)} SAR</div></div><span class="chip-row">${badge(t("paperOpenCount") + ": " + nf(b.open_count, 0), "info")}${badge(t("paperClosedCount") + ": " + nf(b.closed_count, 0), "muted")}</span></div><div class="card-body"><div class="stat-strip">
+        <div class="stat"><div class="stat-label">${esc(t("paperCash"))}</div><div class="stat-value">${nf(b.cash, 2)}</div></div>
+        <div class="stat"><div class="stat-label">${esc(t("paperInvested"))}</div><div class="stat-value">${nf(b.invested, 2)}</div></div>
+        <div class="stat"><div class="stat-label">${esc(t("paperRealized"))}</div><div class="stat-value ${clsOf(b.realized_pnl)}">${sgn(b.realized_pnl, 2)}</div></div>
+        <div class="stat"><div class="stat-label">${esc(t("paperUnrealized"))}</div><div class="stat-value ${clsOf(b.unrealized_pnl)}">${sgn(b.unrealized_pnl, 2)}</div></div>
+        <div class="stat"><div class="stat-label">${esc(t("paperTotalPnl"))}</div><div class="stat-value ${clsOf(b.total_pnl)}">${sgn(b.total_pnl, 2)}</div></div>
+        <div class="stat"><div class="stat-label">${esc(t("paperReturn"))}</div><div class="stat-value ${clsOf(b.total_pnl)}">${sgn(b.total_pnl / (b.capital || 1) * 100, 2)}%</div></div>
+      </div></div></div>`;
+    };
+    const openRows = open.length ? open.map(x => `<tr>
+      <td>${badge(x.book || "", x.book === "V3" ? "info" : x.book === "Hazim" ? "amber" : "violet")}</td>
+      <td><span class="sym ${x.book === "Hazim" ? "shadow" : ""}">${esc(x.sym)}</span></td><td class="small">${esc(x.name || "")}</td>
+      <td class="small mono ltr">${esc(x.entry_date || "")} ${esc(x.entry_time || "")}</td>
+      <td class="tnum">${nf(x.entry, 2)}</td><td class="tnum">${nf(x.qty, 0)}</td><td class="tnum">${nf(x.invested, 2)}</td>
+      <td class="tnum">${nf(x.last_mark ?? x.entry, 2)}</td>
+      <td class="tnum ${clsOf(x.unrealized_sar)}">${sgn(x.unrealized_sar, 2)} <span class="small">(${sgn(x.unrealized_pct, 2)}%)</span></td>
+      <td class="tnum">${nf(x.stop, 2)}</td><td class="tnum">${nf(x.trigger, 2)}</td><td>${x.activated ? badge("trail on", "good") : badge(x.status || "open", "violet")}</td></tr>`).join("") : `<tr><td colspan="12"><div class="small muted" style="padding:6px 2px">${esc(t("paperNoOpen"))}</div></td></tr>`;
+    const closedRow = x => `<tr><td class="small mono ltr">${esc(x.exit_date || "")} ${esc(x.exit_time || "")}</td><td>${badge(x.book || "", x.book === "V3" ? "info" : "amber")}</td><td><span class="sym ${x.book === "Hazim" ? "shadow" : ""}">${esc(x.sym)}</span></td><td class="small">${esc(x.name || "")}</td><td class="tnum">${nf(x.entry, 2)} → ${nf(x.exit_price, 2)}</td><td>${badge(x.exit_reason || "", x.exit_reason === "target" ? "good" : x.exit_reason === "stop" ? "bad" : x.exit_reason === "time" ? "amber" : "violet")}</td><td class="tnum ${clsOf(x.net_pct)}">${sgn(x.net_pct, 3)}%</td><td class="tnum ${clsOf(x.net_pnl)}">${sgn(x.net_pnl, 2)}</td></tr>`;
+    const ctRows = ct.length ? ct.map(closedRow).join("") : `<tr><td colspan="8"><div class="small muted" style="padding:6px 2px">${esc(t("paperNoClosedToday"))}</div></td></tr>`;
+    const crRows = cr.length ? cr.map(closedRow).join("") : `<tr><td colspan="8"><div class="small muted" style="padding:6px 2px">${esc(t("paperNoClosed"))}</div></td></tr>`;
+    const dailyRows = daily.slice().reverse().map(d => `<tr><td class="mono nowrap">${esc(d.date)}</td><td class="tnum">${nf(d.cash, 2)}</td><td class="tnum">${nf(d.market_value, 2)}</td><td class="tnum">${nf(d.equity, 2)}</td><td class="tnum ${clsOf(d.realized_cum)}">${sgn(d.realized_cum, 2)}</td><td class="tnum ${clsOf(d.unrealized)}">${sgn(d.unrealized, 2)}</td><td class="tnum ${clsOf(d.total_pnl)}">${sgn(d.total_pnl, 2)}</td><td class="tnum">${nf(d.open_positions, 0)}</td></tr>`).join("");
+    return `${alertsHtml(dv)}
+    <div class="section-head"><div><h2 class="section-title">${icon("award")}${esc(t("paperTitle"))}<span class="en">LIVE PAPER ROOM</span></h2><div class="section-sub">${esc(t("paperSub"))}</div></div><span class="chip-row">${badge(t("paperPaperOnly"), "violet", "lock")}${badge(`${t("paperUpdated")}: ${p.updated || "—"}`, "info", "clock")}${badge("V3 · Hazim", "muted")}</span></div>
+    <div class="hero-grid">
+      ${kpiCard({ accent: "cyan", ico: "award", label: t("paperEquity"), value: `${nf(p.equity, 2)}<small>SAR</small>`, sub: `${esc(t("paperReturn"))}: <span class="${clsOf(p.total_pnl)}">${sgn(p.return_pct, 2)}%</span> · ${esc(t("paperPaperOnly"))}`, foot: `${badge("V3 + Hazim", "info")}${badge(t("paperInvested") + " " + nf(p.invested, 0), "muted")}` })}
+      ${kpiCard({ accent: "blue", ico: "db", label: t("paperCash"), value: `${nf(cash.total, 2)}<small>SAR</small>`, sub: `V3: <span class="mono ltr">${nf(cash.V3, 2)}</span> · Hazim: <span class="mono ltr">${nf(cash.Hazim, 2)}</span>`, foot: `${badge(t("paperInvested") + " " + nf(p.invested, 2), "muted")}` })}
+      ${kpiCard({ accent: "violet", ico: "layers", label: t("paperInvested"), value: `${nf(p.invested, 2)}<small>SAR</small>`, sub: `${esc(t("paperOpenCount"))}: ${nf(p.counts.open, 0)} · ${esc(t("paperClosedCount"))}: ${nf(p.counts.closed, 0)}`, foot: `${badge(t("paperMark") + " " + nf(p.market_value, 0), "muted")}` })}
+      ${kpiCard({ accent: p.unrealized_pnl >= 0 ? "green" : "red", ico: "activity", label: t("paperUnrealized"), value: `<span class="${clsOf(p.unrealized_pnl)}">${sgn(p.unrealized_pnl, 2)}</span><small>SAR</small>`, sub: `${esc(t("paperOpenTitle"))} · ${sgn(unrPct, 2)}%`, foot: `${badge(t("paperPaperOnly"), "muted")}` })}
+      ${kpiCard({ accent: p.realized_pnl >= 0 ? "green" : "red", ico: "check", label: t("paperRealized"), value: `<span class="${clsOf(p.realized_pnl)}">${sgn(p.realized_pnl, 2)}</span><small>SAR</small>`, sub: `${esc(t("paperClosedTodayTitle"))}: ${nf(p.counts.closed_today, 0)} · ${esc(t("paperClosedCount"))}: ${nf(p.counts.closed, 0)}`, foot: `${badge("0.310% cost", "muted")}` })}
+      ${kpiCard({ accent: p.total_pnl >= 0 ? "green" : "red", ico: "target", label: t("paperTotalPnl"), value: `<span class="${clsOf(p.total_pnl)}">${sgn(p.total_pnl, 2)}</span><small>SAR</small>`, sub: `20,000 → ${nf(p.equity, 2)} SAR`, foot: `${badge(t("paperReturn") + " " + sgn(p.return_pct, 2) + "%", p.total_pnl >= 0 ? "good" : "bad")}${badge(p.identity_ok ? "accounting ✓" : "check accounting", p.identity_ok ? "good" : "warn")}` })}
+    </div>
+    <div class="section grid2">
+      ${bookCard("V3", t("paperBookV3"), "target")}
+      ${bookCard("Hazim", t("paperBookHazim"), "shield")}
+    </div>
+    <div class="section card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("layers")}${esc(t("paperOpenTitle"))}<span class="hint">${esc(t("paperOpenSub"))}</span></div></div><span class="chip-row">${badge(t("paperOpenCount") + " " + nf(open.length, 0), "info")}${badge(t("paperUnrealized") + " " + sgn(p.unrealized_pnl, 2), p.unrealized_pnl >= 0 ? "good" : "bad")}</span></div>
+      <div class="card-body tight"><div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("paperBook"))}</th><th>${esc(t("symbol"))}</th><th>${esc(t("name"))}</th><th>${esc(t("date"))}</th><th class="tnum">${esc(t("entry"))}</th><th class="tnum">${esc(t("qty"))}</th><th class="tnum">${esc(t("paperInvested"))}</th><th class="tnum">${esc(t("paperMark"))}</th><th class="tnum">${esc(t("paperUnrCol"))}</th><th class="tnum">${esc(t("stop"))}</th><th class="tnum">${esc(t("trigger"))}</th><th>${esc(t("status"))}</th></tr></thead><tbody>${openRows}</tbody></table></div></div>
+    </div>
+    <div class="section grid-side">
+      <div class="card"><div class="card-head bordered"><div><div class="card-title">${icon("chart")}${esc(t("paperCurveTitle"))}</div><div class="card-sub">${esc(t("paperCurveSub"))}</div></div><span class="chip-row">${badge(t("paperTotalPnl") + " " + sgn(p.total_pnl, 2), p.total_pnl >= 0 ? "good" : "bad")}</span></div><div class="card-body"><div class="chart-wrap">${CH.pnlCurve(daily, { w: 760, h: 250 })}</div></div></div>
+      <div class="card"><div class="card-head bordered"><div><div class="card-title">${icon("check")}${esc(t("paperClosedTodayTitle"))}</div><div class="card-sub">${esc(p.closed_today_date || "")}</div></div><span class="badge ${ct.length ? "good" : "muted"}">${nf(ct.length, 0)}</span></div><div class="card-body tight"><div class="table-wrap"><table class="data"><thead><tr><th>${esc(t("exit"))}</th><th>${esc(t("paperBook"))}</th><th>${esc(t("symbol"))}</th><th>${esc(t("name"))}</th><th class="tnum">${esc(t("entry"))} → ${esc(t("exit"))}</th><th>${esc(t("reason"))}</th><th class="tnum">%</th><th class="tnum">${esc(t("msPort"))}</th></tr></thead><tbody>${ctRows}</tbody></table></div></div></div>
+    </div>
+    <div class="section grid2">
+      <div class="card"><div class="card-head bordered"><div><div class="card-title">${icon("activity")}${esc(t("paperClosedRecentTitle"))}</div></div><span class="badge muted">${nf(cr.length, 0)}</span></div><div class="card-body tight"><div class="table-wrap mid"><table class="data"><thead><tr><th>${esc(t("exit"))}</th><th>${esc(t("paperBook"))}</th><th>${esc(t("symbol"))}</th><th>${esc(t("name"))}</th><th class="tnum">${esc(t("entry"))} → ${esc(t("exit"))}</th><th>${esc(t("reason"))}</th><th class="tnum">%</th><th class="tnum">${esc(t("msPort"))}</th></tr></thead><tbody>${crRows}</tbody></table></div></div></div>
+      <div class="card"><div class="card-head bordered"><div><div class="card-title">${icon("book")}${esc(t("paperDailyTitle"))}</div><div class="card-sub">${esc(t("paperCurveSub"))}</div></div><span class="badge muted">${daily.length} ${esc(t("daysWord"))}</span></div><div class="card-body tight"><div class="table-wrap mid"><table class="data"><thead><tr><th>${esc(t("date"))}</th><th class="tnum">${esc(t("paperCash"))}</th><th class="tnum">${esc(t("paperMarketValue"))}</th><th class="tnum">${esc(t("paperEquity"))}</th><th class="tnum">${esc(t("paperRealized"))}</th><th class="tnum">${esc(t("paperUnrealized"))}</th><th class="tnum">${esc(t("paperTotalPnl"))}</th><th class="tnum">${esc(t("paperDailyOpen"))}</th></tr></thead><tbody>${dailyRows}</tbody></table></div></div></div>
+    </div>
+    <div class="section card"><div class="card-head bordered"><div class="card-title">${icon("shield")}${esc(t("paperRulesTitle"))}</div></div><div class="card-body"><div class="note">${icon("info")}<span>${esc(t("paperRulesText"))}</span></div></div></div>`;
+  }
+
   // ------------------------------------------------------------------ forward tab
   function forwardHtml(dv) {
     const fwd = dv.fwd, oos = dv.lab.oos || [];
@@ -1447,6 +1528,7 @@
   // ------------------------------------------------------------------ render
   function tabContent(dv) {
     switch (state.tab) {
+      case "paper": return paperHtml(dv);
       case "market": return marketHtml(dv);
       case "metastock": return metaHtml(dv);
       case "production": return productionHtml(dv);
@@ -1537,7 +1619,7 @@
   });
   window.addEventListener("hashchange", () => {
     const tab = location.hash.replace("#", "") || "overview";
-    if (tab !== state.tab && ["overview", "market", "metastock", "production", "lab", "forward", "data", "system"].includes(tab)) { state.tab = tab; if (state.snapshot) render(); }
+    if (tab !== state.tab && ["overview", "paper", "market", "metastock", "production", "lab", "forward", "data", "system"].includes(tab)) { state.tab = tab; if (state.snapshot) render(); }
   });
 
   // ------------------------------------------------------------------ go

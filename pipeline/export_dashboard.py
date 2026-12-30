@@ -1146,6 +1146,97 @@ def build_metastock() -> tuple[dict, list[dict]]:
     return meta, timeline
 
 
+# ------------------------------------------------------------------------------------------- paper room section
+def build_paper_room() -> tuple[dict, list[dict]]:
+    path = V2 / "run" / "paper_portfolio.json"
+    initial = {"V3": 10000.0, "Hazim": 10000.0, "total": 20000.0}
+    if not path.exists():
+        return {"exists": False, "paper_only": True, "initial": initial, "cash": {"V3": 10000.0, "Hazim": 10000.0, "total": 20000.0},
+                "invested": 0.0, "market_value": 0.0, "equity": 20000.0, "realized_pnl": 0.0, "unrealized_pnl": 0.0,
+                "total_pnl": 0.0, "return_pct": 0.0, "open_positions": [], "closed_today": [], "closed_recent": [],
+                "daily": [], "books": {}, "counts": {"open": 0, "closed": 0, "closed_today": 0}}, []
+    st = read_json(path, {}) or {}
+    if not isinstance(st, dict):
+        st = {}
+    positions = []
+    for p in (st.get("positions") or []):
+        if not isinstance(p, dict):
+            continue
+        positions.append({
+            "id": p.get("id"), "book": p.get("book", "V3"), "paper": True, "sym": str(p.get("sym", "")), "name": p.get("name", ""),
+            "entry_date": p.get("entry_date"), "entry_time": p.get("entry_time"), "entry": r(p.get("entry"), 4),
+            "qty": p.get("qty"), "invested": r(p.get("invested"), 2), "alloc": r(p.get("alloc"), 2),
+            "stop_initial": r(p.get("stop_initial"), 4), "trigger": r(p.get("trigger"), 4), "stop": r(p.get("stop"), 4),
+            "peak": r(p.get("peak"), 4), "activated": bool(p.get("activated")),
+            "arms": p.get("arms"), "arm_names": p.get("arm_names"), "aucj": r(p.get("aucj"), 4),
+            "trap": r(p.get("trap"), 4), "yc": r(p.get("yc"), 3), "auc_drop": r(p.get("auc_drop"), 3),
+            "status": p.get("status"), "exit_date": p.get("exit_date"), "exit_time": p.get("exit_time"),
+            "exit_price": r(p.get("exit_price"), 4), "exit_bid": r(p.get("exit_bid"), 4), "exit_last": r(p.get("exit_last"), 4),
+            "exit_reason": p.get("exit_reason"), "gross_pnl": r(p.get("gross_pnl"), 2), "cost_sar": r(p.get("cost_sar"), 2),
+            "net_pnl": r(p.get("net_pnl"), 2), "gross_pct": r(p.get("gross_pct"), 3), "net_pct": r(p.get("net_pct"), 3),
+            "last_mark": r(p.get("last_mark"), 4), "last_bid": r(p.get("last_bid"), 4),
+            "unrealized_sar": r(p.get("unrealized_sar"), 2), "unrealized_pct": r(p.get("unrealized_pct"), 3),
+            "exit_ts": p.get("exit_ts"),
+        })
+    openp = [p for p in positions if p.get("status") == "open"]
+    closed = sorted([p for p in positions if p.get("status") == "closed"], key=lambda x: (x.get("exit_ts") or 0, x.get("exit_date") or ""))
+    # refresh live mark/unrealized from last_mark
+    for p in openp:
+        mark = float(p.get("last_mark") or p.get("entry") or 0.0)
+        entry = float(p.get("entry") or 0.0)
+        qty = int(p.get("qty") or 0)
+        inv = float(p.get("invested") or qty * entry)
+        unr = (mark - entry) * qty
+        p["unrealized_sar"] = round(unr, 2)
+        p["unrealized_pct"] = round(unr / inv * 100.0, 3) if inv > 0 else 0.0
+        p["market_value"] = round(mark * qty, 2)
+    cash_in = st.get("cash") or {}
+    cash = {"V3": round(float(cash_in.get("V3", 10000.0)), 2), "Hazim": round(float(cash_in.get("Hazim", 10000.0)), 2)}
+    cash["total"] = round(cash["V3"] + cash["Hazim"], 2)
+    invested = round(sum(float(p.get("invested") or 0.0) for p in openp), 2)
+    market_value = round(sum(float(p.get("market_value") or 0.0) for p in openp), 2)
+    unrealized = round(sum(float(p.get("unrealized_sar") or 0.0) for p in openp), 2)
+    realized = round(sum(float(p.get("net_pnl") or 0.0) for p in closed), 2)
+    total_pnl = round(realized + unrealized, 2)
+    equity = round(cash["total"] + market_value, 2)
+    total_init = initial["total"]
+    today = now_r().strftime("%Y-%m-%d")
+    closed_today = [p for p in closed if p.get("exit_date") == today]
+    books = {}
+    for bk, cap in (("V3", initial["V3"]), ("Hazim", initial["Hazim"])):
+        op_b = [p for p in openp if p.get("book") == bk]
+        cl_b = [p for p in closed if p.get("book") == bk]
+        books[bk] = {"capital": cap, "cash": cash.get(bk, 0.0),
+                     "invested": round(sum(float(p.get("invested") or 0) for p in op_b), 2),
+                     "market_value": round(sum(float(p.get("market_value") or 0) for p in op_b), 2),
+                     "open_count": len(op_b), "closed_count": len(cl_b),
+                     "realized_pnl": round(sum(float(p.get("net_pnl") or 0) for p in cl_b), 2),
+                     "unrealized_pnl": round(sum(float(p.get("unrealized_sar") or 0) for p in op_b), 2),
+                     "total_pnl": round(sum(float(p.get("net_pnl") or 0) for p in cl_b) + sum(float(p.get("unrealized_sar") or 0) for p in op_b), 2)}
+    daily = sorted([d for d in (st.get("daily") or []) if isinstance(d, dict)], key=lambda x: x.get("date") or "")
+    identity_ok = abs((cash["total"] + invested - realized) - total_init) <= 1.0
+    hs = st.get("hazim_session") if isinstance(st.get("hazim_session"), dict) else {}
+    pr = {
+        "exists": True, "paper_only": True, "orders": False, "telegram": False, "updated": st.get("updated"),
+        "ledger": "~/quant/v2/run/paper_portfolio.json",
+        "config": st.get("config") or {}, "initial": initial, "cash": cash,
+        "invested": invested, "market_value": market_value, "equity": equity,
+        "realized_pnl": realized, "unrealized_pnl": unrealized, "total_pnl": total_pnl,
+        "return_pct": round(total_pnl / total_init * 100.0, 3), "identity_ok": identity_ok,
+        "open_positions": openp, "closed_today": list(reversed(closed_today)), "closed_recent": list(reversed(closed[-60:])),
+        "closed_today_date": today, "daily": daily, "books": books,
+        "counts": {"open": len(openp), "closed": len(closed), "closed_today": len(closed_today)},
+        "hazim_session": {"date": hs.get("date"), "candidates": len(hs.get("candidates") or []),
+                          "filled": len(hs.get("filled") or []), "budget_per": hs.get("budget_per")},
+    }
+    timeline = []
+    if pr["counts"]["open"] or pr["counts"]["closed"]:
+        timeline.append({"ts": pr.get("updated") or now_r().strftime("%Y-%m-%d %H:%M:%S"), "type": "paper", "severity": "info",
+                         "title": "Live paper room updated",
+                         "detail": f"equity {equity:,.2f} SAR · open {len(openp)} · closed {len(closed)} · total P&L {total_pnl:+.2f} SAR"})
+    return pr, timeline
+
+
 # ------------------------------------------------------------------------------------------- forward section
 def build_forward() -> tuple[dict, list[dict]]:
     ledger = read_json(ROOT / "forward" / "ledger.json") or read_json(LAB / "forward" / "ledger.json") or {}
@@ -1500,6 +1591,22 @@ def run_checks(sessions: list[dict], snapshot_without_checks: dict, engine_mods:
         sep_ok = False
         sep_detail = str(e)[:160]
     add("m1_paper_separate", "production", "M1 paper forward ledger separate from V3 orders", sep_ok, sep_detail)
+    # unified live paper room identity + locked production engines fingerprints
+    pr = snapshot_without_checks.get("paper_room") or {}
+    if pr.get("exists"):
+        add("paper_room_identity", "paper", "Live paper room accounting identity (20,000 SAR)", bool(pr.get("identity_ok")),
+            f"cash {pr.get('cash', {}).get('total')} + invested {pr.get('invested')} - realized {pr.get('realized_pnl')} = 20,000 · "
+            f"open {pr.get('counts', {}).get('open')} · closed {pr.get('counts', {}).get('closed')} · paper_only={pr.get('paper_only')}")
+    else:
+        add("paper_room_identity", "paper", "Live paper room accounting identity (20,000 SAR)", True, "ledger not created yet")
+    try:
+        import hashlib
+        v3h = hashlib.sha256((V2 / "v3.py").read_bytes()).hexdigest()[:16] if (V2 / "v3.py").exists() else "missing"
+        hzh = hashlib.sha256((V2 / "hazim.py").read_bytes()).hexdigest()[:16] if (V2 / "hazim.py").exists() else "missing"
+        add("engines_locked", "production", "v3.py & hazim.py locked (approved fingerprints)",
+            v3h == "1334c5574658dedc" and hzh == "acc09ae637f31888", f"v3.py={v3h} · hazim.py={hzh}")
+    except Exception as e:  # noqa: BLE001
+        add("engines_locked", "production", "v3.py & hazim.py locked (approved fingerprints)", False, str(e)[:120])
     # production engines must never reference MetaStock / LiveMetaStock data
     bad_refs = []
     try:
@@ -1567,10 +1674,11 @@ def main() -> int:
     prod, latest_section, tl1 = build_production(sessions, split, engine_mods, prepare_mod)
     lab, tl2 = build_lab(sessions, split)
     ms_meta, tl_ms = build_metastock()
+    paper_sec, tl_pr = build_paper_room()
     fwd, tl3 = build_forward()
     system, tl4, alerts = build_system(sessions, prepare_mod)
 
-    timeline = tl1 + tl2 + tl_ms + tl3 + tl4
+    timeline = tl1 + tl2 + tl_ms + tl_pr + tl3 + tl4
 
     # pipeline nodes (bird's-eye flow)
     latest = sessions[-1] if sessions else None
@@ -1662,6 +1770,7 @@ def main() -> int:
         "production": prod,
         "lab": lab,
         "metastock": ms_meta,
+        "paper_room": paper_sec,
         "forward": fwd,
         "alerts": alerts,
         "timeline": timeline_u,

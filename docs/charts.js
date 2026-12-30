@@ -228,5 +228,47 @@
       ${out}</svg>`;
   }
 
-  window.QCCharts = { sparkline, equity, bars, scatter, icBars, donut, sessionActivity, C };
+  function pnlCurve(points, opts) {
+    opts = opts || {};
+    const w = opts.w || 720, h = opts.h || 230;
+    const padL = 56, padR = 16, padT = 16, padB = 26;
+    if (!points || !points.length) return `<div class="chart-empty">—</div>`;
+    const vals = points.map(p => +(p.total_pnl || 0));
+    const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+    const span = (hi - lo) || 1;
+    const y0 = lo - span * 0.10, y1 = hi + span * 0.10;
+    const iw = w - padL - padR, ih = h - padT - padB;
+    const n = points.length;
+    const X = i => padL + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
+    const Y = v => padT + ih - ((v - y0) / (y1 - y0)) * ih;
+    const pts = points.map((p, i) => [X(i), Y(+(p.total_pnl || 0))]);
+    let grid = "";
+    for (let k = 0; k <= 4; k++) {
+      const v = y0 + ((y1 - y0) * k) / 4, yy = Y(v);
+      grid += `<line x1="${padL}" x2="${w - padR}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="${C.grid}" stroke-dasharray="3 4"/>
+        <text x="${padL - 8}" y="${(yy + 3.5).toFixed(1)}" text-anchor="end" fill="${C.muted}" font-size="10">${nf(v, 0)}</text>`;
+    }
+    const yz = Y(0);
+    const col = vals[vals.length - 1] >= 0 ? C.green : C.red;
+    let body = "";
+    if (n >= 2) {
+      const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+      const area = line + ` L${pts[n - 1][0].toFixed(1)},${yz.toFixed(1)} L${pts[0][0].toFixed(1)},${yz.toFixed(1)} Z`;
+      const gid = "pc" + Math.random().toString(36).slice(2, 8);
+      body += `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${col}" stop-opacity=".26"/><stop offset="100%" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+        <path d="${area}" fill="url(#${gid})"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    }
+    const dots = points.map((p, i) => `<circle cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="${n > 30 ? 2.2 : 3}" fill="${(p.total_pnl || 0) >= 0 ? C.green : C.red}" stroke="#08101c" stroke-width="1">
+      <title>${esc(p.date)} · equity ${nf(p.equity, 2)} SAR · total P&L ${p.total_pnl >= 0 ? "+" : ""}${nf(p.total_pnl, 2)} SAR · realized ${nf(p.realized_cum, 2)} · unrealized ${nf(p.unrealized, 2)}</title></circle>`).join("");
+    return `<svg class="chart-svg" viewBox="0 0 ${w} ${h}" width="100%" height="auto" role="img" aria-label="Cumulative net P&L">
+      ${grid}
+      <line x1="${padL}" x2="${w - padR}" y1="${yz.toFixed(1)}" y2="${yz.toFixed(1)}" stroke="rgba(148,163,184,.45)" stroke-dasharray="5 4"/>
+      <text x="${w - padR}" y="${(yz - 5).toFixed(1)}" text-anchor="end" fill="${C.muted}" font-size="9.5">0 SAR</text>
+      ${body}${dots}
+      <text x="${padL}" y="${h - 6}" fill="${C.muted}" font-size="10">${esc(String(points[0].date || ""))}</text>
+      <text x="${w - padR}" y="${h - 6}" text-anchor="end" fill="${C.muted}" font-size="10">${esc(String(points[n - 1].date || ""))}</text>
+    </svg>`;
+  }
+
+  window.QCCharts = { sparkline, equity, bars, scatter, icBars, donut, sessionActivity, pnlCurve, C };
 })();
