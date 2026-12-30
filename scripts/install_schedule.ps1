@@ -2,10 +2,11 @@
 # Run from an elevated or normal PowerShell as the logged-in user (Mini-PC).
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$cmd = Join-Path $root 'scripts\run_export.cmd'
-if (-not (Test-Path $cmd)) { throw "missing $cmd" }
+$vbs = Join-Path $root 'scripts\run_export_silent.vbs'
+if (-not (Test-Path $vbs)) { throw "missing $vbs" }
 $taskName = 'Quant Tracker Export'
-$action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/c "' + $cmd + '"') -WorkingDirectory $root
+# Silent launcher: wscript (GUI subsystem) runs export_and_push.ps1 with a hidden window (no cmd flash)
+$action = New-ScheduledTaskAction -Execute (Join-Path $env:SystemRoot 'System32\wscript.exe') -Argument ('"' + $vbs + '"') -WorkingDirectory $root
 
 # 09:30 daily, repeating every 5 minutes for 6h10m (covers 09:30 -> 15:40 Riyadh) - regular cadence
 $base = New-ScheduledTaskTrigger -Daily -At 9:30am
