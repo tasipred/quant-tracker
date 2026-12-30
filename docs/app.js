@@ -55,6 +55,7 @@
       paperRulesText: "• هازم الصانع: يُنفَّذ الشراء الورقي فقط إذا تحقق open ≤ limit_px وبسعر open الفعلي (مخصص ثابت 1,000 ر.س لكل كمين = 10,000 ÷ 10 كمائن، ليتسع الكاش لجميع الكمائن العشرة). • V3: يُنفَّذ الشراء عند 15:11:30 بسعر last الفعلي بنفس اختيارات V3 (مع ترحيل مراكز 2026-12-29 الثلاثة 2084 و4040 و1301). • المخارج: في V3 الورقي وقف الحماية −1.80% يبدأ 10:02 (تأجيل دقيقتين لنفضة الافتتاح) بينما تفعيل الوقف المتحرك +0.75% وتتبعه من 10:00 · التفعيل على last والتنفيذ على bid الحقيقي لحظة الضرب (وإلا last) · خصم 0.310% كاملة من كل صفقة. • السجل: run\\paper_portfolio.json — مستقل تماماً عن v3_positions.json وm1_paper.json.",
       paperNoData: "لم يُنشأ سجل الغرفة الورقية بعد.", paperNoClosed: "لا صفقات مغلقة بعد", paperDailyOpen: "مفتوحة",
       refresh: "تحديث", signout: "خروج", langBtn: "EN", autoRefresh: "تحديث تلقائي", lastSync: "آخر مزامنة", sync: "مزامنة",
+      liveBadge: "مباشر", liveUpdated: "آخر تحديث", liveError: "تعذّر التحديث",
       localMode: "وضع محلي — لم يُربط مستودع البيانات الخاص على GitHub بعد؛ البيانات من ملف محلي.",
       localModeShort: "بيانات محلية", privateData: "بيانات خاصة", refreshed: "تم التحديث", refreshFail: "فشل التحديث",
       footerNote: "لوحة قراءة فقط · لا تنفّذ أوامر ولا تعدّل الإنتاج · الاعتماد يتطلب موافقة أبو عمر الصريحة",
@@ -218,6 +219,7 @@
       paperRulesText: "• Hazim Al-Sane: paper buy ONLY if open ≤ limit_px, filled at actual open (fixed 1,000 SAR per trap candidate = 10,000 ÷ 10, so all ten traps can fill). • V3: paper buy at 15:11:30 at actual last with the production V3 picks (seeded with the 3 open 2026-12-29 positions 2084, 4040, 1301). • Exits: in paper V3 the protective stop −1.80% starts at 10:02 (2-minute opening-shakeout grace) while trailing activation +0.75% and trailing run from 10:00 · trigger on live last, fill at the real bid at the trigger moment (fallback last) · full 0.310% cost per trade. • Ledger: run\\paper_portfolio.json — completely separate from v3_positions.json and m1_paper.json.",
       paperNoData: "Paper room ledger not created yet.", paperNoClosed: "No closed trades yet", paperDailyOpen: "open",
       refresh: "Refresh", signout: "Sign out", langBtn: "ع", autoRefresh: "Auto-refresh", lastSync: "Last sync", sync: "Sync",
+      liveBadge: "Live", liveUpdated: "Updated", liveError: "Update failed",
       localMode: "Local mode — GitHub private data repo is not configured yet; showing the local snapshot file.",
       localModeShort: "Local data", privateData: "Private data", refreshed: "Refreshed", refreshFail: "Refresh failed",
       footerNote: "Read-only dashboard · never executes orders or modifies production · adoption requires Abu Omar's explicit approval",
@@ -346,7 +348,8 @@
     tradesFilter: "all", lbFilter: "all", runsFilter: "all", sessFilter: "all",
     nextRefresh: 0, newCount: 0, lastSeen: localStorage.getItem("qc_last_seen") || "",
     lastSync: null, refreshing: false, modalDoc: null, modalTitle: null, modalHtml: null,
-    tickTimer: null, refreshingMeta: false
+    tickTimer: null, refreshingMeta: false,
+    lastFetchAt: 0, lastFetchError: null, liveFlashUntil: 0, flashTimer: null
   };
 
   // ------------------------------------------------------------------ helpers
@@ -382,6 +385,43 @@
       return `${m.year}-${m.month}-${m.day} ${m.hour}:${m.minute}:${m.second}`;
     } catch (e) { return new Date().toISOString().slice(0, 19).replace("T", " "); }
   };
+  const snapshotStamp = snap => {
+    const m = (snap && snap.meta) || {};
+    const stamp = [m.generated_at_utc || "", m.generated_at || ""].join("|");
+    if (stamp !== "|") return stamp;
+    return snap ? String((snap.timeline && snap.timeline[0] && snap.timeline[0].ts) || "") : "";
+  };
+  const snapshotTime = snap => {
+    const m = (snap && snap.meta) || {};
+    const raw = String(m.generated_at || m.generated_at_utc || "").replace("T", " ");
+    return raw.slice(11, 19) || "--:--:--";
+  };
+  const refreshInterval = () => {
+    const n = Number(CFG.refreshSeconds);
+    return Number.isFinite(n) ? Math.min(60, Math.max(30, n)) : 60;
+  };
+  function updateLiveBadge() {
+    const pill = $("#live-pill"); if (!pill) return;
+    const label = state.lastFetchError ? t("liveError") : t("liveBadge");
+    const text = `${label} · ${t("liveUpdated")}: ${snapshotTime(state.snapshot)}`;
+    const txt = $("#live-pill-text");
+    if (txt && txt.textContent !== text) txt.textContent = text;
+    pill.title = text;
+    const dot = $("#live-pill-dot");
+    if (dot) dot.className = "live-dot" + (state.lastFetchError ? " warn" : "");
+    if (Date.now() < (state.liveFlashUntil || 0)) {
+      if (!pill.classList.contains("flash")) pill.classList.add("flash");
+    } else if (pill.classList.contains("flash")) {
+      pill.classList.remove("flash");
+    }
+  }
+  function triggerLiveFlash() {
+    state.liveFlashUntil = Date.now() + 1000;
+    const pill = $("#live-pill");
+    if (pill) { pill.classList.remove("flash"); void pill.offsetWidth; pill.classList.add("flash"); }
+    if (state.flashTimer) clearTimeout(state.flashTimer);
+    state.flashTimer = setTimeout(() => { state.flashTimer = null; updateLiveBadge(); }, 1080);
+  }
   const escAttr = s => esc(s).replace(/\n/g, " ");
   const icon = (name, cls = "") => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const badge = (text, cls = "muted", ico = "") => `<span class="badge ${cls}">${ico ? icon(ico) : ""}${esc(text)}</span>`;
@@ -431,29 +471,45 @@
   async function applySnapshot(snap, opts = {}) {
     state.snapshot = snap; state.snapshotAt = Date.now(); state.lastRefreshUiAt = Date.now();
     state.lastSync = riyadhNow().slice(11);
-    state.nextRefresh = (CFG.refreshSeconds || 60);
+    state.lastFetchAt = Date.now(); state.lastFetchError = null;
+    state.nextRefresh = refreshInterval();
     const meta = snap.meta || {};
     if (!state.lastSeen) { state.lastSeen = meta.generated_at || riyadhNow(); localStorage.setItem("qc_last_seen", state.lastSeen); }
     const tl = snap.timeline || [];
     state.newCount = tl.filter(x => String(x.ts || "") > state.lastSeen).length;
     if (!opts.silent) { await loadGitHubMeta(); if (state.tab === "overview" || state.tab === "system") { /* re-render once meta arrives */ } }
-    render();
+    render({ inPlace: !!opts.inPlace });
+    if (opts.flash) triggerLiveFlash();
   }
   async function refresh(manual = false) {
     if (state.refreshing) return;
     state.refreshing = true;
     const btn = $("#refresh-btn"); if (btn) btn.classList.add("spinning");
     try {
+      const hadSnapshot = !!state.snapshot;
+      const prevStamp = snapshotStamp(state.snapshot);
       const snap = await fetchSnapshot();
-      await applySnapshot(snap, { silent: !manual });
+      const nextStamp = snapshotStamp(snap);
+      state.lastFetchAt = Date.now();
+      state.lastFetchError = null;
+      if (hadSnapshot && nextStamp && nextStamp === prevStamp) {
+        // Silent no-op: same snapshot timestamp -> zero re-render / zero flash.
+        if (manual) toast(t("refreshed"), "good");
+        updateLiveBadge();
+        return;
+      }
       if (manual) toast(t("refreshed"), "good");
+      await applySnapshot(snap, { silent: !manual, inPlace: true, flash: hadSnapshot });
     } catch (e) {
-      if (e.code === "BADTOKEN") { doLogout(true); toast(t("errBadToken"), "bad"); return; }
-      if (e.code === "NODATA") { toast(t("errNoData"), "bad"); return; }
-      toast(t("refreshFail") + ": " + (e.message || e), "bad");
+      state.lastFetchError = e && (e.message || e.code) ? String(e.message || e.code) : "fetch";
+      updateLiveBadge();
+      if (e.code === "BADTOKEN") { doLogout(true); if (manual) toast(t("errBadToken"), "bad"); return; }
+      if (e.code === "NODATA") { if (manual) toast(t("errNoData"), "bad"); return; }
+      if (manual) toast(t("refreshFail") + ": " + (e.message || e), "bad");
     } finally {
-      state.refreshing = false; state.lastRefreshUiAt = Date.now(); state.nextRefresh = CFG.refreshSeconds || 60;
+      state.refreshing = false; state.lastRefreshUiAt = Date.now(); state.nextRefresh = refreshInterval();
       const b = $("#refresh-btn"); if (b) b.classList.remove("spinning");
+      updateLiveBadge();
     }
   }
 
@@ -591,6 +647,7 @@
       <nav class="tabs">${tabsHtml(dv)}</nav>
       <div class="top-actions">
         <span class="clock-pill"><span class="live-dot ${state.localMode ? "idle" : ""}"></span><span id="riyadh-clock">${riyadhNow().slice(11)}</span></span>
+        <span class="live-pill${Date.now() < (state.liveFlashUntil || 0) ? " flash" : ""}" id="live-pill" title="${escAttr(t("liveBadge") + " · " + t("liveUpdated") + ": " + snapshotTime(state.snapshot))}"><span class="live-dot${state.lastFetchError ? " warn" : ""}" id="live-pill-dot"></span><span id="live-pill-text">${esc(t("liveBadge"))} · ${esc(t("liveUpdated"))}: ${esc(snapshotTime(state.snapshot))}</span></span>
         <button class="icon-btn" id="refresh-btn" data-act="refresh" title="${esc(t("refresh"))}">${icon("refresh")}</button>
         <button class="icon-btn lang-btn" data-act="lang" title="Language">${state.lang === "ar" ? "EN" : "ع"}</button>
         ${u}
@@ -1539,19 +1596,80 @@
       default: return overviewHtml(dv);
     }
   }
-  function render() {
+  function morphNode(oldNode, newNode) {
+    if (oldNode.nodeType !== newNode.nodeType || oldNode.nodeName !== newNode.nodeName) {
+      oldNode.replaceWith(newNode.cloneNode(true));
+      return;
+    }
+    if (oldNode.nodeType === 3 || oldNode.nodeType === 8) {
+      if (oldNode.nodeValue !== newNode.nodeValue) oldNode.nodeValue = newNode.nodeValue;
+      return;
+    }
+    if (oldNode.nodeType !== 1) return;
+    const oa = oldNode.attributes, na = newNode.attributes;
+    for (let i = oa.length - 1; i >= 0; i--) {
+      const name = oa[i].name;
+      if (!newNode.hasAttribute(name)) oldNode.removeAttribute(name);
+    }
+    for (let i = 0; i < na.length; i++) {
+      const a = na[i];
+      if (oldNode.getAttribute(a.name) !== a.value) oldNode.setAttribute(a.name, a.value);
+    }
+    morphChildNodes(oldNode, newNode);
+    if (oldNode.tagName === "INPUT" && document.activeElement !== oldNode) {
+      if (oldNode.value !== newNode.value) oldNode.value = newNode.value;
+      if (oldNode.checked !== newNode.checked) oldNode.checked = newNode.checked;
+    } else if (oldNode.tagName === "TEXTAREA" && document.activeElement !== oldNode) {
+      if (oldNode.value !== newNode.value) oldNode.value = newNode.value;
+    } else if (oldNode.tagName === "SELECT" && document.activeElement !== oldNode) {
+      if (oldNode.value !== newNode.value) oldNode.value = newNode.value;
+    }
+  }
+  function morphChildNodes(oldParent, newParent) {
+    const oc = Array.from(oldParent.childNodes), nc = Array.from(newParent.childNodes);
+    const max = Math.max(oc.length, nc.length);
+    for (let i = 0; i < max; i++) {
+      if (i >= nc.length) {
+        if (oc[i] && oc[i].parentNode === oldParent) oldParent.removeChild(oc[i]);
+        continue;
+      }
+      if (i >= oc.length) { oldParent.appendChild(nc[i].cloneNode(true)); continue; }
+      morphNode(oc[i], nc[i]);
+    }
+  }
+  function morphChildren(root, html) {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = html;
+    const holder = document.createElement("div");
+    holder.appendChild(tpl.content.cloneNode(true));
+    morphChildNodes(root, holder);
+  }
+  function render(opts = {}) {
     document.documentElement.lang = state.lang; document.documentElement.dir = I[state.lang].dir;
     const app = $("#app");
     if (!state.snapshot) {
-      if (state.localMode || state.token) { app.innerHTML = loginHtml(); if (state.localMode && !state.localBusy) { /* local auto handled in boot */ } }
-      else app.innerHTML = loginHtml();
+      app.innerHTML = loginHtml();
       return;
     }
     const active = document.activeElement && document.activeElement.id ? document.activeElement.id : null;
     const selStart = active && document.activeElement.setSelectionRange ? document.activeElement.selectionStart : null;
     const dv = derive();
-    app.innerHTML = `${topbarHtml(dv)}<div class="page fade-in">${localBannerHtml()}${tabContent(dv)}${footerHtml(dv)}</div>`;
-    if (active) { const el = document.getElementById(active); if (el) { el.focus(); try { if (selStart != null && el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} } }
+    const html = `${topbarHtml(dv)}<div class="page${opts.inPlace ? "" : " fade-in"}">${localBannerHtml()}${tabContent(dv)}${footerHtml(dv)}</div>`;
+    if (opts.inPlace && app.children.length) {
+      const sx = window.scrollX, sy = window.scrollY;
+      morphChildren(app, html);
+      if (Math.abs(window.scrollY - sy) > 0.5 || Math.abs(window.scrollX - sx) > 0.5) window.scrollTo(sx, sy);
+    } else {
+      app.innerHTML = html;
+    }
+    if (active) {
+      const el = document.getElementById(active);
+      if (el) {
+        if (document.activeElement !== el && !opts.inPlace) el.focus();
+        if (selStart != null && el.setSelectionRange) { try { el.setSelectionRange(selStart, selStart); } catch (e) {} }
+      }
+    }
+    updateLiveBadge();
     updateClocks();
   }
 
@@ -1573,9 +1691,10 @@
         ar.textContent = `${t("autoRefresh")} ${left}${t("sec")} · ${t("lastSync")} ${state.lastSync || "—"}`;
       }
       if (state.nextRefresh - (t2 - (state.lastRefreshUiAt || state.snapshotAt)) / 1000 <= 0 && !state.refreshing && !state.localBusy) {
-        state.lastRefreshUiAt = Date.now(); state.nextRefresh = CFG.refreshSeconds || 60;
+        state.lastRefreshUiAt = Date.now(); state.nextRefresh = refreshInterval();
         refresh(false);
       }
+      updateLiveBadge();
     }
   }
   function startTicker() {
