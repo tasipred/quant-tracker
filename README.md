@@ -114,7 +114,7 @@ cd C:\QUANT-CLAUDE\tracker
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\export_and_push.ps1
 ```
 
-**المهمة المجدولة:** `Quant Tracker Export` (يومياً 09:30 بتكرار كل 5 دقائق لمدة ~6 ساعات، + 21:00 لمزامنة تقارير المختبر). تُثبَّت عبر `scripts\install_schedule.ps1` إن لم تكن موجودة.
+**المهمة المجدولة:** `Quant Tracker Export` — كل 5 دقائق من 09:30 إلى 15:40، **وبكل دقيقة خلال نافذتي المزاد فقط**: الافتتاح 09:55 → 10:15 والإغلاق 15:05 → 15:20، إضافة إلى 21:00 لمزامنة تقارير المختبر. تُثبَّت عبر `scripts\install_schedule.ps1`.
 
 **النشر (مجلد docs):** GitHub Pages يُقدَّم مباشرة من مجلد `docs/` في الفرع `main` (Settings → Pages → Source: Deploy from a branch → `main` / `/docs`). أي Push يعدّل `docs/` يُحدّث الموقع تلقائياً خلال ~1 دقيقة دون الحاجة إلى Actions. ملفات Actions في المستودع (`healthcheck.yml`) تشغّل اختبارات الوحدة وفحص الموقع اليومي (07:00 الرياض) وتعمل تلقائياً بعد حل مشكلة الفواتير — ملاحظة: حساب GitHub الحالي موقوف مؤقتاً من Actions بسبب مشكلة فواتير، لذلك تعمل الصفحة عبر مجلد `docs/` الآن، وستعمل الـ Actions تلقائياً بعد حل المشكلة.
 

@@ -7,13 +7,22 @@ if (-not (Test-Path $cmd)) { throw "missing $cmd" }
 $taskName = 'Quant Tracker Export'
 $action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/c "' + $cmd + '"') -WorkingDirectory $root
 
-# 09:30 daily, repeating every 5 minutes for 6h10m (covers 09:30 -> 15:40 Riyadh)
+# 09:30 daily, repeating every 5 minutes for 6h10m (covers 09:30 -> 15:40 Riyadh) - regular cadence
 $base = New-ScheduledTaskTrigger -Daily -At 9:30am
 $rep = New-ScheduledTaskTrigger -Once -At 9:30am -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Hours 6 -Minutes 10)
 $base.Repetition = $rep.Repetition
+# FAST cadence during auction windows only: every 1 minute
+#   opening window: 09:55 -> 10:15 (start 09:55, every 1 min for 20 min)
+$open = New-ScheduledTaskTrigger -Daily -At 9:55am
+$openRep = New-ScheduledTaskTrigger -Once -At 9:55am -RepetitionInterval (New-TimeSpan -Minutes 1) -RepetitionDuration (New-TimeSpan -Minutes 20)
+$open.Repetition = $openRep.Repetition
+#   closing window: 15:05 -> 15:20 (start 15:05, every 1 min for 15 min)
+$close = New-ScheduledTaskTrigger -Daily -At 3:05pm
+$closeRep = New-ScheduledTaskTrigger -Once -At 3:05pm -RepetitionInterval (New-TimeSpan -Minutes 1) -RepetitionDuration (New-TimeSpan -Minutes 15)
+$close.Repetition = $closeRep.Repetition
 # 21:00 daily: lab / research / forward sync
 $evening = New-ScheduledTaskTrigger -Daily -At 9:00pm
-$triggers = @($base, $evening)
+$triggers = @($base, $open, $close, $evening)
 
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
   -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
