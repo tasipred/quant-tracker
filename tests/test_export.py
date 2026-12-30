@@ -161,6 +161,22 @@ class TestSnapshot(unittest.TestCase):
             self.assertIn(p.get("book"), ("M1_TOP3", "GAP_IDLE"))
             self.assertFalse(str(p.get("id", "")).startswith("pv3:"), "R4 paper position leaked into V3 paper book")
 
+    def test_r5_gap_paper_sleeve_is_independent_and_paper_only(self):
+        pr = self.d.get("paper_room") or {}
+        r5 = pr.get("r5_gap") or {}
+        self.assertIs(r5.get("paper_only"), True)
+        self.assertIs(r5.get("orders"), False)
+        self.assertIs(r5.get("telegram"), False)
+        self.assertEqual(float(r5.get("capital") or 0), 10000.0)
+        self.assertEqual(r5.get("model"), "R5_GapMultiDay_PrevAucj0_Slots5")
+        self.assertEqual(int(r5.get("slots_total") or 0), 5)
+        self.assertEqual(float(r5.get("slot_size") or 0), 2000.0)
+        self.assertIn("r5_gap_paper.json", str(r5.get("ledger") or ""))
+        self.assertIs(r5.get("identity_ok"), True)
+        for p in (r5.get("open_positions") or []):
+            self.assertEqual(p.get("book"), "R5_GAP")
+            self.assertFalse(str(p.get("id", "")).startswith("pv3:"), "R5 paper position leaked into V3 paper book")
+
     def test_tests_green_and_size(self):
         t = self.d["tests"]
         self.assertEqual(t["failed"], 0, f"failing checks: {[c['id'] for c in t['checks'] if c['status'] == 'fail']}")

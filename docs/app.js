@@ -59,6 +59,11 @@
       r4Equity: "قيمة السليف", r4Return: "العائد على 10k", r4OpenTitle: "المراكز المفتوحة — R4_Axis4", r4ClosedTitle: "آخر الصفقات المغلقة — R4_Axis4",
       r4NoOpen: "لا توجد مراكز مفتوحة حالياً", r4NoClosed: "لا صفقات مغلقة بعد", r4BookM1: "M1_TOP3 (مسائي)", r4BookGap: "GAP_IDLE (صباحي)",
       r4Waiting: "السليف جاهز — يبدأ صباح 2026-12-31: الذراع الصباحي 10:00 على الكاش الخامل ثم ذراع M1 عند 15:11:30.", r4LastSession: "آخر جلسة", r4Ledger: "السجل: ~/quant/v2/run/r4_axis4_paper.json — مستقل تماماً",
+      r5Title: "R5 — ارتداد الفجوة النشط (5 حصص × 2,000 ر.س — اختبار حي بالثانية)", r5Sub: "سليف ورقي مستقل 10,000 ر.س: 5 حصص × 2,000 · دخول 10:00–10:05 عند open ≥ 8 بعد prev_aucj ≤ 0 وفجوة ≤ −1% (أعمق الفجوات أولاً) · خروج على last/تنفيذ bid من 10:15 حتى 15:00: هدف +0.8% / وقف −3% / خروج وقتي 15:00 من الجلسة التالية · عمولة 0.31%",
+      r5PaperOnly: "ورقي فقط — بلا أوامر وبلا تيليجرام", r5Capital: "رأس المال", r5Slots: "الحصص (مشغولة / حرة)", r5SlotSize: "حجم الحصة", r5Open: "مراكز مفتوحة", r5Closed: "صفقات مغلقة", r5TotalPnl: "صافي الربح التراكمي",
+      r5Equity: "قيمة السليف", r5Return: "العائد على 10k", r5OpenTitle: "المراكز المفتوحة — R5", r5ClosedTitle: "آخر الصفقات المغلقة — R5",
+      r5NoOpen: "لا توجد مراكز مفتوحة حالياً", r5NoClosed: "لا صفقات مغلقة بعد", r5Waiting: "السليف جاهز — يبدأ صباح 2026-12-31: دخول الفجوة 10:00–10:05 ثم مراقبة المخارج 10:15–15:00 في يوم الدخول والجلسة التالية.",
+      r5LastSession: "آخر جلسة", r5Ledger: "السجل: ~/quant/v2/run/r5_gap_paper.json — مستقل تماماً",
       refresh: "تحديث", signout: "خروج", langBtn: "EN", autoRefresh: "تحديث تلقائي", lastSync: "آخر مزامنة", sync: "مزامنة",
       liveBadge: "مباشر", liveUpdated: "آخر تحديث", liveError: "تعذّر التحديث",
       localMode: "وضع محلي — لم يُربط مستودع البيانات الخاص على GitHub بعد؛ البيانات من ملف محلي.",
@@ -228,6 +233,11 @@
       r4Equity: "Sleeve equity", r4Return: "Return on 10k", r4OpenTitle: "Open positions — R4_Axis4", r4ClosedTitle: "Recent closed trades — R4_Axis4",
       r4NoOpen: "No open positions right now", r4NoClosed: "No closed trades yet", r4BookM1: "M1_TOP3 (evening)", r4BookGap: "GAP_IDLE (morning)",
       r4Waiting: "Sleeve ready — starts 2026-12-31 morning: gap arm at 10:00 on idle cash, then M1 arm at 15:11:30.", r4LastSession: "Last session", r4Ledger: "Ledger: ~/quant/v2/run/r4_axis4_paper.json — fully independent",
+      r5Title: "R5 — Active Gap Fade (5 slots × 2,000 SAR — live second-by-second test)", r5Sub: "Independent 10,000 SAR paper sleeve: 5 × 2,000 slots · entry 10:00–10:05 when open ≥ 8 after prev_aucj ≤ 0 and gap ≤ −1% (deepest gaps first) · exits on last/bid from 10:15 to 15:00: target +0.8% / stop −3% / time exit 15:00 of next session · 0.31% cost",
+      r5PaperOnly: "Paper only — no orders, no Telegram", r5Capital: "Capital", r5Slots: "Slots (used / free)", r5SlotSize: "Slot size", r5Open: "Open positions", r5Closed: "Closed trades", r5TotalPnl: "Cumulative net P&L",
+      r5Equity: "Sleeve equity", r5Return: "Return on 10k", r5OpenTitle: "Open positions — R5", r5ClosedTitle: "Recent closed trades — R5",
+      r5NoOpen: "No open positions right now", r5NoClosed: "No closed trades yet", r5Waiting: "Sleeve ready — starts 2026-12-31 morning: gap entry 10:00–10:05, then exit monitoring 10:15–15:00 on entry day and the next session.",
+      r5LastSession: "Last session", r5Ledger: "Ledger: ~/quant/v2/run/r5_gap_paper.json — fully independent",
       refresh: "Refresh", signout: "Sign out", langBtn: "ع", autoRefresh: "Auto-refresh", lastSync: "Last sync", sync: "Sync",
       liveBadge: "Live", liveUpdated: "Updated", liveError: "Update failed",
       localMode: "Local mode — GitHub private data repo is not configured yet; showing the local snapshot file.",
@@ -1368,6 +1378,41 @@
         : `<div class="empty"><b>${esc(t("r4Waiting"))}</b></div>`}
       </div>
     </div>`;
+    const r5 = p.r5_gap || {};
+    const r5Open = r5.open_positions || [], r5Closed = r5.closed_recent || [];
+    const r5OpenRows = r5Open.length ? r5Open.map(x => `<tr>
+      <td><span class="sym">${esc(x.sym)}</span></td><td class="small">${esc(x.name || "")}</td>
+      <td class="small mono ltr">${esc(x.entry_date || "")} ${esc(x.entry_time || "")}</td>
+      <td class="tnum">${nf(x.gap, 2)}%</td><td class="tnum">${nf(x.entry, 2)}</td><td class="tnum">${nf(x.qty, 0)}</td><td class="tnum">${nf(x.invested, 2)}</td>
+      <td class="tnum">${nf(x.last_mark ?? x.entry, 2)}</td>
+      <td class="tnum ${clsOf(x.unrealized_sar)}">${sgn(x.unrealized_sar, 2)} <span class="small">(${sgn(x.unrealized_pct, 2)}%)</span></td>
+      <td class="tnum">${nf(x.target, 2)} / ${nf(x.stop, 2)}</td></tr>`).join("") : `<tr><td colspan="10"><div class="small muted" style="padding:6px 2px">${esc(t("r5NoOpen"))}</div></td></tr>`;
+    const r5ClosedRows = r5Closed.length ? r5Closed.slice(0, 20).map(x => `<tr>
+      <td class="small mono ltr">${esc(x.exit_date || "")} ${esc(x.exit_time || "")}</td>
+      <td><span class="sym">${esc(x.sym)}</span></td><td class="small">${esc(x.name || "")}</td>
+      <td class="tnum">${nf(x.entry, 2)} → ${nf(x.exit_price, 2)}</td>
+      <td>${badge(x.exit_reason || "", x.exit_reason === "target" ? "good" : x.exit_reason === "stop" ? "bad" : x.exit_reason === "time" ? "amber" : "violet")}</td>
+      <td class="tnum ${clsOf(x.net_pct)}">${sgn(x.net_pct, 3)}%</td><td class="tnum ${clsOf(x.net_pnl)}">${sgn(x.net_pnl, 2)}</td></tr>`).join("") : `<tr><td colspan="7"><div class="small muted" style="padding:6px 2px">${esc(t("r5NoClosed"))}</div></td></tr>`;
+    const r5Card = `<div class="section card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("bolt")}${esc(t("r5Title"))}<span class="en">R5 · PAPER ONLY</span></div><div class="card-sub">${esc(t("r5Sub"))}</div></div>
+        <span class="chip-row">${badge(t("r5PaperOnly"), "violet", "lock")}${badge(`${t("paperUpdated")}: ${r5.updated || "—"}`, "info", "clock")}${badge(r5.identity_ok ? "accounting ✓" : "check accounting", r5.identity_ok ? "good" : "warn")}</span></div>
+      <div class="card-body">
+        ${r5.exists ? `<div class="stat-strip mb12">
+          <div class="stat"><div class="stat-label">${esc(t("r5Capital"))}</div><div class="stat-value">${nf(r5.capital, 0)} <span class="small">SAR</span></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("r5Slots"))}</div><div class="stat-value">${nf(r5.slots_used, 0)} / ${nf(r5.slots_total, 0)} <span class="small">(${esc(t("r5SlotSize"))} ${nf(r5.slot_size, 0)})</span></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("r5Open"))}</div><div class="stat-value">${nf((r5.counts || {}).open, 0)}</div></div>
+          <div class="stat"><div class="stat-label">${esc(t("r5Closed"))}</div><div class="stat-value">${nf((r5.counts || {}).closed, 0)}</div></div>
+          <div class="stat"><div class="stat-label">${esc(t("r5TotalPnl"))}</div><div class="stat-value ${clsOf(r5.total_pnl)}">${sgn(r5.total_pnl, 2)} <span class="small">SAR</span></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("r5Equity"))}</div><div class="stat-value">${nf(r5.equity, 2)} <span class="small">SAR</span></div></div>
+          <div class="stat"><div class="stat-label">${esc(t("r5Return"))}</div><div class="stat-value ${clsOf(r5.total_pnl)}">${sgn(r5.return_pct, 2)}%</div></div>
+        </div>
+        <div class="small muted mb12">${esc(t("r5Ledger"))}${r5.last_session && r5.last_session.date ? ` · ${esc(t("r5LastSession"))}: <b class="mono ltr">${esc(r5.last_session.date)}</b>` : ` · ${esc(t("r5Waiting"))}`}</div>
+        <div class="table-wrap mb12"><table class="data"><thead><tr><th>${esc(t("symbol"))}</th><th>${esc(t("name"))}</th><th>${esc(t("date"))}</th><th class="tnum">gap %</th><th class="tnum">${esc(t("entry"))}</th><th class="tnum">${esc(t("qty"))}</th><th class="tnum">${esc(t("paperInvested"))}</th><th class="tnum">${esc(t("paperMark"))}</th><th class="tnum">${esc(t("paperUnrCol"))}</th><th class="tnum">${esc(t("target"))} / ${esc(t("stop"))}</th></tr></thead><tbody>${r5OpenRows}</tbody></table></div>
+        <div class="card-title" style="font-size:12px;margin:8px 0 4px">${icon("check")}${esc(t("r5ClosedTitle"))}</div>
+        <div class="table-wrap mid"><table class="data"><thead><tr><th>${esc(t("exit"))}</th><th>${esc(t("symbol"))}</th><th>${esc(t("name"))}</th><th class="tnum">${esc(t("entry"))} → ${esc(t("exit"))}</th><th>${esc(t("reason"))}</th><th class="tnum">%</th><th class="tnum">${esc(t("msPort"))}</th></tr></thead><tbody>${r5ClosedRows}</tbody></table></div>`
+        : `<div class="empty"><b>${esc(t("r5Waiting"))}</b></div>`}
+      </div>
+    </div>`;
     return `${alertsHtml(dv)}
     <div class="section-head"><div><h2 class="section-title">${icon("award")}${esc(t("paperTitle"))}<span class="en">LIVE PAPER ROOM</span></h2><div class="section-sub">${esc(t("paperSub"))}</div></div><span class="chip-row">${badge(t("paperPaperOnly"), "violet", "lock")}${badge(`${t("paperUpdated")}: ${p.updated || "—"}`, "info", "clock")}${badge("V3 · Hazim", "muted")}</span></div>
     <div class="hero-grid">
@@ -1379,6 +1424,7 @@
       ${kpiCard({ accent: p.total_pnl >= 0 ? "green" : "red", ico: "target", label: t("paperTotalPnl"), value: `<span class="${clsOf(p.total_pnl)}">${sgn(p.total_pnl, 2)}</span><small>SAR</small>`, sub: `20,000 → ${nf(p.equity, 2)} SAR`, foot: `${badge(t("paperReturn") + " " + sgn(p.return_pct, 2) + "%", p.total_pnl >= 0 ? "good" : "bad")}${badge(p.identity_ok ? "accounting ✓" : "check accounting", p.identity_ok ? "good" : "warn")}` })}
     </div>
     ${r4Card}
+    ${r5Card}
     <div class="section grid2">
       ${bookCard("V3", t("paperBookV3"), "target")}
       ${bookCard("Hazim", t("paperBookHazim"), "shield")}
