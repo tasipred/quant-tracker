@@ -1416,10 +1416,10 @@ def build_paper_room() -> tuple[dict, list[dict]]:
 
 
 # ------------------------------------------------------------------------------------------- comprehensive trades log (#trades)
-def build_trades_log() -> dict:
-    """Unified trade ledger: production (V3 live ledger + Hazim production log reconstruction) and
-    live paper sleeves (R5 + R4_Axis4 + M1). Read-only; no secrets. Closed-trade WR/PF/net use realized
-    after-commission values; open rows show unrealized where the source ledger provides it."""
+def build_trades_log(prod: dict | None = None) -> dict:
+    """Unified trade ledger: production (V3 live ledger + Hazim production log reconstruction), live
+    paper sleeves (R5 + R4_Axis4 + M1), and a clearly separated V3 historical Backtest section
+    (excluded from production/grand live statistics). Read-only; no secrets."""
     import re
     rows = []
 
@@ -1589,6 +1589,31 @@ def build_trades_log() -> dict:
             "is_unrealized": False, "source": "m1_paper.json",
         })
 
+    # ---- V3 historical Backtest (production.v3.backtest.trades) — separate tagged section, NOT in live totals
+    v3b = ((prod or {}).get("v3") or {}).get("backtest") or {}
+    for x in (v3b.get("trades") or []):
+        if not isinstance(x, dict):
+            continue
+        ex_raw = str(x.get("exit_time") or "")
+        if " " in ex_raw:
+            ex_date, ex_tm = ex_raw.split(" ", 1)
+        else:
+            ex_date, ex_tm = (x.get("exit_date") or ""), (ex_raw if ":" in ex_raw else "")
+        rows.append({
+            "id": f"v3h:{x.get('entry_date')}:{x.get('sym')}:{x.get('exit_date')}",
+            "strategy": "v3_hist", "strategy_label": "V3 تاريخي (Backtest)", "strategy_label_en": "V3 Historical (Backtest)",
+            "group": "historical", "subbook": None, "status": "closed",
+            "sym": str(x.get("sym", "")), "name": x.get("name", ""),
+            "entry_date": x.get("entry_date"), "entry_time": "15:11:30",
+            "exit_date": ex_date or x.get("exit_date"), "exit_time": ex_tm,
+            "alloc": r(x.get("alloc"), 2), "qty": x.get("qty"), "entry": r(x.get("entry"), 4),
+            "stop": r(x.get("stop_initial"), 4), "stop_initial": r(x.get("stop_initial"), 4),
+            "target": None, "trigger": r(x.get("trigger"), 4),
+            "exit_price": r(x.get("exit"), 4), "exit_reason": x.get("exit_reason"),
+            "net_pct": r(x.get("net_pct"), 3), "pnl": r(x.get("pnl_net"), 2),
+            "is_unrealized": False, "source": "production.v3.backtest.trades (historical archive replay)",
+        })
+
     def _sort_key(x):
         return (str(x.get("entry_date") or ""), str(x.get("entry_time") or ""), str(x.get("id") or ""))
 
@@ -1610,15 +1635,17 @@ def build_trades_log() -> dict:
 
     prod = [x for x in rows if x.get("group") == "production"]
     lab = [x for x in rows if x.get("group") == "lab"]
+    hist = [x for x in rows if x.get("group") == "historical"]
+    live_rows = [x for x in rows if x.get("group") in ("production", "lab")]
     by_strategy = {}
-    for key in ("v3_prod", "hazim_prod", "r5", "r4", "m1"):
+    for key in ("v3_prod", "hazim_prod", "r5", "r4", "m1", "v3_hist"):
         by_strategy[key] = _summ([x for x in rows if x.get("strategy") == key])
     return {
         "generated_at": now_r().strftime("%Y-%m-%d %H:%M:%S"),
-        "ledger_note": "Production: V3 from run/v3_positions.json; Hazim reconstructed from collector logs with fixed 1,000 SAR notional and 0.310% cost (no broker ledger). Lab paper: R5 + R4 + M1 from their independent ledgers. Closed-trade stats are after commissions.",
-        "summary": {"production": _summ(prod), "lab": _summ(lab), "grand": _summ(rows)},
+        "ledger_note": "Production: V3 from run/v3_positions.json; Hazim reconstructed from collector logs with fixed 1,000 SAR notional and 0.310% cost (no broker ledger). Lab paper: R5 + R4 + M1 from their independent ledgers. V3 Historical (Backtest) is shown separately from production.v3.backtest.trades and is NOT included in production/lab/grand live statistics. Closed-trade stats are after commissions.",
+        "summary": {"production": _summ(prod), "lab": _summ(lab), "grand": _summ(live_rows), "historical": _summ(hist)},
         "by_strategy": by_strategy,
-        "counts": {"total": len(rows), "production": len(prod), "lab": len(lab)},
+        "counts": {"total": len(rows), "live": len(live_rows), "production": len(prod), "lab": len(lab), "historical": len(hist)},
         "strategies": [
             {"key": "all", "label": "الكل", "label_en": "All"},
             {"key": "v3_prod", "label": "V3 الإنتاجي", "label_en": "V3 Production"},
@@ -1626,6 +1653,7 @@ def build_trades_log() -> dict:
             {"key": "r5", "label": "R5 الفجوة النشطة", "label_en": "R5 Active Gap Fade"},
             {"key": "r4", "label": "R4 المحركان الموحدان", "label_en": "R4 Axis4 Dual Engine"},
             {"key": "m1", "label": "M1 الورقي", "label_en": "M1 Paper"},
+            {"key": "v3_hist", "label": "V3 تاريخي (Backtest)", "label_en": "V3 Historical (Backtest)"},
         ],
         "trades": rows[:2000],
     }
@@ -2072,7 +2100,7 @@ def main() -> int:
     ms_meta, tl_ms = build_metastock()
     paper_sec, tl_pr = build_paper_room()
     fwd, tl3 = build_forward()
-    trades_sec = build_trades_log()
+    trades_sec = build_trades_log(prod)
     system, tl4, alerts = build_system(sessions, prepare_mod)
 
     timeline = tl1 + tl2 + tl_ms + tl_pr + tl3 + tl4

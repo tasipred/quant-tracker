@@ -72,6 +72,7 @@
       tlogAlloc: "المخصص (ر.س)", tlogBuy: "سعر الشراء", tlogStop: "الوقف", tlogTarget: "الهدف / التفعيل", tlogExitPx: "سعر الخروج الفعلي",
       tlogReason: "سبب الخروج", tlogNetPct: "العائد الصافي %", tlogPnl: "الربح/الخسارة (ر.س)", tlogNoRows: "لا توجد صفقات مطابقة للفلتر",
       tlogNote: "ملاحظة: صفقات هازم الإنتاج مُستخرجة من سجل المجمع بمخصص افتراضي 1,000 ر.س لكل كمين وعمولة 0.310% (لا يوجد سجل وسيط منفصل لهازم) · صفقات V3 من v3_positions.json · المختبر الورقي من سجلات R5 وR4 وM1 المستقلة.",
+      tlogHist: "V3 تاريخي — Backtest (ليس ضمن الإجمالي الحي)", tlogBacktest: "تاريخي · Backtest", tlogHistNote: "صفقات V3 التاريخية من إعادة تشغيل الأرشيف (production.v3.backtest.trades) معروضة للمراجعة فقط؛ لا تدخل في بطاقة الإنتاج الفعلي ولا في الإجمالي الحي (Grand Total) ولا في المختبر الورقي.",
       refresh: "تحديث", signout: "خروج", langBtn: "EN", autoRefresh: "تحديث تلقائي", lastSync: "آخر مزامنة", sync: "مزامنة",
       liveBadge: "مباشر", liveUpdated: "آخر تحديث", liveError: "تعذّر التحديث",
       localMode: "وضع محلي — لم يُربط مستودع البيانات الخاص على GitHub بعد؛ البيانات من ملف محلي.",
@@ -254,6 +255,7 @@
       tlogAlloc: "Allocation (SAR)", tlogBuy: "Entry price", tlogStop: "Stop", tlogTarget: "Target / Trigger", tlogExitPx: "Actual exit price",
       tlogReason: "Exit reason", tlogNetPct: "Net return %", tlogPnl: "P&L (SAR)", tlogNoRows: "No trades match the filter",
       tlogNote: "Note: production Hazim trades are reconstructed from collector logs with a fixed 1,000 SAR notional per trap and 0.310% cost (no separate broker ledger) · V3 trades from v3_positions.json · lab paper from the independent R5, R4 and M1 ledgers.",
+      tlogHist: "V3 Historical — Backtest (excluded from live Grand Total)", tlogBacktest: "Historical · Backtest", tlogHistNote: "V3 historical trades from the archive replay (production.v3.backtest.trades) are shown for review only; they are NOT included in production, live lab or Grand Total statistics.",
       refresh: "Refresh", signout: "Sign out", langBtn: "ع", autoRefresh: "Auto-refresh", lastSync: "Last sync", sync: "Sync",
       liveBadge: "Live", liveUpdated: "Updated", liveError: "Update failed",
       localMode: "Local mode — GitHub private data repo is not configured yet; showing the local snapshot file.",
@@ -1469,7 +1471,7 @@
   function tradesHtml(dv) {
     const tr = dv.tr || {};
     const s = tr.summary || {};
-    const prod = s.production || {}, lab = s.lab || {}, grand = s.grand || { all: 0 };
+    const prod = s.production || {}, lab = s.lab || {}, grand = s.grand || { all: 0 }, hist = s.historical || {};
     const f = state.tradeLog || { strategy: "all", status: "all", q: "" };
     const all = tr.trades || [];
     const query = String(f.q || "").trim().toLowerCase();
@@ -1480,9 +1482,9 @@
       return true;
     });
     const stratBadge = x => {
-      const col = { v3_prod: "info", hazim_prod: "amber", r5: "good", r4: "violet", m1: "muted" }[x.strategy] || "muted";
+      const col = { v3_prod: "info", hazim_prod: "amber", r5: "good", r4: "violet", m1: "muted", v3_hist: "amber" }[x.strategy] || "muted";
       const label = state.lang === "ar" ? (x.strategy_label || x.strategy) : (x.strategy_label_en || x.strategy_label || x.strategy);
-      return badge(label, col) + (x.subbook ? ` <span class="small muted">${esc(x.subbook)}</span>` : "");
+      return badge(label, col) + (x.strategy === "v3_hist" ? ` ${badge(t("tlogBacktest"), "amber")}` : "") + (x.subbook ? ` <span class="small muted">${esc(x.subbook)}</span>` : "");
     };
     const sumCard = (title, m, ico) => `<div class="card"><div class="card-head bordered"><div><div class="card-title">${icon(ico)}${esc(title)}</div></div><span class="chip-row">${badge(t("tlogOpen") + " " + nf(m.open, 0), "info")}${badge(t("tlogClosed") + " " + nf(m.closed, 0), "muted")}</span></div><div class="card-body"><div class="stat-strip">
       <div class="stat"><div class="stat-label">${esc(t("tlogOpen"))} / ${esc(t("tlogClosed"))}</div><div class="stat-value">${nf(m.open, 0)} / ${nf(m.closed, 0)}</div></div>
@@ -1515,6 +1517,7 @@
       ${sumCard(t("tlogLab"), lab, "flask")}
     </div>
     <div class="section">${sumCard(t("tlogGrand"), grand, "award")}</div>
+    <div class="section">${sumCard(t("tlogHist"), hist, "layers")}<div class="note mt12">${icon("info")}<span>${esc(t("tlogHistNote"))}</span></div></div>
     <div class="section card"><div class="card-head bordered"><div><div class="card-title">${icon("search")}${esc(t("tlogTitle"))}</div></div><span class="chip-row">${badge(t("tlogStrategy") + ": " + (state.lang === "ar" ? ((strategies.find(z => z.key === f.strategy) || {}).label || f.strategy) : ((strategies.find(z => z.key === f.strategy) || {}).label_en || f.strategy)), "info")}</span></div><div class="card-body"><div class="flex between center wrap gap10">
       <div class="seg">${stratBtns}</div>
       <div class="seg">${statusBtns}</div>

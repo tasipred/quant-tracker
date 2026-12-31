@@ -180,23 +180,28 @@ class TestSnapshot(unittest.TestCase):
     def test_trades_log_unified_summary_and_sources(self):
         tl = self.d.get("trades_log") or {}
         s = tl.get("summary") or {}
-        for k in ("production", "lab", "grand"):
+        for k in ("production", "lab", "grand", "historical"):
             self.assertIn(k, s)
             for f in ("open", "closed", "win_rate_pct", "profit_factor", "net_sar"):
                 self.assertIn(f, s[k])
         self.assertEqual(s["grand"]["open"], s["production"]["open"] + s["lab"]["open"])
         self.assertEqual(s["grand"]["closed"], s["production"]["closed"] + s["lab"]["closed"])
+        # historical V3 backtest is separate and excluded from live Grand Total
+        self.assertEqual(s["historical"]["closed"], 37)
+        self.assertEqual(s["historical"]["open"], 0)
         trades = tl.get("trades") or []
-        self.assertGreaterEqual(len(trades), 10)
+        self.assertGreaterEqual(len(trades), 47)
         keys = {t.get("strategy") for t in trades}
-        self.assertTrue({"v3_prod", "hazim_prod", "m1"} <= keys)
-        for k in ("v3_prod", "hazim_prod", "r5", "r4", "m1"):
+        self.assertTrue({"v3_prod", "hazim_prod", "m1", "v3_hist"} <= keys)
+        self.assertEqual(sum(1 for t in trades if t.get("strategy") == "v3_hist"), 37)
+        self.assertNotIn("v3_hist", {t.get("strategy") for t in trades if t.get("group") in ("production", "lab")})
+        for k in ("v3_prod", "hazim_prod", "r5", "r4", "m1", "v3_hist"):
             self.assertIn(k, tl.get("by_strategy") or {})
         order = [(t.get("entry_date") or "", t.get("entry_time") or "") for t in trades]
         self.assertEqual(order, sorted(order, reverse=True))
         for t in trades:
             self.assertIn(t.get("status"), ("open", "closed"))
-            self.assertIn(t.get("strategy"), ("v3_prod", "hazim_prod", "r5", "r4", "m1"))
+            self.assertIn(t.get("strategy"), ("v3_prod", "hazim_prod", "r5", "r4", "m1", "v3_hist"))
             if t.get("status") == "closed":
                 self.assertIsNotNone(t.get("net_pct"))
                 self.assertIsNotNone(t.get("pnl"))
