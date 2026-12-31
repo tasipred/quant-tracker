@@ -153,6 +153,44 @@ def next_trading_day(day: str) -> str:
     return (d + timedelta(days=1)).strftime("%Y-%m-%d")
 
 
+SESSION_COMPLETE_CUTOFF_SEC = 15 * 3600 + 12 * 60
+QUOTES_COMPLETE_AFTER = "15:10:00"
+
+
+def session_is_completed(s: dict | None, now: datetime | None = None) -> bool:
+    """True when a session is finished and safe to use as the latest close.
+
+    Past sessions rely on the archive's core_complete flag. Today's session stays
+    in progress until 15:12:00 Riyadh unless its quotes already extend past
+    15:10:00 (closing auction prints).
+    """
+    if not s:
+        return False
+    day = str(s.get("date") or "")
+    if not day:
+        return False
+    now = now or now_r()
+    today = now.strftime("%Y-%m-%d")
+    if day > today:
+        return False
+    if day < today:
+        return bool(s.get("core_complete"))
+    now_sec = now.hour * 3600 + now.minute * 60 + now.second
+    if now_sec > SESSION_COMPLETE_CUTOFF_SEC:
+        return bool(s.get("core_complete") or s.get("quotes_rows"))
+    last_date = str(s.get("last_date") or day)
+    last_time = str(s.get("last_time") or "")
+    return last_date == day and last_time > QUOTES_COMPLETE_AFTER
+
+
+def last_completed_session(sessions: list[dict], now: datetime | None = None) -> dict | None:
+    now = now or now_r()
+    for s in reversed(sessions):
+        if session_is_completed(s, now):
+            return s
+    return None
+
+
 def next_open_datetime(now: datetime) -> tuple[str | None, datetime | None]:
     """Next scheduled open (09:28 Riyadh). None if a session window is currently open."""
     if is_trading_day(now):
@@ -497,6 +535,8 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
     timeline = []
     latest = sessions[-1] if sessions else None
     latest_day = latest["date"] if latest else None
+    completed = last_completed_session(sessions, now_r())
+    plan_day = completed["date"] if completed else None
     seg_by_day = {}
     for d in split.get("train_days", []):
         seg_by_day[d] = "train"
@@ -586,23 +626,31 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
             names = {}
     feats = build_latest_features(prepare_mod, latest_day, names) if latest_day else None
     uni = universe_payload(feats, constants, champion_spec, latest_day) if latest_day else {"available": False, "rows": []}
+    # The next-session plan is always derived from the last COMPLETED close.
+    # During a live session that is yesterday's close; after 15:12 it is today's.
+    plan_feats = feats if plan_day == latest_day else (
+        build_latest_features(prepare_mod, plan_day, names) if plan_day else None)
+    plan_uni = uni if plan_day == latest_day else (
+        universe_payload(plan_feats, constants, champion_spec, plan_day) if plan_day else {"available": False, "rows": []})
 
     # compare replay picks against official open picks (integrity)
-    replay_syms = [p["sym"] for p in uni.get("v3_picks", [])]
-    # Official picks for the latest session come from the saved live V3 positions (entry_date == latest_day);
+    replay_syms = [p["sym"] for p in plan_uni.get("v3_picks", [])]
+    # Official picks for the completed replay session come from saved live V3 positions (entry_date == plan_day);
     # fall back to the historical backtest report for older sessions.
-    official_open = [p for p in live_positions if str(p.get("entry_date")) == str(latest_day)]
-    if not official_open:
-        official_open = full.get(f"open_picks_{str(latest_day).replace('-', '_')}") or []
-    if not official_open:
-        official_open = full.get("open_plans_without_exit_yet") or []
+    official_open = []
+    if plan_day:
+        official_open = [p for p in live_positions if str(p.get("entry_date")) == str(plan_day)]
+        if not official_open:
+            official_open = full.get(f"open_picks_{str(plan_day).replace('-', '_')}") or []
+        if not official_open:
+            official_open = full.get("open_plans_without_exit_yet") or []
     official_open_syms = [str(p.get("sym")) for p in official_open if isinstance(p, dict)]
 
     # Hazim candidates for the next session
     hazim_mod = engine_mods.get("hazim")
     hazim_cands, hazim_prev = [], None
-    next_day = next_trading_day(latest_day) if latest_day else None
-    if hazim_mod is not None and latest_day:
+    next_day = next_trading_day(plan_day) if plan_day else None
+    if hazim_mod is not None and plan_day and next_day:
         try:
             cands, prev = hazim_mod.build_candidates(DATA_DIR, next_day, names, trap_pct=0.25, top_n=10)
             hazim_prev = prev
@@ -728,8 +776,9 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
             },
             "planned_for_next_session": {
                 "session_date": next_day,
-                "source": f"replay of {latest_day} 15:11:30 features (not yet live orders)",
-                "picks": uni.get("v3_picks", []),
+                "source": (f"replay of {plan_day} 15:11:30 features (not yet live orders)"
+                           if plan_day else None),
+                "picks": plan_uni.get("v3_picks", []),
                 "matches_official_open_picks": (sorted(replay_syms) == sorted(official_open_syms)) if official_open_syms else None,
             },
         },
