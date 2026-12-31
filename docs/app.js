@@ -956,7 +956,7 @@
   function m1PaperCardHtml(dv) {
     const m = (dv.prod && dv.prod.m1_paper) || {};
     const met = m.metrics || {};
-    const open = m.open_positions || [];
+    const open = (m.open_positions || []).slice().sort((a, b) => String(b.entry_date || "").localeCompare(String(a.entry_date || "")) || String(b.entry_time || "").localeCompare(String(a.entry_time || "")));
     const closed = m.closed_positions || [];
     const sessions = m.sessions_evaluated || 0, target = m.target_sessions || 10;
     const pct = Math.min(100, (sessions / target) * 100);
@@ -989,10 +989,13 @@
   // ------------------------------------------------------------------ production tab
   function productionHtml(dv) {
     const v3 = dv.v3, v3b = dv.v3b, consts = v3.constants || {};
-    const picks = dv.picks, livePos = v3.live?.positions || [], q = v3.planned_for_next_session?.session_date || "—";
+    const picks = dv.picks, q = v3.planned_for_next_session?.session_date || "—";
+    const livePos = (v3.live?.positions || []).slice().sort((a, b) => String(b.entry_date || "").localeCompare(String(a.entry_date || "")) || String(b.id || "").localeCompare(String(a.id || "")));
     const haz = dv.haz, hc = haz.candidates || [];
     const eqPts = v3b.equity_curve || [], daily = v3b.daily || [];
-    const tradeRows = (v3b.trades || []).filter(x => state.tradesFilter === "all" ? true : state.tradesFilter === "wins" ? (x.pnl_net || 0) > 0 : (x.pnl_net || 0) <= 0);
+    // Always show newest trades first in the production historical ledger.
+    const tradeRows = (v3b.trades || []).filter(x => state.tradesFilter === "all" ? true : state.tradesFilter === "wins" ? (x.pnl_net || 0) > 0 : (x.pnl_net || 0) <= 0)
+      .slice().sort((a, b) => String(b.entry_date || "").localeCompare(String(a.entry_date || "")) || String(b.exit_date || "").localeCompare(String(a.exit_date || "")) || String(b.sym || "").localeCompare(String(a.sym || "")));
     const arms = v3b.arm_hits || {};
     const armParts = [["arm1_ask_vacuum", "فراغ العروض · Ask Vacuum", "#22d3ee"], ["arm2_auction_peak", "نفضة القمة · Auction Peak", "#a78bfa"], ["arm3_institutional_flow", "التدفق المؤسسي · Inst. Flow", "#34d399"], ["arm4_revived_book", "إحياء الدفتر · Revived Book", "#fbbf24"]].map(([k, lab, c]) => ({ label: lab, value: arms[k]?.n ?? arms[k] ?? 0, color: c }));
     const exits = v3b.exit_reasons || {};
@@ -1333,7 +1336,7 @@
     if (!p.exists) {
       return `${alertsHtml(dv)}<div class="section-head"><div><h2 class="section-title">${icon("award")}${esc(t("paperTitle"))}<span class="en">LIVE PAPER ROOM</span></h2><div class="section-sub">${esc(t("paperSub"))}</div></div></div><div class="empty">${icon("award")}<b>${esc(t("paperNoData"))}</b></div>`;
     }
-    const open = p.open_positions || [], ct = p.closed_today || [], cr = p.closed_recent || [], daily = p.daily || [], books = p.books || {}, cash = p.cash || {};
+    const open = (p.open_positions || []).slice().sort((a, b) => String(b.entry_date || "").localeCompare(String(a.entry_date || "")) || String(b.entry_time || "").localeCompare(String(a.entry_time || ""))), ct = p.closed_today || [], cr = p.closed_recent || [], daily = p.daily || [], books = p.books || {}, cash = p.cash || {};
     const unrPct = p.invested > 0 ? p.unrealized_pnl / p.invested * 100 : 0;
     const bookCard = (bk, label, ico) => {
       const b = books[bk] || {};
@@ -1359,7 +1362,7 @@
     const crRows = cr.length ? cr.map(closedRow).join("") : `<tr><td colspan="8"><div class="small muted" style="padding:6px 2px">${esc(t("paperNoClosed"))}</div></td></tr>`;
     const dailyRows = daily.slice().reverse().map(d => `<tr><td class="mono nowrap">${esc(d.date)}</td><td class="tnum">${nf(d.cash, 2)}</td><td class="tnum">${nf(d.market_value, 2)}</td><td class="tnum">${nf(d.equity, 2)}</td><td class="tnum ${clsOf(d.realized_cum)}">${sgn(d.realized_cum, 2)}</td><td class="tnum ${clsOf(d.unrealized)}">${sgn(d.unrealized, 2)}</td><td class="tnum ${clsOf(d.total_pnl)}">${sgn(d.total_pnl, 2)}</td><td class="tnum">${nf(d.open_positions, 0)}</td></tr>`).join("");
     const r4 = p.r4_axis4 || {};
-    const r4Open = r4.open_positions || [], r4Closed = r4.closed_recent || [], r4C = r4.counts || {};
+    const r4Open = (r4.open_positions || []).slice().sort((a, b) => String(b.entry_date || "").localeCompare(String(a.entry_date || "")) || String(b.entry_time || "").localeCompare(String(a.entry_time || ""))), r4Closed = r4.closed_recent || [], r4C = r4.counts || {};
     const r4Book = b => b === "GAP_IDLE" ? t("r4BookGap") : t("r4BookM1");
     const r4OpenRows = r4Open.length ? r4Open.map(x => `<tr>
       <td>${badge(r4Book(x.book), x.book === "GAP_IDLE" ? "amber" : "info")}</td>
@@ -1397,7 +1400,7 @@
       </div>
     </div>`;
     const r5 = p.r5_gap || {};
-    const r5Open = r5.open_positions || [], r5Closed = r5.closed_recent || [];
+    const r5Open = (r5.open_positions || []).slice().sort((a, b) => String(b.entry_date || "").localeCompare(String(a.entry_date || "")) || String(b.entry_time || "").localeCompare(String(a.entry_time || ""))), r5Closed = r5.closed_recent || [];
     const r5OpenRows = r5Open.length ? r5Open.map(x => `<tr>
       <td><span class="sym">${esc(x.sym)}</span></td><td class="small">${esc(x.name || "")}</td>
       <td class="small mono ltr">${esc(x.entry_date || "")} ${esc(x.entry_time || "")}</td>
