@@ -131,9 +131,9 @@ class TestSiteAssets(unittest.TestCase):
 
     def test_v3_shooting_star_box_ui(self):
         for needle in ("رصد درع الشهاب الدفتري (Round 43 — مقارنة صامتة)",
-                       "V3 الكامل (الأصلي)", "V3 النظيف (بدون شهاب)",
+                       "V3 الكامل (الأصلي)", "V3 النظيف (بدون الشهاب الدفتري — Round 43)",
                        "Book Shooting Star shield monitor (Round 43 — silent comparison)",
-                       "Full V3 (original)", "Clean V3 (no shooting star)",
+                       "Full V3 (original)", "Clean V3 (no Book Shooting Star — Round 43)",
                        "v3SSBoxTitle", "v3_shooting_star", "v3-ss-box"):
             self.assertIn(needle, self.app)
         self.assertIn(".v3-ss-box", self.styles)
