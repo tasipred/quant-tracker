@@ -1431,7 +1431,10 @@ def build_r5_gap_paper() -> dict:
             "slots_total": slots, "slot_size": slot_size, "slots_used": 0, "slots_free": slots, "slots_spendable": slots,
             "identity_ok": True, "open_positions": [], "closed_recent": [], "closed_today": [], "daily": [],
             "sessions": [], "counts": {"open": 0, "closed": 0}, "last_session": {},
-            "forward_test": build_r5_forward_gate([], [])}
+            "forward_test": build_r5_forward_gate([], []),
+            "observation_branches": {k: {"signals": 0, "closed": 0, "open": 0, "win_rate_pct": None,
+                                         "profit_factor": None, "net_pnl": 0.0}
+                                     for k in ("vol_ratio_elite", "vol_asym_balanced", "golden_combo")}}
     if not path.exists():
         return base
     st = read_json(path, {}) or {}
@@ -1451,6 +1454,7 @@ def build_r5_gap_paper() -> dict:
             "entry": r(p.get("entry"), 4), "slot": r(p.get("slot"), 2), "qty": p.get("qty"), "invested": r(p.get("invested"), 2),
             "gap": r(p.get("gap"), 3), "prev_close": r(p.get("prev_close"), 4), "prev_aucj": r(p.get("prev_aucj"), 4),
             "prev_askwall": pa, "liq_45k_ok": (bool(liq_ok) if liq_ok is not None else None),
+            "vol_ratio_on_id": r(p.get("vol_ratio_on_id"), 4), "vol_asym_prev": r(p.get("vol_asym_prev"), 4),
             "target": r(p.get("target"), 4), "stop_initial": r(p.get("stop_initial"), 4), "stop": r(p.get("stop"), 4),
             "status": p.get("status"), "exit_date": p.get("exit_date"), "exit_time": p.get("exit_time"),
             "exit_price": r(p.get("exit_price"), 4), "exit_bid": r(p.get("exit_bid"), 4), "exit_last": r(p.get("exit_last"), 4),
@@ -1487,6 +1491,40 @@ def build_r5_gap_paper() -> dict:
     closed_today = [p for p in closed if p.get("exit_date") == today]
     daily = sorted([d for d in (st.get("daily") or []) if isinstance(d, dict)], key=lambda x: x.get("date") or "")
     sessions = sorted([s for s in (st.get("sessions") or []) if isinstance(s, dict)], key=lambda x: x.get("date") or "")
+
+    def _obs_branch(pred) -> dict:
+        sub = [p for p in positions if pred(p)]
+        closed_b = [p for p in sub if p.get("status") == "closed"]
+        open_b = [p for p in sub if p.get("status") == "open"]
+        pnls = [float(p.get("net_pnl") or 0.0) for p in closed_b]
+        wins = sum(1 for x in pnls if x > 0)
+        losses = sum(1 for x in pnls if x < 0)
+        gp = sum(x for x in pnls if x > 0)
+        gl = -sum(x for x in pnls if x < 0)
+        if gl > 0:
+            pf = round(gp / gl, 3)
+        elif gp > 0:
+            pf = 999.0
+        else:
+            pf = None
+        return {"signals": len(sub), "closed": len(closed_b), "open": len(open_b),
+                "win_rate_pct": round(wins / len(pnls) * 100.0, 2) if pnls else None,
+                "profit_factor": pf, "net_pnl": round(sum(pnls), 2),
+                "realized_pnl": round(sum(pnls), 2),
+                "unrealized_pnl": round(sum(float(p.get("unrealized_sar") or 0.0) for p in open_b), 2)}
+
+    def _ratio_val(p):
+        return p.get("vol_ratio_on_id")
+
+    def _asym_val(p):
+        return p.get("vol_asym_prev")
+
+    obs_branches = {
+        "vol_ratio_elite": _obs_branch(lambda p: _ratio_val(p) is not None and float(_ratio_val(p)) >= 0.673),
+        "vol_asym_balanced": _obs_branch(lambda p: _asym_val(p) is not None and float(_asym_val(p)) <= 0.0),
+        "golden_combo": _obs_branch(lambda p: _ratio_val(p) is not None and _asym_val(p) is not None
+                                    and float(_ratio_val(p)) >= 0.673 and float(_asym_val(p)) <= 0.0),
+    }
     return {
         "exists": True, "paper_only": True, "orders": False, "telegram": False, "updated": st.get("updated"),
         "created": st.get("created"), "ledger": "~/quant/v2/run/r5_gap_paper.json", "model": st.get("model") or base["model"],
@@ -1499,6 +1537,7 @@ def build_r5_gap_paper() -> dict:
         "daily": daily, "sessions": sessions[-60:], "counts": {"open": len(openp), "closed": len(closed)},
         "last_session": (sessions[-1] if sessions else {}),
         "forward_test": build_r5_forward_gate(positions, sessions),
+        "observation_branches": obs_branches,
     }
 
 

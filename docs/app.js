@@ -69,6 +69,7 @@
       r5FwdWr: "نسبة الفوز التراكمية", r5FwdPf: "معامل الربح التراكمي", r5FwdNet: "صافي الربح المغلق",
       r5FwdGate: "بوابة الأمان: WR ≥ 75% · PF ≥ 1.80 · صافي ربح موجب", r5FwdStart: "بداية الاختبار: 2027-01-03",
       r5FwdCollecting: "قيد الاختبار الأمامي — لم تكتمل البوابة بعد", r5FwdReady: "✅ جاهز للترقية إلى الإنتاج الفعلي (تفعيل تيليجرام)",
+      r5ObsTitle: "أداء الفروع المرصودة حياً (Round 22 — رصد صامت بلا تغيير للدخول)", r5ObsElite: "النخبة الليلية (vol_ratio ≥ 0.673)", r5ObsBalanced: "المتوازنة (vol_asym ≤ 0)", r5ObsGolden: "الدمج الذهبي (كلاهما معاً)", r5ObsSignals: "إشارات", r5ObsClosed: "مغلقة",
       nav_trades: "سجل الصفقات", tlogTitle: "سجل الصفقات الشامل (#trades)", tlogSub: "كل الصفقات من الإنتاج الفعلي والمختبر الورقي الحي — مرتبة من الأحدث للأقدم · الإحصائيات بعد العمولات",
       tlogProd: "الإنتاج الفعلي (V3 + هازم الصانع)", tlogLab: "المختبر الورقي الحي (R5 + R4_Axis4 + M1)", tlogGrand: "الإجمالي الكلي (Grand Total)",
       tlogOpen: "مفتوحة", tlogClosed: "مغلقة", tlogWr: "نسبة الصفقات الرابحة", tlogPf: "معامل الربح", tlogNet: "صافي الربح (ر.س)",
@@ -268,6 +269,7 @@
       r5FwdWr: "Cumulative win rate", r5FwdPf: "Cumulative profit factor", r5FwdNet: "Closed net P&L",
       r5FwdGate: "Safety gate: WR ≥ 75% · PF ≥ 1.80 · positive net P&L", r5FwdStart: "Test start: 2027-01-03",
       r5FwdCollecting: "Forward testing — gate not yet met", r5FwdReady: "✅ Ready to promote to live production (enable Telegram)",
+      r5ObsTitle: "Live observation branches (Round 22 — silent monitor, no entry change)", r5ObsElite: "Overnight elite (vol_ratio ≥ 0.673)", r5ObsBalanced: "Balanced (vol_asym ≤ 0)", r5ObsGolden: "Golden combo (both)", r5ObsSignals: "Signals", r5ObsClosed: "Closed",
       nav_trades: "Trades Log", tlogTitle: "Comprehensive Trades Log (#trades)", tlogSub: "All trades from production and live lab paper sleeves — newest to oldest · statistics after commissions",
       tlogProd: "Production (V3 + Hazim Al-Sane)", tlogLab: "Live Lab Paper (R5 + R4_Axis4 + M1)", tlogGrand: "Grand Total",
       tlogOpen: "Open", tlogClosed: "Closed", tlogWr: "Winning trades %", tlogPf: "Profit factor", tlogNet: "Net P&L (SAR)",
@@ -1510,6 +1512,29 @@
         <div class="r5-fwd-stat"><div class="l">${esc(t("r5Closed"))}</div><div class="v">${nf(r5Fwd.closed_trades, 0)}</div></div>
       </div>
     </div>`;
+    const r5Obs = r5.observation_branches || {};
+    const r5ObsItem = (key, label, cls) => {
+      const b = r5Obs[key] || {};
+      const pf = b.profit_factor == null ? "—" : (Number(b.profit_factor) >= 999 ? "999*" : nf(b.profit_factor, 2));
+      const wr = b.win_rate_pct == null ? "—" : nf(b.win_rate_pct, 1) + "%";
+      return `<div class="r5-obs-item ${cls}">
+        <div class="r5-obs-name">${esc(label)}</div>
+        <div class="r5-obs-vals">
+          <span>${esc(t("r5ObsSignals"))}: <b class="mono ltr">${nf(b.signals, 0)}</b></span>
+          <span>${esc(t("r5ObsClosed"))}: <b class="mono ltr">${nf(b.closed, 0)}</b></span>
+          <span>WR: <b class="mono ltr">${wr}</b></span>
+          <span>PF: <b class="mono ltr">${pf}</b></span>
+          <span>${esc(t("r5FwdNet"))}: <b class="mono ltr ${clsOf(b.net_pnl)}">${sgn(b.net_pnl, 2)}</b></span>
+        </div></div>`;
+    };
+    const r5ObsHtml = `<div class="r5-obs">
+      <div class="r5-obs-title">${icon("activity")}${esc(t("r5ObsTitle"))}</div>
+      <div class="r5-obs-grid">
+        ${r5ObsItem("vol_ratio_elite", t("r5ObsElite"), "elite")}
+        ${r5ObsItem("vol_asym_balanced", t("r5ObsBalanced"), "balanced")}
+        ${r5ObsItem("golden_combo", t("r5ObsGolden"), "golden")}
+      </div>
+    </div>`;
     const r5Open = (r5.open_positions || []).slice().sort((a, b) => String(b.entry_date || "").localeCompare(String(a.entry_date || "")) || String(b.entry_time || "").localeCompare(String(a.entry_time || ""))), r5Closed = r5.closed_recent || [];
     const r5OpenRows = r5Open.length ? r5Open.map(x => `<tr>
       <td><span class="sym">${esc(x.sym)}</span></td><td class="small">${esc(x.name || "")}</td>
@@ -1529,6 +1554,7 @@
         <span class="chip-row">${badge(t("r5PaperOnly"), "violet", "lock")}${badge(`${t("paperUpdated")}: ${r5.updated || "—"}`, "info", "clock")}${badge(r5.identity_ok ? "accounting ✓" : "check accounting", r5.identity_ok ? "good" : "warn")}</span></div>
       <div class="card-body">
         ${r5FwdHtml}
+        ${r5ObsHtml}
         ${r5.exists ? `<div class="stat-strip mb12">
           <div class="stat"><div class="stat-label">${esc(t("r5Capital"))}</div><div class="stat-value">${nf(r5.capital, 0)} <span class="small">SAR</span></div></div>
           <div class="stat"><div class="stat-label">${esc(t("r5Slots"))}</div><div class="stat-value">${nf(r5.slots_used, 0)} / ${nf(r5.slots_total, 0)} <span class="small">(${esc(t("r5SlotSize"))} ${nf(r5.slot_size, 0)})</span></div></div>

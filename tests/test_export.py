@@ -217,6 +217,12 @@ class TestSnapshot(unittest.TestCase):
         self.assertEqual((ft.get("thresholds") or {}).get("profit_factor"), 1.80)
         self.assertEqual(set((ft.get("checks") or {}).keys()), {"sessions", "win_rate", "profit_factor", "positive_net"})
         self.assertIs(ft.get("ready"), all((ft.get("checks") or {}).values()))
+        # Round 22 silent observation branches (no entry-rule change)
+        obs = r5.get("observation_branches") or {}
+        self.assertEqual(set(obs.keys()), {"vol_ratio_elite", "vol_asym_balanced", "golden_combo"})
+        for b in obs.values():
+            for k in ("signals", "closed", "win_rate_pct", "profit_factor", "net_pnl"):
+                self.assertIn(k, b)
         for p in (r5.get("open_positions") or []):
             self.assertEqual(p.get("book"), "R5_GAP")
             self.assertEqual(p.get("liq_45k_ok"), True)

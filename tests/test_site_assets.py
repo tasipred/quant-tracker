@@ -92,6 +92,15 @@ class TestSiteAssets(unittest.TestCase):
         self.assertIn(".r5-fwd", self.styles)
         self.assertIn(".r5-fwd-meter", self.styles)
         self.assertIn("prev_askwall", self.app)
+        # Round 22 silent observation branches row inside the R5 card
+        for needle in ("النخبة الليلية (vol_ratio ≥ 0.673)", "المتوازنة (vol_asym ≤ 0)",
+                       "الدمج الذهبي (كلاهما معاً)", "Overnight elite (vol_ratio ≥ 0.673)",
+                       "Balanced (vol_asym ≤ 0)", "Golden combo (both)"):
+            self.assertIn(needle, self.app)
+        for needle in ("observation_branches", "r5-obs", "golden_combo", "vol_asym_balanced", "vol_ratio_elite"):
+            self.assertIn(needle, self.app)
+        self.assertIn(".r5-obs", self.styles)
+        self.assertIn(".r5-obs-grid", self.styles)
 
     def test_security_hygiene_in_frontend(self):
         # token kept in browser storage only; never appended to arbitrary URLs
