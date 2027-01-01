@@ -208,6 +208,7 @@ class TestSnapshot(unittest.TestCase):
         self.assertEqual(float(r5.get("slot_size") or 0), 2000.0)
         self.assertIn("r5_gap_paper.json", str(r5.get("ledger") or ""))
         self.assertIs(r5.get("identity_ok"), True)
+        self.assertIn("+1.50%", str(((r5.get("config") or {}).get("exits") or {}).get("target") or ""))
         # forward-test readiness counter (R5_Liq45k, start 2027-01-03, 10 sessions, WR>=75, PF>=1.80, net>0)
         ft = r5.get("forward_test") or {}
         self.assertEqual(ft.get("start_date"), "2027-01-03")

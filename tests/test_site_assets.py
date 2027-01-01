@@ -92,6 +92,8 @@ class TestSiteAssets(unittest.TestCase):
         self.assertIn(".r5-fwd", self.styles)
         self.assertIn(".r5-fwd-meter", self.styles)
         self.assertIn("prev_askwall", self.app)
+        self.assertIn("هدف +1.50%", self.app)
+        self.assertIn("target +1.50%", self.app)
         # Round 22 silent observation branches row inside the R5 card
         for needle in ("النخبة الليلية (vol_ratio ≥ 0.673)", "المتوازنة (vol_asym ≤ 0)",
                        "الدمج الذهبي (كلاهما معاً)", "Overnight elite (vol_ratio ≥ 0.673)",
