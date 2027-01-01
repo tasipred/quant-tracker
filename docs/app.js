@@ -49,6 +49,7 @@
       paperPaperOnly: "ورقي فقط — بلا أوامر حقيقية", paperUpdated: "آخر تحديث للسجل", paperEquity: "قيمة المحفظة الحالية", paperCash: "الكاش الحر", paperInvested: "المبلغ المستثمر",
       paperUnrealized: "ربح/خسارة غير محققة", paperRealized: "صافي الربح المحقق", paperTotalPnl: "إجمالي صافي الربح/الخسارة", paperReturn: "العائد على 20k",
       paperBooks: "توزيع المحافظ الورقية", paperBookV3: "V3 Operations Room — ورقي", paperBookHazim: "هازم الصانع — ورقي", paperCapital: "رأس المال", paperOpenCount: "مراكز مفتوحة", paperClosedCount: "صفقات مغلقة",
+      v3SSBoxTitle: "رصد درع الشهاب الدفتري (Round 43 — مقارنة صامتة)", v3SSBoxSub: "Book Shooting Star 30m (13:30–15:00) — رصد فقط · قواعد دخول/خروج V3 الورقي دون تغيير", v3SSFull: "V3 الكامل (الأصلي)", v3SSClean: "V3 النظيف (بدون شهاب)", v3SSTrades: "صفقات", v3SSWr: "نسبة الفوز", v3SSPf: "معامل الربح PF", v3SSNet: "صافي الربح", v3SSDd: "أقصى تراجع", v3SSExcluded: "مستبعد (شهاب)", v3SSUnknown: "غير مصنّف",
       paperOpenTitle: "المراكز الورقية المفتوحة الآن", paperOpenSub: "التقييم اللحظي على آخر سعر · التنفيذ الفعلي للخروج على bid الحقيقي", paperNoOpen: "لا توجد مراكز مفتوحة حالياً",
       paperClosedTodayTitle: "صفقات مغلقة اليوم", paperNoClosedToday: "لا صفقات مغلقة اليوم بعد", paperClosedRecentTitle: "آخر الصفقات المغلقة",
       paperCurveTitle: "منحنى نمو المحفظة التراكمي (Cumulative Net P&L)", paperCurveSub: "يومياً بالريال — إجمالي المحقق + غير المحقق", paperDailyTitle: "سجل المحفظة اليومي",
@@ -251,6 +252,7 @@
       paperPaperOnly: "Paper only — no real orders", paperUpdated: "Ledger updated", paperEquity: "Current equity", paperCash: "Free cash", paperInvested: "Invested",
       paperUnrealized: "Unrealized P&L", paperRealized: "Realized net P&L", paperTotalPnl: "Total net P&L", paperReturn: "Return on 20k",
       paperBooks: "Paper wallet breakdown", paperBookV3: "V3 Operations Room — paper", paperBookHazim: "Hazim Al-Sane — paper", paperCapital: "Capital", paperOpenCount: "Open positions", paperClosedCount: "Closed trades",
+      v3SSBoxTitle: "Book Shooting Star shield monitor (Round 43 — silent comparison)", v3SSBoxSub: "Book Shooting Star 30m (13:30–15:00) — observation only · paper V3 entry/exit rules unchanged", v3SSFull: "Full V3 (original)", v3SSClean: "Clean V3 (no shooting star)", v3SSTrades: "Trades", v3SSWr: "Win rate", v3SSPf: "Profit factor PF", v3SSNet: "Net profit", v3SSDd: "Max drawdown", v3SSExcluded: "Excluded (shooting star)", v3SSUnknown: "Unclassified",
       paperOpenTitle: "Open paper positions (live)", paperOpenSub: "Marked at latest last · exits execute at real bid", paperNoOpen: "No open positions right now",
       paperClosedTodayTitle: "Closed today", paperNoClosedToday: "No closed trades today yet", paperClosedRecentTitle: "Recent closed trades",
       paperCurveTitle: "Cumulative portfolio growth (Cumulative Net P&L)", paperCurveSub: "Daily, in SAR — realized + unrealized", paperDailyTitle: "Daily portfolio history",
@@ -1478,6 +1480,25 @@
     }
     const open = (p.open_positions || []).slice().sort((a, b) => String(b.entry_date || "").localeCompare(String(a.entry_date || "")) || String(b.entry_time || "").localeCompare(String(a.entry_time || ""))), ct = p.closed_today || [], cr = p.closed_recent || [], daily = p.daily || [], books = p.books || {}, cash = p.cash || {};
     const unrPct = p.invested > 0 ? p.unrealized_pnl / p.invested * 100 : 0;
+    const v3SSBox = (ss) => {
+      if (!ss || !ss.exists) return "";
+      const f = ss.full || {}, c = ss.clean || {};
+      const pfTxt = x => (x.pf == null ? "—" : (x.pf >= 999 ? "∞" : nf(x.pf, 2)));
+      const wrTxt = x => (x.win_rate_pct == null ? "—" : nf(x.win_rate_pct, 1) + "%");
+      const col = (title, x, cls) => `<div class="v3-ss-col ${cls}"><div class="v3-ss-col-title">${esc(title)}</div>
+        <div class="v3-ss-metrics">
+          <span>${esc(t("v3SSTrades"))}: <b>${nf(x.trades, 0)}</b></span>
+          <span>${esc(t("v3SSWr"))}: <b>${wrTxt(x)}</b></span>
+          <span>${esc(t("v3SSPf"))}: <b>${pfTxt(x)}</b></span>
+          <span>${esc(t("v3SSNet"))}: <b class="${clsOf(x.net_pnl)}">${sgn(x.net_pnl, 2)}</b> <small>SAR</small></span>
+          <span>${esc(t("v3SSDd"))}: <b>${nf(x.max_dd_sar, 2)}</b> <small>SAR</small></span>
+        </div></div>`;
+      return `<div class="v3-ss-box">
+        <div class="v3-ss-head"><b>${icon("shield")}${esc(t("v3SSBoxTitle"))}</b><span class="hint">${esc(t("v3SSBoxSub"))}</span></div>
+        <div class="v3-ss-grid">${col(t("v3SSFull"), f, "full")}${col(t("v3SSClean"), c, "clean")}</div>
+        <div class="v3-ss-foot"><span>${esc(t("v3SSExcluded"))}: <b>${nf(ss.excluded_trades, 0)}</b> (${esc(t("v3SSWr"))} ${nf(ss.excluded_wins, 0)})</span><span>${esc(t("v3SSUnknown"))}: ${nf(ss.unknown_trades, 0)}</span><span class="muted">${esc(ss.note || "")}</span></div>
+      </div>`;
+    };
     const bookCard = (bk, label, ico) => {
       const b = books[bk] || {};
       return `<div class="card"><div class="card-head bordered"><div><div class="card-title">${icon(ico)}${esc(label)}</div><div class="card-sub">${esc(t("paperCapital"))}: ${nf(b.capital, 0)} SAR</div></div><span class="chip-row">${badge(t("paperOpenCount") + ": " + nf(b.open_count, 0), "info")}${badge(t("paperClosedCount") + ": " + nf(b.closed_count, 0), "muted")}</span></div><div class="card-body"><div class="stat-strip">
@@ -1487,7 +1508,7 @@
         <div class="stat"><div class="stat-label">${esc(t("paperUnrealized"))}</div><div class="stat-value ${clsOf(b.unrealized_pnl)}">${sgn(b.unrealized_pnl, 2)}</div></div>
         <div class="stat"><div class="stat-label">${esc(t("paperTotalPnl"))}</div><div class="stat-value ${clsOf(b.total_pnl)}">${sgn(b.total_pnl, 2)}</div></div>
         <div class="stat"><div class="stat-label">${esc(t("paperReturn"))}</div><div class="stat-value ${clsOf(b.total_pnl)}">${sgn(b.total_pnl / (b.capital || 1) * 100, 2)}%</div></div>
-      </div></div></div>`;
+      </div>${bk === "V3" ? v3SSBox(p.v3_shooting_star) : ""}</div></div>`;
     };
     const openRows = open.length ? open.map(x => `<tr>
       <td>${badge(x.book || "", x.book === "V3" ? "info" : x.book === "Hazim" ? "amber" : "violet")}</td>

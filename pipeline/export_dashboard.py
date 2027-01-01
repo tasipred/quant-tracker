@@ -1603,6 +1603,44 @@ def build_depth_radar(target: int = 15) -> dict:
             "definition": "completed depth_MBP10_YYYY-MM-DD.jsonl with summary status=completed"}
 
 
+def _v3_closed_stats(rows: list[dict]) -> dict:
+    data = sorted([p for p in rows if isinstance(p, dict)], key=lambda x: (str(x.get("entry_date") or ""), str(x.get("sym") or "")))
+    n = len(data)
+    if n == 0:
+        return {"trades": 0, "wins": 0, "losses": 0, "win_rate_pct": None, "pf": None,
+                "net_pnl": 0.0, "max_dd_sar": 0.0, "max_dd_pct": 0.0}
+    pnl = [float(p.get("net_pnl") or 0.0) for p in data]
+    wins = sum(1 for x in pnl if x > 0); losses = sum(1 for x in pnl if x < 0)
+    gp = sum(x for x in pnl if x > 0); gl = -sum(x for x in pnl if x < 0)
+    pf = round(gp / gl, 3) if gl > 0 else (999.0 if gp > 0 else None)
+    equity = [10000.0]
+    for x in pnl:
+        equity.append(equity[-1] + x)
+    peak = -1e18; dd = 0.0
+    for e in equity:
+        peak = max(peak, e); dd = max(dd, peak - e)
+    return {"trades": n, "wins": wins, "losses": losses,
+            "win_rate_pct": round(wins / n * 100.0, 2) if n else None,
+            "pf": pf, "net_pnl": round(sum(pnl), 2),
+            "max_dd_sar": round(dd, 2), "max_dd_pct": round(dd / 10000.0 * 100.0, 2)}
+
+
+def build_v3_shooting_star(positions: list[dict]) -> dict:
+    """Round 43 silent observation: full V3 paper closed trades vs clean V3 (no Book Shooting Star)."""
+    closed = [p for p in positions if isinstance(p, dict) and p.get("book") == "V3" and p.get("status") == "closed"]
+    starred = [p for p in closed if p.get("has_shooting_star") is True]
+    clean = [p for p in closed if p.get("has_shooting_star") is False]
+    unknown = [p for p in closed if p.get("has_shooting_star") not in (True, False)]
+    return {"exists": True, "paper_only": True, "silent": True, "round": 43,
+            "definition": "Book Shooting Star 30m late-session (13:30-15:00)",
+            "full": _v3_closed_stats(closed), "clean": _v3_closed_stats(clean),
+            "shooting_star": _v3_closed_stats(starred),
+            "excluded_trades": len(starred),
+            "excluded_wins": sum(1 for p in starred if float(p.get("net_pnl") or 0) > 0),
+            "unknown_trades": len(unknown),
+            "note": "Silent observation only — V3 entry/exit rules unchanged"}
+
+
 def build_paper_room() -> tuple[dict, list[dict]]:
     path = V2 / "run" / "paper_portfolio.json"
     initial = {"V3": 10000.0, "Hazim": 10000.0, "total": 20000.0}
@@ -1613,7 +1651,8 @@ def build_paper_room() -> tuple[dict, list[dict]]:
                 "total_pnl": 0.0, "return_pct": 0.0, "open_positions": [], "closed_today": [], "closed_recent": [],
                 "daily": [], "books": {}, "counts": {"open": 0, "closed": 0, "closed_today": 0},
                 "r4_axis4": build_r4_axis4_paper(), "r5_gap": build_r5_gap_paper(),
-                "depth_radar": depth_radar}, []
+                "depth_radar": depth_radar,
+                "v3_shooting_star": {"exists": False, "paper_only": True, "silent": True, "round": 43}}, []
     st = read_json(path, {}) or {}
     if not isinstance(st, dict):
         st = {}
@@ -1628,6 +1667,7 @@ def build_paper_room() -> tuple[dict, list[dict]]:
             "stop_initial": r(p.get("stop_initial"), 4), "trigger": r(p.get("trigger"), 4), "stop": r(p.get("stop"), 4),
             "peak": r(p.get("peak"), 4), "activated": bool(p.get("activated")),
             "arms": p.get("arms"), "arm_names": p.get("arm_names"), "aucj": r(p.get("aucj"), 4),
+            "has_shooting_star": p.get("has_shooting_star"),
             "trap": r(p.get("trap"), 4), "yc": r(p.get("yc"), 3), "auc_drop": r(p.get("auc_drop"), 3),
             "status": p.get("status"), "exit_date": p.get("exit_date"), "exit_time": p.get("exit_time"),
             "exit_price": r(p.get("exit_price"), 4), "exit_bid": r(p.get("exit_bid"), 4), "exit_last": r(p.get("exit_last"), 4),
@@ -1690,6 +1730,7 @@ def build_paper_room() -> tuple[dict, list[dict]]:
         "r4_axis4": build_r4_axis4_paper(),
         "r5_gap": build_r5_gap_paper(),
         "depth_radar": depth_radar,
+        "v3_shooting_star": build_v3_shooting_star(positions),
     }
     timeline = []
     if pr["counts"]["open"] or pr["counts"]["closed"]:

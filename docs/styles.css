@@ -710,3 +710,18 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
   .open-big-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .trades-log-table { min-width: 1040px; }
 }
+
+/* Round 43 — V3 Book Shooting Star silent comparison box */
+.v3-ss-box { margin-top: 10px; border-radius: 12px; border: 1px solid rgba(139, 92, 246, .30); background: linear-gradient(160deg, rgba(28, 20, 52, .52), rgba(10, 18, 33, .62)); padding: 10px 11px; }
+.v3-ss-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+.v3-ss-head b { display: inline-flex; align-items: center; gap: 6px; color: #c4b5fd; }
+.v3-ss-head b svg.ic { width: 14px; height: 14px; }
+.v3-ss-head .hint { color: var(--muted, #94a3b8); font-size: 11px; }
+.v3-ss-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.v3-ss-col { border-radius: 10px; padding: 8px 9px; background: rgba(148, 163, 184, .07); border: 1px solid rgba(148, 163, 184, .14); }
+.v3-ss-col.clean { border-color: rgba(52, 211, 153, .28); background: rgba(8, 40, 32, .28); }
+.v3-ss-col-title { font-size: 11px; font-weight: 700; color: #e2e8f0; margin-bottom: 5px; }
+.v3-ss-metrics { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #cbd5e1; }
+.v3-ss-metrics b { color: #f8fafc; }
+.v3-ss-foot { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 7px; font-size: 10.5px; color: #94a3b8; }
+@media (max-width: 700px) { .v3-ss-grid { grid-template-columns: 1fr; } }

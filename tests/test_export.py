@@ -297,6 +297,26 @@ class TestSnapshot(unittest.TestCase):
             self.assertTrue((a.get("open_in") or a.get("planned_in")),
                             f"radar alert {a.get('sym')} is not tied to any open/planned symbol")
 
+    def test_v3_shooting_star_silent_comparison(self):
+        # Round 43 silent observation: V3 paper positions carry has_shooting_star bool and comparison summary
+        pr = self.d.get("paper_room") or {}
+        v3p = [p for p in (pr.get("closed_recent") or []) if p.get("book") == "V3"]
+        self.assertTrue(v3p, "expected closed V3 paper positions")
+        for p in v3p:
+            self.assertIn(p.get("has_shooting_star"), (True, False))
+        ss = pr.get("v3_shooting_star") or {}
+        self.assertIs(ss.get("exists"), True)
+        self.assertIs(ss.get("paper_only"), True)
+        self.assertIs(ss.get("silent"), True)
+        self.assertEqual(int(ss.get("round") or 0), 43)
+        for k in ("full", "clean"):
+            st = ss.get(k) or {}
+            for f in ("trades", "wins", "losses", "win_rate_pct", "pf", "net_pnl", "max_dd_sar"):
+                self.assertIn(f, st)
+        self.assertEqual(ss["full"]["trades"], len(v3p))
+        self.assertEqual(ss["clean"]["trades"] + int(ss.get("excluded_trades") or 0) + int(ss.get("unknown_trades") or 0), ss["full"]["trades"])
+        self.assertIn("rules unchanged", str(ss.get("note") or ""))
+
     def test_tests_green_and_size(self):
         t = self.d["tests"]
         self.assertEqual(t["failed"], 0, f"failing checks: {[c['id'] for c in t['checks'] if c['status'] == 'fail']}")
