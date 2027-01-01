@@ -103,6 +103,12 @@ class TestSiteAssets(unittest.TestCase):
             self.assertIn(needle, self.app)
         self.assertIn(".r5-obs", self.styles)
         self.assertIn(".r5-obs-grid", self.styles)
+        # M1 card: silent +1.50% alternative target comparison box
+        self.assertIn("رصد الهدف البديل +1.50% (Round 31 — مقارنة صامتة)", self.app)
+        self.assertIn("Alternative +1.50% target monitor (Round 31 — silent comparison)", self.app)
+        self.assertIn("alt_target_150", self.app)
+        self.assertIn(".m1-alt", self.styles)
+        self.assertIn(".m1-alt-grid", self.styles)
 
     def test_security_hygiene_in_frontend(self):
         # token kept in browser storage only; never appended to arbitrary URLs

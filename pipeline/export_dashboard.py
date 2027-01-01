@@ -738,6 +738,7 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
             "exit_price": r(p.get("exit_price"), 4), "exit_bid": r(p.get("exit_bid"), 4), "exit_last": r(p.get("exit_last"), 4),
             "exit_reason": p.get("exit_reason"), "gross_pct": r(p.get("gross_pct"), 3),
             "net_pct": r(p.get("net_pct"), 3), "pnl_net": r(p.get("pnl_net"), 2), "exit_ts": p.get("exit_ts"),
+            "alt_target_150": p.get("alt_target_150") if isinstance(p.get("alt_target_150"), dict) else None,
         })
     m1_open = [p for p in m1_positions if p.get("status") == "open"]
     m1_closed = sorted([p for p in m1_positions if p.get("status") == "closed"],
@@ -761,6 +762,22 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
         "total_net_sar": round(sum(float(p.get("pnl_net") or 0) for p in m1_closed), 2),
         "max_drawdown_pct": round(m1_dd_pct, 3), "open_positions": len(m1_open),
     }
+    alt_summary = (m1_state.get("summary") or {}).get("alt_target_150")
+    if not isinstance(alt_summary, dict):
+        # fallback: derive from per-position alt observations when summary not yet written
+        alt_rows = [p.get("alt_target_150") for p in m1_closed if isinstance(p.get("alt_target_150"), dict)]
+        if alt_rows:
+            aw = [x for x in alt_rows if float(x.get("net_pct") or 0) > 0]
+            al = [x for x in alt_rows if float(x.get("net_pct") or 0) <= 0]
+            agp = sum(float(x.get("pnl_net") or 0) for x in aw)
+            agl = abs(sum(float(x.get("pnl_net") or 0) for x in al))
+            alt_summary = {"target_pct": 1.5, "trades": len(alt_rows), "wins": len(aw), "losses": len(al),
+                           "win_rate_pct": round(len(aw) / len(alt_rows) * 100.0, 2),
+                           "net_sar": round(sum(float(x.get("pnl_net") or 0) for x in alt_rows), 2),
+                           "profit_factor": round(agp / agl, 3) if agl > 0 else None}
+        else:
+            alt_summary = {"target_pct": 1.5, "trades": 0, "wins": 0, "losses": 0,
+                           "win_rate_pct": 0.0, "net_sar": 0.0, "profit_factor": None}
     m1_section = {
         "exists": m1_path.exists(), "paper_only": True, "orders": False, "telegram": False,
         "model_id": "M1_auction_reversion_aucj12",
@@ -773,7 +790,8 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
         "first_eval_date": m1_sessions[0].get("date") if m1_sessions else None,
         "last_eval_date": m1_sessions[-1].get("date") if m1_sessions else None,
         "sessions": m1_sessions[-15:], "open_positions": m1_open, "closed_positions": m1_closed[-60:],
-        "metrics": m1_metrics, "ledger": "~/quant/v2/run/m1_paper.json",
+        "metrics": m1_metrics, "alt_target_150": alt_summary,
+        "ledger": "~/quant/v2/run/m1_paper.json",
         "updated": m1_state.get("updated"),
     }
 

@@ -233,6 +233,21 @@ class TestSnapshot(unittest.TestCase):
             self.assertEqual(p.get("liq_45k_ok"), True)
             self.assertGreaterEqual(float(p.get("prev_askwall") or 0), 45000.0)
 
+    def test_m1_alt_target_150_observation_present(self):
+        m1 = ((self.d.get("production") or {}).get("m1_paper") or {})
+        alt = m1.get("alt_target_150") or {}
+        for k in ("trades", "wins", "losses", "win_rate_pct", "net_sar", "profit_factor"):
+            self.assertIn(k, alt)
+        self.assertAlmostEqual(float(alt.get("target_pct") or 0.0), 1.5, places=3)
+        # live M1 counter and rule thresholds untouched
+        self.assertEqual(int(m1.get("target_sessions") or 0), 10)
+        self.assertGreaterEqual(int(m1.get("sessions_evaluated") or 0), 2)
+        self.assertEqual((m1.get("thresholds") or {}).get("target_pct"), 0.5)
+        for p in (m1.get("closed_positions") or []):
+            if p.get("alt_target_150") is not None:
+                self.assertIn("exit_price", p["alt_target_150"])
+                self.assertIn("net_pct", p["alt_target_150"])
+
     def test_trades_log_unified_summary_and_sources(self):
         tl = self.d.get("trades_log") or {}
         s = tl.get("summary") or {}

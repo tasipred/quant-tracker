@@ -44,6 +44,7 @@
       m1PaperOnly: "ورقي فقط — بلا أوامر وبلا تيليجرام", m1Sessions: "جلسات التقييم", m1Waiting: "لم تبدأ بعد — أول تقييم حي عند 15:11:30 من أول جلسة تشغيل (2026-12-30).",
       m1Open: "مراكز ورقية مفتوحة", m1Closed: "صفقات ورقية مغلقة", m1NoClosed: "لا صفقات مغلقة بعد", m1Note: "السجل في ~/quant/v2/run/m1_paper.json منفصل تماماً عن v3_positions.json — V3 وهازم الصانع مقفلان بدون تعديل.",
       m1Start: "بدء التتبع", m1Target10: "الهدف: تقييم واقعي بعد 10 جلسات حية", m1OpenNone: "لا توجد مراكز مفتوحة حالياً", m1LastEval: "آخر تقييم", target: "الهدف",
+      m1AltTitle: "رصد الهدف البديل +1.50% (Round 31 — مقارنة صامتة)", m1AltSub: "الأصل +0.50% مقابل البديل +1.50% بنفس الوقف −4% والخروج 15:00 — لا يغيّر قواعد M1 الحية", m1AltOriginal: "الأصلي +0.50%", m1AltCandidate: "البديل +1.50%", m1AltNet: "صافي الربح المغلق", m1AltWr: "نسبة الفوز", m1AltPf: "معامل الربح PF", m1AltTrades: "صفقات",
       nav_paper: "غرفة التداول الورقية", paperTitle: "غرفة التداول الورقية الحية (Live Paper Room)", paperSub: "محفظتان ورقيّتان مستقلتان: V3 (10,000 ر.س) + هازم الصانع (10,000 ر.س) = 20,000 ر.س · بدون أي تعديل على محركات الإنتاج",
       paperPaperOnly: "ورقي فقط — بلا أوامر حقيقية", paperUpdated: "آخر تحديث للسجل", paperEquity: "قيمة المحفظة الحالية", paperCash: "الكاش الحر", paperInvested: "المبلغ المستثمر",
       paperUnrealized: "ربح/خسارة غير محققة", paperRealized: "صافي الربح المحقق", paperTotalPnl: "إجمالي صافي الربح/الخسارة", paperReturn: "العائد على 20k",
@@ -244,6 +245,7 @@
       m1PaperOnly: "Paper only — no orders, no Telegram", m1Sessions: "Evaluated sessions", m1Waiting: "Not started yet — first live evaluation at 15:11:30 on the first live session (2026-12-30).",
       m1Open: "Open paper positions", m1Closed: "Closed paper trades", m1NoClosed: "No closed trades yet", m1Note: "Ledger: ~/quant/v2/run/m1_paper.json — completely separate from v3_positions.json; V3 and Hazim are locked and untouched.",
       m1Start: "Tracking since", m1Target10: "Goal: realistic evaluation after 10 live sessions", m1OpenNone: "No open positions right now", m1LastEval: "Last evaluation", target: "Target",
+      m1AltTitle: "Alternative +1.50% target monitor (Round 31 — silent comparison)", m1AltSub: "Original +0.50% vs alternative +1.50% with same −4% stop and 15:00 time exit — does not change live M1 rules", m1AltOriginal: "Original +0.50%", m1AltCandidate: "Alternative +1.50%", m1AltNet: "Closed net P&L", m1AltWr: "Win rate", m1AltPf: "Profit factor (PF)", m1AltTrades: "Trades",
       nav_paper: "Paper Room", paperTitle: "Live Paper Trading Room", paperSub: "Two independent paper wallets: V3 (10,000 SAR) + Hazim Al-Sane (10,000 SAR) = 20,000 SAR · production engines untouched",
       paperPaperOnly: "Paper only — no real orders", paperUpdated: "Ledger updated", paperEquity: "Current equity", paperCash: "Free cash", paperInvested: "Invested",
       paperUnrealized: "Unrealized P&L", paperRealized: "Realized net P&L", paperTotalPnl: "Total net P&L", paperReturn: "Return on 20k",
@@ -1048,6 +1050,7 @@
     const met = m.metrics || {};
     const open = (m.open_positions || []).slice().sort((a, b) => String(b.entry_date || "").localeCompare(String(a.entry_date || "")) || String(b.entry_time || "").localeCompare(String(a.entry_time || "")));
     const closed = m.closed_positions || [];
+    const alt = m.alt_target_150 || {};
     const sessions = m.sessions_evaluated || 0, target = m.target_sessions || 10;
     const pct = Math.min(100, (sessions / target) * 100);
     const openRows = open.length ? open.map(p => `<tr><td><span class="sym shadow">${esc(p.sym)}</span></td><td class="small">${esc(p.name || "")}</td><td class="small mono ltr">${esc(p.entry_date || "")} ${esc(p.entry_time || "")}</td><td class="tnum">${sgn(p.aucj, 3)}%</td><td class="tnum">${nf(p.entry, 2)}</td><td class="tnum">${nf(p.qty, 0)}</td><td class="tnum">${nf(p.alloc, 0)}</td><td class="tnum">${nf(p.target, 2)}</td><td class="tnum">${nf(p.stop_initial, 2)}</td><td>${badge(p.status || "open", "violet")}</td></tr>`).join("") : `<tr><td colspan="10"><div class="small muted" style="padding:6px 2px">${esc(t("m1OpenNone"))}</div></td></tr>`;
@@ -1064,6 +1067,30 @@
           <div class="stat"><div class="stat-label">${esc(t("msAvgNet"))}</div><div class="stat-value ${clsOf(met.avg_net_pct)}">${sgn(met.avg_net_pct, 3)}<small>%</small></div></div>
           <div class="stat"><div class="stat-label">${esc(t("msPort"))}</div><div class="stat-value ${clsOf(met.total_net_sar)}">${sgn(met.total_net_sar, 2)}</div></div>
           <div class="stat"><div class="stat-label">${esc(t("maxDD"))}</div><div class="stat-value">${nf(met.max_drawdown_pct, 2)}<small>%</small></div></div>
+        </div>
+        <div class="m1-alt">
+          <div class="m1-alt-title">${icon("activity")}${esc(t("m1AltTitle"))}</div>
+          <div class="small muted mb8">${esc(t("m1AltSub"))}</div>
+          <div class="m1-alt-grid">
+            <div class="m1-alt-col orig">
+              <div class="m1-alt-name">${esc(t("m1AltOriginal"))}</div>
+              <div class="m1-alt-vals">
+                <span>${esc(t("m1AltTrades"))}: <b class="mono ltr">${nf(met.trades, 0)}</b></span>
+                <span>${esc(t("m1AltNet"))}: <b class="mono ltr ${clsOf(met.total_net_sar)}">${sgn(met.total_net_sar, 2)} SAR</b></span>
+                <span>${esc(t("m1AltWr"))}: <b class="mono ltr">${met.win_rate_pct == null ? "—" : nf(met.win_rate_pct, 2) + "%"}</b></span>
+                <span>${esc(t("m1AltPf"))}: <b class="mono ltr">${met.profit_factor == null ? (nf(met.wins, 0) > 0 && nf(met.losses, 0) === 0 ? "999*" : "—") : nf(met.profit_factor, 2)}</b></span>
+              </div>
+            </div>
+            <div class="m1-alt-col alt">
+              <div class="m1-alt-name">${esc(t("m1AltCandidate"))}</div>
+              <div class="m1-alt-vals">
+                <span>${esc(t("m1AltTrades"))}: <b class="mono ltr">${nf(alt.trades, 0)}</b></span>
+                <span>${esc(t("m1AltNet"))}: <b class="mono ltr ${clsOf(alt.net_sar)}">${sgn(alt.net_sar, 2)} SAR</b></span>
+                <span>${esc(t("m1AltWr"))}: <b class="mono ltr">${alt.win_rate_pct == null ? "—" : nf(alt.win_rate_pct, 2) + "%"}</b></span>
+                <span>${esc(t("m1AltPf"))}: <b class="mono ltr">${alt.profit_factor == null ? (nf(alt.wins, 0) > 0 && nf(alt.losses, 0) === 0 ? "999*" : "—") : nf(alt.profit_factor, 2)}</b></span>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="flex between center wrap gap10 mb12"><div class="small muted">${esc(t("m1Note"))}</div><div class="small muted">${esc(t("m1Start"))}: ${esc(m.first_eval_date || "—")} · ${esc(t("m1LastEval"))}: ${esc(m.last_eval_date || "—")}</div></div>
         <div class="meter" style="margin-bottom:12px"><span style="width:${pct.toFixed(1)}%"></span></div>
