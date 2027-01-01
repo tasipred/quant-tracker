@@ -64,14 +64,14 @@
       r5Equity: "قيمة السليف", r5Return: "العائد على 10k", r5OpenTitle: "المراكز المفتوحة — R5", r5ClosedTitle: "آخر الصفقات المغلقة — R5",
       r5NoOpen: "لا توجد مراكز مفتوحة حالياً", r5NoClosed: "لا صفقات مغلقة بعد", r5Waiting: "السليف جاهز — اختبار R5_Liq45k الأمامي يبدأ صباح الأحد 2027-01-03 بشرط prev_askwall ≥ 45,000 ر.س.",
       r5LastSession: "آخر جلسة", r5Ledger: "السجل: ~/quant/v2/run/r5_gap_paper.json — مستقل تماماً",
-      r5Askwall: "prev_askwall",
+      r5Askwall: "سيولة دفتر الأمس",
       r5FwdTitle: "عدّاد جاهزية الترقية إلى الإنتاج", r5FwdSessions: "الجلسات الحية المنقضية", r5FwdOf: "من 10 جلسات اختبار أمامي",
       r5FwdWr: "نسبة الفوز التراكمية", r5FwdPf: "معامل الربح التراكمي", r5FwdNet: "صافي الربح المغلق",
       r5FwdGate: "بوابة الأمان: WR ≥ 75% · PF ≥ 1.80 · صافي ربح موجب", r5FwdStart: "بداية الاختبار: 2027-01-03",
       r5FwdCollecting: "قيد الاختبار الأمامي — لم تكتمل البوابة بعد", r5FwdReady: "✅ جاهز للترقية إلى الإنتاج الفعلي (تفعيل تيليجرام)",
       nav_trades: "سجل الصفقات", tlogTitle: "سجل الصفقات الشامل (#trades)", tlogSub: "كل الصفقات من الإنتاج الفعلي والمختبر الورقي الحي — مرتبة من الأحدث للأقدم · الإحصائيات بعد العمولات",
       tlogProd: "الإنتاج الفعلي (V3 + هازم الصانع)", tlogLab: "المختبر الورقي الحي (R5 + R4_Axis4 + M1)", tlogGrand: "الإجمالي الكلي (Grand Total)",
-      tlogOpen: "مفتوحة", tlogClosed: "مغلقة", tlogWr: "نسبة الفوز", tlogPf: "معامل الربح PF", tlogNet: "صافي الربح (ر.س)",
+      tlogOpen: "مفتوحة", tlogClosed: "مغلقة", tlogWr: "نسبة الصفقات الرابحة", tlogPf: "معامل الربح", tlogNet: "صافي الربح (ر.س)",
       tlogAll: "الكل", tlogStatusAll: "كل الحالات", tlogOpenStatus: "مفتوحة", tlogClosedStatus: "مغلقة", tlogSearch: "بحث برمز أو اسم السهم...",
       tlogStrategy: "الاستراتيجية", tlogEntryDate: "تاريخ الدخول", tlogExitDate: "تاريخ ووقت الخروج", tlogSymbol: "الرمز واسم السهم",
       tlogAlloc: "المخصص (ر.س)", tlogBuy: "سعر الشراء", tlogStop: "الوقف", tlogTarget: "الهدف / التفعيل", tlogExitPx: "سعر الخروج الفعلي",
@@ -81,6 +81,14 @@
       radarTitle: "درع الأخبار والأحقيات — Event & Corporate Actions Radar", radarSub: "إعلانات جوهرية حديثة (آخر 48 ساعة) وتواريخ أحقية/توزيعات/حقوق أولوية قادمة (خلال 48 ساعة) للأسهم المفتوحة حالياً في أي محفظة أو كمائن الغد المخططة",
       radarClear: "لا تنبيهات حالياً للأسهم المفتوحة أو كمائن الغد المخططة", radarAlerts: "تنبيه", radarAnnouncement: "إعلان جوهري حديث", radarCorporateAction: "أحقية/توزيعات قادمة",
       radarForOpen: "مفتوح في", radarForPlanned: "مخطط غداً", radarTracked: "أسهم المراقبة", radarOpen: "مفتوحة", radarPlanned: "مخططة", radarWindow: "نافذة 48 ساعة", radarNoData: "ملف نشرة الأخبار والأحقيات غير متوفر", radarSource: "المصدر: lab/ws_unified/news_probe.json",
+      nav_command: "غرفة القيادة (اليوم)", nav_research: "الأبحاث التاريخية والنظام",
+      execProd: "الإنتاج الفعلي", execProdSub: "V3 + هازم الصانع · محافظ حقيقية", execBalance: "الرصيد التقديري", execOpen: "المراكز المفتوحة", execNetClosed: "صافي الأرباح المغلقة",
+      execPaper: "المختبر الورقي الحي", execPaperSub: "R5_Liq45k + R4 + M1 · ورقي فقط", execR5Fwd: "R5_Liq45k — الاختبار الأمامي", execR4: "R4_Axis4", execM1: "M1 الورقي",
+      execRadar: "رادار الأخبار والأحقيات", execRadarSub: "أي إعلان جوهري أو أحقية قادمة لأسهمنا خلال 48 ساعة", execRadarAlert: "تنبيه نشط", execRadarClear: "لا تنبيهات", execRadarTracked: "سهم مراقب",
+      execPulse: "نبض السيرفر", execPulseSub: "المجمع والأرشيف والتحديث الحي", execPulseNext: "الافتتاح القادم", execPulseLast: "آخر تحديث للبيانات",
+      todayPlanTitle: "خطة الجلسة القادمة", todayPlanSub: "اختيارات V3 وكمائن هازم الصانع — ببطاقات كبيرة سهلة القراءة", todayV3Title: "اختيارات V3 للمزاد القادم", todayV3Sub: "تُحدَّث بعد 15:11:30 · الخميس بلا دخول", todayHazimTitle: "كمائن هازم الصانع الصباحية", todayHazimSub: "أوامر Limit-On-Open عند سعر الكمين · 10:00–10:55", todayOpenTitle: "المراكز المفتوحة الآن في كل المحافظ", todayOpenSub: "الإنتاج الفعلي + المختبر الورقي الحي", todayNoPicks: "لا توجد اختيارات جديدة لهذه الجلسة", todayNoOpen: "لا توجد مراكز مفتوحة حالياً", todayEntry: "الدخول", todayStop: "الوقف", todayTargetPx: "الهدف / التفعيل", todayUnrealized: "العائد الحالي", todayStrategy: "المحفظة",
+      resTitle: "الأبحاث التاريخية والنظام", resSub: "كل الأقسام محفوظة داخل بطاقات قابلة للطي والفتح — اضغط على أي قسم لعرضه", resProd: "الإنتاج الفعلي وباكتيست V3", resProdSub: "خطة V3، هازم، اختبار V3 التاريخي، سجل التلغرام", resMarket: "عدسة السوق والكون المؤهل", resMarketSub: "بيانات الجلسة الأخيرة، الفلاتر، أفضل الفرص", resMeta: "اختبارات ميتاستوك التاريخية", resMetaSub: "501 جلسة · نماذج صارمة · هازم 15 دقيقة/دقيقة", resLab: "المختبر والأبحاث (OOS)", resLabSub: "النتائج، الفرضيات، الملفات المجمدة", resForward: "الاختبار الأمامي", resForwardSub: "سجل الاختبار الأمامي والمرشحات", resData: "البيانات والمجمع والأرشيف", resDataSub: "ملفات الجلسات، المهام المجدولة، حالة الجهاز", resSystem: "صحة النظام والاختبارات", resSystemSub: "فحوص اللقطة، الاختبارات الآلية، السجلات", accExpand: "فتح القسم", accCollapse: "طي القسم",
+      paperSummaryTitle: "المحافظ الورقية الحية", paperSummarySub: "بطاقات موحّدة للمحافظ الثلاثة مع أشرطة تقدم واضحة", paperR5Title: "R5_Liq45k — ارتداد الفجوة عالي السيولة", paperR4Title: "R4_Axis4 — المحركان الموحدان", paperM1Title: "M1 الورقي — عودة مزاد الإغلاق", paperProgress: "التقدم", paperSessions: "الجلسات", paperOpenPositions: "مراكز مفتوحة", paperClosedTrades: "صفقات مغلقة", paperTotalPnlShort: "صافي الربح",
       refresh: "تحديث", signout: "خروج", langBtn: "EN", autoRefresh: "تحديث تلقائي", lastSync: "آخر مزامنة", sync: "مزامنة",
       liveBadge: "مباشر", liveUpdated: "آخر تحديث", liveError: "تعذّر التحديث",
       localMode: "وضع محلي — لم يُربط مستودع البيانات الخاص على GitHub بعد؛ البيانات من ملف محلي.",
@@ -111,7 +119,7 @@
       status: "الحالة", nextOpen: "الافتتاح القادم", inLabel: "بعد", scheduled: "مجدول", ready: "جاهز", running: "يعمل", idle: "خامل",
       recording: "يسجّل الآن", stale: "متوقف عن الكتابة", notStarted: "لم يبدأ", unknown: "غير معروف", session: "الجلسة", latest: "الأحدث",
       archive: "الأرشيف", sessions: "جلسات", complete: "مكتملة", incomplete: "ناقصة", legacyExcluded: "مستبعدة (بلا book_flow)",
-      trades: "صفقات", winRate: "نسبة الفوز", profitFactor: "معامل الربح", maxDD: "أقصى تراجع", netSAR: "صافي SAR", grossSAR: "إجمالي SAR",
+      trades: "صفقات", winRate: "نسبة الصفقات الرابحة", profitFactor: "معامل الربح", maxDD: "أقصى تراجع", netSAR: "صافي SAR", grossSAR: "إجمالي SAR",
       costs: "التكاليف", backtest: "الاختبار التاريخي", baseline: "خط الأساس V3", train: "تدريب", test: "اختبار OOS", purge: "تطهير",
       oosTest: "اختبار خارج العينة", shadow: "ظل — غير معتمد", notApproved: "غير معتمد", eligible: "مؤهل", notEligible: "غير مؤهل",
       source: "المصدر", archetype: "العائلة", description: "الوصف", score: "النتيجة", kept: "محتفظ به", rejected: "مرفوض", runs: "تجارب",
@@ -255,14 +263,14 @@
       r5Equity: "Sleeve equity", r5Return: "Return on 10k", r5OpenTitle: "Open positions — R5", r5ClosedTitle: "Recent closed trades — R5",
       r5NoOpen: "No open positions right now", r5NoClosed: "No closed trades yet", r5Waiting: "Sleeve ready — R5_Liq45k forward test starts Sunday 2027-01-03 morning with prev_askwall ≥ 45,000 SAR.",
       r5LastSession: "Last session", r5Ledger: "Ledger: ~/quant/v2/run/r5_gap_paper.json — fully independent",
-      r5Askwall: "prev_askwall",
+      r5Askwall: "Yesterday's order-book liquidity",
       r5FwdTitle: "Production-promotion readiness counter", r5FwdSessions: "Live sessions elapsed", r5FwdOf: "of 10 forward-test sessions",
       r5FwdWr: "Cumulative win rate", r5FwdPf: "Cumulative profit factor", r5FwdNet: "Closed net P&L",
       r5FwdGate: "Safety gate: WR ≥ 75% · PF ≥ 1.80 · positive net P&L", r5FwdStart: "Test start: 2027-01-03",
       r5FwdCollecting: "Forward testing — gate not yet met", r5FwdReady: "✅ Ready to promote to live production (enable Telegram)",
       nav_trades: "Trades Log", tlogTitle: "Comprehensive Trades Log (#trades)", tlogSub: "All trades from production and live lab paper sleeves — newest to oldest · statistics after commissions",
       tlogProd: "Production (V3 + Hazim Al-Sane)", tlogLab: "Live Lab Paper (R5 + R4_Axis4 + M1)", tlogGrand: "Grand Total",
-      tlogOpen: "Open", tlogClosed: "Closed", tlogWr: "Win rate", tlogPf: "Profit factor PF", tlogNet: "Net P&L (SAR)",
+      tlogOpen: "Open", tlogClosed: "Closed", tlogWr: "Winning trades %", tlogPf: "Profit factor", tlogNet: "Net P&L (SAR)",
       tlogAll: "All", tlogStatusAll: "All statuses", tlogOpenStatus: "Open", tlogClosedStatus: "Closed", tlogSearch: "Search symbol or name...",
       tlogStrategy: "Strategy", tlogEntryDate: "Entry date", tlogExitDate: "Exit date & time", tlogSymbol: "Symbol & name",
       tlogAlloc: "Allocation (SAR)", tlogBuy: "Entry price", tlogStop: "Stop", tlogTarget: "Target / Trigger", tlogExitPx: "Actual exit price",
@@ -272,6 +280,14 @@
       radarTitle: "Event & Corporate Actions Radar", radarSub: "Recent material announcements (last 48h) and upcoming ex-dates / dividends / rights (next 48h) for symbols open in any portfolio or planned for tomorrow's entries",
       radarClear: "No alerts right now for open positions or planned tomorrow traps", radarAlerts: "alert", radarAnnouncement: "Recent material announcement", radarCorporateAction: "Upcoming corporate action",
       radarForOpen: "Open in", radarForPlanned: "Planned tomorrow", radarTracked: "Tracked symbols", radarOpen: "open", radarPlanned: "planned", radarWindow: "48h window", radarNoData: "News & corporate-actions probe file is not available", radarSource: "Source: lab/ws_unified/news_probe.json",
+      nav_command: "Command Room (Today)", nav_research: "Research & System",
+      execProd: "Live Production", execProdSub: "V3 + Hazim Al-Sane · real portfolios", execBalance: "Estimated balance", execOpen: "Open positions", execNetClosed: "Closed net P&L",
+      execPaper: "Live Paper Lab", execPaperSub: "R5_Liq45k + R4 + M1 · paper only", execR5Fwd: "R5_Liq45k — forward test", execR4: "R4_Axis4", execM1: "M1 Paper",
+      execRadar: "News & Corporate Actions Radar", execRadarSub: "Material announcements or upcoming ex-dates for our symbols within 48h", execRadarAlert: "active alert", execRadarClear: "No alerts", execRadarTracked: "tracked symbols",
+      execPulse: "Server Pulse", execPulseSub: "Collector, archive and live refresh", execPulseNext: "Next open", execPulseLast: "Last data refresh",
+      todayPlanTitle: "Next Session Plan", todayPlanSub: "V3 picks and Hazim traps — large, easy-to-scan cards", todayV3Title: "V3 picks for next auction", todayV3Sub: "Updated after 15:11:30 · Thursday = no entries", todayHazimTitle: "Hazim morning traps", todayHazimSub: "Limit-On-Open at trap price · 10:00–10:55", todayOpenTitle: "Open positions right now across all portfolios", todayOpenSub: "Live production + live paper lab", todayNoPicks: "No new picks for this session", todayNoOpen: "No open positions right now", todayEntry: "Entry", todayStop: "Stop", todayTargetPx: "Target / trigger", todayUnrealized: "Current return", todayStrategy: "Portfolio",
+      resTitle: "Research & System", resSub: "Every section is preserved in one-click collapsible cards — click any section to open it", resProd: "Production & V3 Backtest", resProdSub: "V3 plan, Hazim, historical V3 backtest, Telegram log", resMarket: "Market Lens & Eligible Universe", resMarketSub: "Latest session data, filters and top opportunities", resMeta: "MetaStock Historical Studies", resMetaSub: "501 sessions · strict models · Hazim 15min/1min", resLab: "Research Lab (OOS)", resLabSub: "Results, hypotheses and frozen files", resForward: "Forward Validation", resForwardSub: "Forward ledger and candidates", resData: "Data, Collector & Archive", resDataSub: "Session files, scheduled tasks, machine status", resSystem: "System Health & Tests", resSystemSub: "Snapshot checks, unit tests and logs", accExpand: "Open section", accCollapse: "Collapse section",
+      paperSummaryTitle: "Live Paper Portfolios", paperSummarySub: "Unified cards for the three paper sleeves with clear progress bars", paperR5Title: "R5_Liq45k — High-Liquidity Gap Fade", paperR4Title: "R4_Axis4 — Unified Dual Engine", paperM1Title: "M1 Paper — Closing-Auction Reversion", paperProgress: "Progress", paperSessions: "Sessions", paperOpenPositions: "Open positions", paperClosedTrades: "Closed trades", paperTotalPnlShort: "Net P&L",
       refresh: "Refresh", signout: "Sign out", langBtn: "ع", autoRefresh: "Auto-refresh", lastSync: "Last sync", sync: "Sync",
       liveBadge: "Live", liveUpdated: "Updated", liveError: "Update failed",
       localMode: "Local mode — GitHub private data repo is not configured yet; showing the local snapshot file.",
@@ -300,7 +316,7 @@
       status: "Status", nextOpen: "Next open", inLabel: "in", scheduled: "Scheduled", ready: "Ready", running: "Running", idle: "Idle",
       recording: "Recording", stale: "Log stale", notStarted: "Not started", unknown: "Unknown", session: "Session", latest: "Latest",
       archive: "Archive", sessions: "sessions", complete: "complete", incomplete: "incomplete", legacyExcluded: "excluded (no book_flow)",
-      trades: "Trades", winRate: "Win rate", profitFactor: "Profit factor", maxDD: "Max drawdown", netSAR: "Net SAR", grossSAR: "Gross SAR",
+      trades: "Trades", winRate: "Winning trades %", profitFactor: "Profit factor", maxDD: "Max drawdown", netSAR: "Net SAR", grossSAR: "Gross SAR",
       costs: "Costs", backtest: "Backtest", baseline: "V3 baseline", train: "Train", test: "OOS test", purge: "Purge",
       oosTest: "Out-of-sample test", shadow: "Shadow — not approved", notApproved: "NOT APPROVED", eligible: "Eligible", notEligible: "Ineligible",
       source: "Source", archetype: "Archetype", description: "Description", score: "Score", kept: "Kept", rejected: "Rejected", runs: "Runs",
@@ -392,9 +408,19 @@
   function L(obj, key) { return state.lang === "ar" ? (obj[key + "_ar"] || obj[key] || "") : (obj[key] || obj[key + "_ar"] || ""); }
 
   // ------------------------------------------------------------------ state
+  // UX redesign: 4 primary tabs; legacy tab ids/hashes are preserved via aliases.
+  const TAB_MAP = {
+    command: "command", overview: "command", production: "command",
+    paper: "paper", trades: "trades", research: "research",
+    market: "research", metastock: "research", lab: "research",
+    forward: "research", data: "research", system: "research"
+  };
+  const TAB_ACC = { production: "prod", market: "market", metastock: "meta", lab: "lab", forward: "forward", data: "data", system: "system" };
+  const resolveTab = raw => TAB_MAP[String(raw || "").replace(/^#/, "")] || "command";
   const state = {
     lang: localStorage.getItem("qc_lang") || "ar",
-    tab: (location.hash || "#overview").replace("#", "") || "overview",
+    tab: resolveTab((location.hash || "#command").replace("#", "")),
+    accordion: {},
     snapshot: null, snapshotAt: 0, token: null, user: null,
     localMode: !CFG.dataRepo, busy: false, authError: null, authBusy: false,
     ghRuns: null, ghCommit: null, ghError: null, ghLoaded: false,
@@ -692,22 +718,66 @@
 
   // ------------------------------------------------------------------ topbar / shell
   function tabsHtml(dv) {
-    const list = [["overview", "activity", "nav_overview"], ["paper", "award", "nav_paper"], ["trades", "book", "nav_trades"], ["market", "eye", "nav_market"], ["metastock", "layers", "nav_metastock"], ["production", "target", "nav_production"], ["lab", "flask", "nav_lab"], ["forward", "rocket", "nav_forward"], ["data", "db", "nav_data"], ["system", "cpu", "nav_system"]];
-    return list.map(([id, ic, key]) => `<button class="tab ${state.tab === id ? "active" : ""}" data-act="tab" data-tab="${id}" title="${esc(t(key))}">${icon(ic)}<span>${esc(t(key))}</span>${id === "overview" && state.newCount > 0 ? `<span class="tab-badge">${state.newCount}</span>` : ""}</button>`).join("");
+    const list = [["command", "activity", "nav_command"], ["paper", "award", "nav_paper"], ["trades", "book", "nav_trades"], ["research", "flask", "nav_research"]];
+    const radarAlerts = ((dv.tr || {}).event_radar || {}).alerts || [];
+    return list.map(([id, ic, key]) => `<button class="tab ${state.tab === id ? "active" : ""}" data-act="tab" data-tab="${id}" title="${esc(t(key))}">${icon(ic)}<span>${esc(t(key))}</span>${id === "command" && state.newCount > 0 ? `<span class="tab-badge">${state.newCount}</span>` : ""}${id === "trades" && radarAlerts.length ? `<span class="tab-badge alert">${radarAlerts.length}</span>` : ""}</button>`).join("");
+  }
+  function execStripHtml(dv) {
+    const tr = dv.tr || {}, ss = tr.summary || {}, ps = ss.production || {}, pl = ss.lab || {};
+    const pr = dv.pr || {}, r5f = (pr.r5_gap || {}).forward_test || {}, r4 = pr.r4_axis4 || {};
+    const m1 = ((dv.prod || {}).m1_paper || {}).metrics || {};
+    const balance = 10000 + Number(ps.net_sar || 0) + Number(ps.open_unrealized_sar || 0);
+    const rf = Number(r5f.live_sessions) || 0, rt = Number(r5f.target_sessions) || 10;
+    const rp = Math.max(0, Math.min(100, Number(r5f.progress_pct) || 0));
+    const rad = tr.event_radar || {}, alerts = rad.alerts || [], ra = alerts[0];
+    const colKey = statusKeyOfCollector(dv);
+    const stLbl = t(colKey) !== colKey ? t(colKey) : (dv.col.collector?.status || dv.col.status || "—");
+    const pulseCls = colKey === "recording" ? "ok" : (colKey === "stale" || colKey === "notStarted") ? "warn" : "idle";
+    const alertTxt = ra ? `${ra.sym} ${ra.name || ""} · ${ra.date || ""}` : t("execRadarClear");
+    return `<div class="exec-strip">
+      <button class="exec-card exec-prod" data-act="jump" data-target="command">
+        <div class="exec-head"><span class="exec-ico">${icon("target")}</span><span class="exec-label">${esc(t("execProd"))}</span>${badge("LIVE", "good")}</div>
+        <div class="exec-value">${nf(balance, 2)} <small>SAR</small></div>
+        <div class="exec-sub">${esc(t("execBalance"))} · ${esc(t("execProdSub"))}</div>
+        <div class="exec-foot"><span>${esc(t("execOpen"))}: <b>${nf(ps.open, 0)}</b></span><span>${esc(t("execNetClosed"))}: <b class="${clsOf(ps.net_sar)}">${sgn(ps.net_sar, 2)}</b></span></div>
+      </button>
+      <button class="exec-card exec-paper" data-act="jump" data-target="paper">
+        <div class="exec-head"><span class="exec-ico">${icon("award")}</span><span class="exec-label">${esc(t("execPaper"))}</span>${badge("PAPER", "violet", "lock")}</div>
+        <div class="exec-value">${nf(pl.net_sar, 2)} <small>SAR</small></div>
+        <div class="exec-sub">${esc(t("execPaperSub"))} · ${esc(t("execR5Fwd"))}: <b class="ltr mono">${rf}/${rt}</b></div>
+        <div class="exec-meter"><span style="width:${rp}%"></span></div>
+        <div class="exec-foot"><span>${esc(t("execR4"))}: <b class="${clsOf(r4.total_pnl)}">${sgn(r4.total_pnl, 2)}</b></span><span>${esc(t("execM1"))}: <b class="${clsOf(m1.total_net_sar)}">${sgn(m1.total_net_sar, 2)}</b></span></div>
+      </button>
+      <button class="exec-card exec-radar ${alerts.length ? "alert" : "clear"}" data-act="jump" data-target="trades">
+        <div class="exec-head"><span class="exec-ico">${icon("alert")}</span><span class="exec-label">${esc(t("execRadar"))}</span>${alerts.length ? badge(`${alerts.length} ${t("execRadarAlert")}`, "bad", "alert") : badge(t("execRadarClear"), "good", "check")}</div>
+        <div class="exec-value">${alerts.length ? esc(ra.sym || "!") : esc(t("execRadarClear"))}</div>
+        <div class="exec-sub">${esc(alertTxt)}</div>
+        <div class="exec-foot"><span>${esc(t("execRadarTracked"))}: <b>${nf((rad.counts || {}).tracked_symbols, 0)}</b></span><span>${esc(t("radarWindow"))}</span></div>
+      </button>
+      <button class="exec-card exec-pulse ${pulseCls}" data-act="jump" data-target="system">
+        <div class="exec-head"><span class="exec-ico">${icon("activity")}</span><span class="exec-label">${esc(t("execPulse"))}</span><span class="live-dot ${pulseCls === "ok" ? "" : "idle"}"></span></div>
+        <div class="exec-value">${esc(stLbl)}</div>
+        <div class="exec-sub">${esc(t("execPulseSub"))}</div>
+        <div class="exec-foot"><span>${esc(t("execPulseNext"))}: <b class="ltr mono">${esc(dv.col.next_open || "—")}</b></span><span>${esc(t("execPulseLast"))}: <b class="ltr mono">${esc((dv.d.meta || {}).generated_at || "—")}</b></span></div>
+      </button>
+    </div>`;
   }
   function topbarHtml(dv) {
     const user = state.user;
     const u = user ? `<span class="user-chip">${user.avatar ? `<img src="${escAttr(user.avatar)}" alt="">` : `<span class="u-avatar">${esc((user.login || "?").slice(0, 1).toUpperCase())}</span>`}<span class="ltr">@${esc(user.login)}</span></span><button class="icon-btn" data-act="logout" title="${esc(t("signout"))}">${icon("logout")}</button>` : "";
     return `<header class="topbar"><div class="topbar-inner">
-      <div class="brand"><div class="brand-mark">${icon("bolt")}</div><div class="brand-text"><span class="brand-name">Quant Command Center</span><span class="brand-sub">${esc(t("brandSub"))}</span></div></div>
-      <nav class="tabs">${tabsHtml(dv)}</nav>
-      <div class="top-actions">
-        <span class="clock-pill"><span class="live-dot ${state.localMode ? "idle" : ""}"></span><span id="riyadh-clock">${riyadhNow().slice(11)}</span></span>
-        <span class="live-pill${Date.now() < (state.liveFlashUntil || 0) ? " flash" : ""}" id="live-pill" title="${escAttr(t("liveBadge") + " · " + t("liveUpdated") + ": " + snapshotTime(state.snapshot))}"><span class="live-dot${state.lastFetchError ? " warn" : ""}" id="live-pill-dot"></span><span id="live-pill-text">${esc(t("liveBadge"))} · ${esc(t("liveUpdated"))}: ${esc(snapshotTime(state.snapshot))}</span></span>
-        <button class="icon-btn" id="refresh-btn" data-act="refresh" title="${esc(t("refresh"))}">${icon("refresh")}</button>
-        <button class="icon-btn lang-btn" data-act="lang" title="Language">${state.lang === "ar" ? "EN" : "ع"}</button>
-        ${u}
+      <div class="topbar-row">
+        <div class="brand"><div class="brand-mark">${icon("bolt")}</div><div class="brand-text"><span class="brand-name">Quant Command Center</span><span class="brand-sub">${esc(t("brandSub"))}</span></div></div>
+        <div class="top-actions">
+          <span class="clock-pill"><span class="live-dot ${state.localMode ? "idle" : ""}"></span><span id="riyadh-clock">${riyadhNow().slice(11)}</span></span>
+          <span class="live-pill${Date.now() < (state.liveFlashUntil || 0) ? " flash" : ""}" id="live-pill" title="${escAttr(t("liveBadge") + " · " + t("liveUpdated") + ": " + snapshotTime(state.snapshot))}"><span class="live-dot${state.lastFetchError ? " warn" : ""}" id="live-pill-dot"></span><span id="live-pill-text">${esc(t("liveBadge"))} · ${esc(t("liveUpdated"))}: ${esc(snapshotTime(state.snapshot))}</span></span>
+          <button class="icon-btn" id="refresh-btn" data-act="refresh" title="${esc(t("refresh"))}">${icon("refresh")}</button>
+          <button class="icon-btn lang-btn" data-act="lang" title="Language">${state.lang === "ar" ? "EN" : "ع"}</button>
+          ${u}
+        </div>
       </div>
+      ${execStripHtml(dv)}
+      <nav class="tabs">${tabsHtml(dv)}</nav>
     </div></header>`;
   }
   function footerHtml(dv) {
@@ -1527,8 +1597,8 @@
     };
     const sumCard = (title, m, ico) => `<div class="card"><div class="card-head bordered"><div><div class="card-title">${icon(ico)}${esc(title)}</div></div><span class="chip-row">${badge(t("tlogOpen") + " " + nf(m.open, 0), "info")}${badge(t("tlogClosed") + " " + nf(m.closed, 0), "muted")}</span></div><div class="card-body"><div class="stat-strip">
       <div class="stat"><div class="stat-label">${esc(t("tlogOpen"))} / ${esc(t("tlogClosed"))}</div><div class="stat-value">${nf(m.open, 0)} / ${nf(m.closed, 0)}</div></div>
-      <div class="stat"><div class="stat-label">${esc(t("tlogWr"))}</div><div class="stat-value">${m.closed ? nf(m.win_rate_pct, 2) + "%" : "—"}</div></div>
-      <div class="stat"><div class="stat-label">${esc(t("tlogPf"))}</div><div class="stat-value">${m.profit_factor == null ? "—" : nf(m.profit_factor, 3)}</div></div>
+      <div class="stat"><div class="stat-label">${esc(t("tlogWr"))}<small class="stat-hint">WR · ${esc(t("tlogWr"))}</small></div><div class="stat-value">${m.closed ? nf(m.win_rate_pct, 2) + "%" : "—"}</div></div>
+      <div class="stat"><div class="stat-label">${esc(t("tlogPf"))}<small class="stat-hint">PF · ${esc(t("tlogPf"))}</small></div><div class="stat-value">${m.profit_factor == null ? "—" : nf(m.profit_factor, 3)}</div></div>
       <div class="stat"><div class="stat-label">${esc(t("tlogNet"))}</div><div class="stat-value ${clsOf(m.net_sar)}">${sgn(m.net_sar, 2)}</div></div>
     </div></div></div>`;
     const strategies = tr.strategies || [{ key: "all", label: "الكل", label_en: "All" }];
@@ -1563,7 +1633,8 @@
       const targetTxt = [x.target, x.trigger].filter(v => v !== null && v !== undefined).map(v => nf(v, 2)).join(" / ");
       const exitCell = isOpen ? badge(t("tlogOpenStatus"), "info") : `<span class="mono ltr">${esc(x.exit_date || "")} ${esc(x.exit_time || "")}</span>`;
       const reason = isOpen ? badge(t("tlogOpenStatus"), "info") : badge(x.exit_reason || "—", x.exit_reason === "target" ? "good" : x.exit_reason === "stop" ? "bad" : x.exit_reason === "time" ? "amber" : "violet");
-      return `<tr>
+      const rowCls = x.status === "closed" ? (x.pnl > 0 ? "row-profit" : x.pnl < 0 ? "row-loss" : "") : "row-open";
+      return `<tr class="${rowCls}">
         <td class="small mono ltr">${esc(x.entry_date || "")}<br><span class="muted">${esc(x.entry_time || "")}</span></td>
         <td class="small mono ltr">${exitCell}</td>
         <td>${stratBadge(x)}</td>
@@ -1582,12 +1653,12 @@
     </div>
     <div class="section">${sumCard(t("tlogGrand"), grand, "award")}</div>
     <div class="section">${sumCard(t("tlogHist"), hist, "layers")}<div class="note mt12">${icon("info")}<span>${esc(t("tlogHistNote"))}</span></div></div>
-    <div class="section card"><div class="card-head bordered"><div><div class="card-title">${icon("search")}${esc(t("tlogTitle"))}</div></div><span class="chip-row">${badge(t("tlogStrategy") + ": " + (state.lang === "ar" ? ((strategies.find(z => z.key === f.strategy) || {}).label || f.strategy) : ((strategies.find(z => z.key === f.strategy) || {}).label_en || f.strategy)), "info")}</span></div><div class="card-body"><div class="flex between center wrap gap10">
-      <div class="seg">${stratBtns}</div>
-      <div class="seg">${statusBtns}</div>
+    <div class="section card trades-filter-card"><div class="card-head bordered"><div><div class="card-title">${icon("search")}${esc(t("tlogTitle"))}</div></div><span class="chip-row">${badge(t("tlogStrategy") + ": " + (state.lang === "ar" ? ((strategies.find(z => z.key === f.strategy) || {}).label || f.strategy) : ((strategies.find(z => z.key === f.strategy) || {}).label_en || f.strategy)), "info")}</span></div><div class="card-body"><div class="trades-toolbar">
+      <div class="seg trades-seg">${stratBtns}</div>
+      <div class="seg trades-seg">${statusBtns}</div>
       <div class="search-box">${icon("search")}<input id="tlog-q" type="search" placeholder="${escAttr(t("tlogSearch"))}" value="${escAttr(f.q || "")}" autocomplete="off"></div>
     </div></div></div>
-    <div class="section card"><div class="card-body tight"><div class="table-wrap tall"><table class="data"><thead><tr>
+    <div class="section card"><div class="card-body tight"><div class="table-wrap tall trades-table-wrap"><table class="data trades-log-table"><thead><tr>
       <th>${esc(t("tlogEntryDate"))}</th><th>${esc(t("tlogExitDate"))}</th><th>${esc(t("tlogStrategy"))}</th><th>${esc(t("tlogSymbol"))}</th>
       <th class="tnum">${esc(t("tlogAlloc"))}</th><th class="tnum">${esc(t("tlogBuy"))}</th><th class="tnum">${esc(t("tlogStop"))}</th><th class="tnum">${esc(t("tlogTarget"))}</th>
       <th class="tnum">${esc(t("tlogExitPx"))}</th><th>${esc(t("tlogReason"))}</th><th class="tnum">${esc(t("tlogNetPct"))}</th><th class="tnum">${esc(t("tlogPnl"))}</th>
@@ -1828,19 +1899,77 @@
   }
   function closeModal() { state.modalDoc = null; $("#modal-root").innerHTML = ""; document.body.style.overflow = ""; }
 
+  // ------------------------------------------------------------------ redesigned UX: command / paper summary / research accordions
+  function todayPlanBigHtml(dv) {
+    const picks = dv.picks || [], haz = (dv.haz || {}).candidates || [];
+    const open = ((dv.tr || {}).trades || []).filter(x => x.status === "open" && (x.group === "production" || x.group === "lab"));
+    const v3Rows = picks.length ? picks.map(p => `<div class="today-pick">
+        <div class="today-pick-head"><span class="sym">${esc(p.sym)}</span><b>${esc(p.name || "")}</b><span class="chip-row">${armBadges(p.arms || [])}</span></div>
+        <div class="today-pick-stats"><span>${esc(t("todayEntry"))}: <b class="ltr mono">${nf(p.entry, 2)}</b></span><span>${esc(t("tlogAlloc"))}: <b class="ltr mono">${nf(p.alloc, 0)}</b></span><span>${esc(t("qty"))}: <b class="ltr mono">${nf(p.qty, 0)}</b></span><span>${esc(t("todayStop"))}: <b class="ltr mono">${nf(p.stop_initial, 2)}</b></span><span>${esc(t("todayTargetPx"))}: <b class="ltr mono">${nf(p.trigger, 2)}</b></span></div>
+      </div>`).join("") : `<div class="empty"><b>${esc(t("todayNoPicks"))}</b></div>`;
+    const hazRows = haz.length ? haz.map(c => `<div class="today-trap">
+        <div class="today-trap-main"><span class="sym">${esc(c.sym)}</span><b>${esc(c.name || "")}</b>${c.inst ? badge(t("hazimInst"), "violet") : badge(t("hazimCut"), "amber")}</div>
+        <div class="today-trap-stats"><span>${esc(t("hazimYc"))}: <b class="ltr mono">${nf(c.yc, 2)}</b></span><span>${esc(t("hazimCut"))}: <b class="neg ltr mono">${sgn(c.auc_drop, 2)}%</b></span><span>${esc(t("hazimTrap"))}: <b class="ltr mono">${nf(c.trap, 2)}</b></span></div>
+      </div>`).join("") : `<div class="empty"><b>${esc(t("todayNoPicks"))}</b></div>`;
+    const openRows = open.length ? open.map(x => `<div class="open-big-card">
+        <div class="open-big-head"><span class="sym">${esc(x.sym || "")}</span><b>${esc(x.name || "")}</b>${badge(state.lang === "ar" ? (x.strategy_label || x.strategy) : (x.strategy_label_en || x.strategy_label || x.strategy), x.group === "production" ? "good" : "violet")}</div>
+        <div class="open-big-stats"><div><small>${esc(t("todayEntry"))}</small><b class="ltr mono">${nf(x.entry, 2)}</b></div><div><small>${esc(t("todayStop"))}</small><b class="ltr mono">${nf(x.stop, 2)}</b></div><div><small>${esc(t("todayTargetPx"))}</small><b class="ltr mono">${[x.target, x.trigger].filter(v => v != null).map(v => nf(v, 2)).join(" / ") || "—"}</b></div><div><small>${esc(t("todayUnrealized"))}</small><b class="${clsOf(x.pnl)} ltr mono">${x.pnl == null ? "—" : sgn(x.pnl, 2)}</b></div></div>
+      </div>`).join("") : `<div class="empty"><b>${esc(t("todayNoOpen"))}</b></div>`;
+    return `<div class="today-grid">
+      <div class="card today-card today-v3"><div class="card-head bordered"><div><div class="card-title">${icon("target")}${esc(t("todayV3Title"))}</div><div class="card-sub">${esc(t("todayV3Sub"))}</div></div>${badge(dv.v3.planned_for_next_session?.session_date || "—", "info")}</div><div class="card-body">${v3Rows}</div></div>
+      <div class="card today-card today-hazim"><div class="card-head bordered"><div><div class="card-title">${icon("shield")}${esc(t("todayHazimTitle"))}</div><div class="card-sub">${esc(t("todayHazimSub"))}</div></div>${badge(haz.length + " " + t("hazimTraps"), "amber")}</div><div class="card-body">${hazRows}</div></div>
+    </div>
+    <div class="section"><div class="section-head"><div><h3 class="section-title">${icon("shield")}${esc(t("todayOpenTitle"))}<span class="en">OPEN NOW</span></h3><div class="section-sub">${esc(t("todayOpenSub"))}</div></div>${badge(t("tlogOpen") + " " + open.length, open.length ? "good" : "muted")}</div><div class="open-big-grid">${openRows}</div></div>`;
+  }
+  function commandHtml(dv) {
+    return `<div class="section-head"><div><h2 class="section-title">${icon("activity")}${esc(t("nav_command"))}<span class="en">COMMAND ROOM</span></h2><div class="section-sub">${esc(t("todayPlanSub"))}</div></div><span class="chip-row">${badge((dv.v3.planned_for_next_session?.session_date || dv.haz.next_session || "—"), "info", "clock")}${badge(t("shadow"), "violet")}</span></div>
+      ${todayPlanBigHtml(dv)}
+      ${overviewHtml(dv)}`;
+  }
+  function paperSummaryHtml(dv) {
+    const p = dv.pr || {}, r5 = p.r5_gap || {}, r5f = r5.forward_test || {}, r4 = p.r4_axis4 || {}, r4c = r4.counts || {};
+    const m1sec = (dv.prod || {}).m1_paper || {}, m1 = m1sec.metrics || {};
+    const rf = Number(r5f.live_sessions) || 0, rt = Number(r5f.target_sessions) || 10, rp = Math.max(0, Math.min(100, Number(r5f.progress_pct) || 0));
+    const r4used = Math.max(0, Math.min(100, (10000 - Number(r4.idle_cash || 0)) / 100));
+    const m1s = Number(m1sec.sessions_evaluated) || 0, m1t = Number(m1sec.target_sessions) || 10, mp = Math.max(0, Math.min(100, m1s / m1t * 100));
+    const card = (cls, ico, title, value, sub, pct, barLabel, foot) => `<div class="sleeve-card ${cls}">
+      <div class="sleeve-head"><span class="sleeve-ico">${icon(ico)}</span><div><div class="sleeve-title">${esc(title)}</div><div class="sleeve-sub">${esc(sub)}</div></div>${badge("PAPER", "violet", "lock")}</div>
+      <div class="sleeve-value">${value}</div>
+      <div class="sleeve-progress"><div class="sleeve-progress-top"><span>${esc(barLabel)}</span><b class="ltr mono">${Math.round(pct)}%</b></div><div class="sleeve-meter"><span style="width:${pct}%"></span></div></div>
+      <div class="sleeve-foot">${foot}</div>
+    </div>`;
+    return `<div class="section"><div class="section-head"><div><h2 class="section-title">${icon("award")}${esc(t("paperSummaryTitle"))}<span class="en">PAPER SLEEVES</span></h2><div class="section-sub">${esc(t("paperSummarySub"))}</div></div></div>
+      <div class="sleeve-grid">
+        ${card("r5", "award", t("paperR5Title"), `<span class="${clsOf(r5.total_pnl)}">${sgn(r5.total_pnl, 2)}</span> <small>SAR</small>`, `${esc(t("paperSessions"))}: ${rf}/${rt}`, rp, `${t("execR5Fwd")} · ${rf}/${rt}`, `<span>${esc(t("paperOpenPositions"))}: <b>${nf((r5.counts || {}).open, 0)}</b></span><span>${esc(t("paperClosedTrades"))}: <b>${nf((r5.counts || {}).closed, 0)}</b></span>`)}
+        ${card("r4", "layers", t("paperR4Title"), `<span class="${clsOf(r4.total_pnl)}">${sgn(r4.total_pnl, 2)}</span> <small>SAR</small>`, `R4_Axis4 · ${esc(t("r4Equity"))}: ${nf(r4.equity, 2)}`, r4used, `${t("paperProgress")} · ${t("paperOpenPositions")}: ${nf(r4c.open, 0)}`, `<span>${esc(t("paperOpenPositions"))}: <b>${nf(r4c.open, 0)}</b></span><span>${esc(t("paperClosedTrades"))}: <b>${nf(r4c.closed, 0)}</b></span>`)}
+        ${card("m1", "flask", t("paperM1Title"), `<span class="${clsOf(m1.total_net_sar)}">${sgn(m1.total_net_sar, 2)}</span> <small>SAR</small>`, `${esc(t("paperSessions"))}: ${m1s}/${m1t}`, mp, `${t("execM1")} · ${m1s}/${m1t}`, `<span>${esc(t("paperOpenPositions"))}: <b>${nf(m1.open_positions, 0)}</b></span><span>${esc(t("paperClosedTrades"))}: <b>${nf(m1.trades, 0)}</b></span>`)}
+      </div></div>`;
+  }
+  function accHtml(id, title, sub, ico, content) {
+    const open = !!state.accordion[id];
+    return `<div class="acc ${open ? "open" : ""}"><button class="acc-head" data-act="acc-toggle" data-acc="${id}"><span class="acc-ico">${icon(ico)}</span><span class="acc-txt"><b>${esc(title)}</b><small>${esc(sub)}</small></span>${badge(open ? t("accCollapse") : t("accExpand"), open ? "info" : "muted")}<span class="acc-chev">${icon("chev")}</span></button><div class="acc-body">${content}</div></div>`;
+  }
+  function researchHtml(dv) {
+    return `${alertsHtml(dv)}<div class="section-head"><div><h2 class="section-title">${icon("flask")}${esc(t("resTitle"))}<span class="en">RESEARCH & SYSTEM</span></h2><div class="section-sub">${esc(t("resSub"))}</div></div><span class="chip-row">${badge((dv.tests.passed || 0) + "/" + (dv.tests.total || 0) + " ✓", (dv.tests.failed || 0) === 0 ? "good" : "bad", "check")}${badge(dv.d.meta?.generated_at || "—", "info", "clock")}</span></div>
+      <div class="acc-stack">
+        ${accHtml("prod", t("resProd"), t("resProdSub"), "target", productionHtml(dv))}
+        ${accHtml("meta", t("resMeta"), t("resMetaSub"), "layers", metaHtml(dv))}
+        ${accHtml("lab", t("resLab"), t("resLabSub"), "flask", labHtml(dv))}
+        ${accHtml("forward", t("resForward"), t("resForwardSub"), "rocket", forwardHtml(dv))}
+        ${accHtml("market", t("resMarket"), t("resMarketSub"), "eye", marketHtml(dv))}
+        ${accHtml("data", t("resData"), t("resDataSub"), "db", dataHtml(dv))}
+        ${accHtml("system", t("resSystem"), t("resSystemSub"), "cpu", systemHtml(dv))}
+      </div>`;
+  }
+
   // ------------------------------------------------------------------ render
   function tabContent(dv) {
     switch (state.tab) {
-      case "paper": return paperHtml(dv);
+      case "paper": return `${paperSummaryHtml(dv)}${paperHtml(dv)}<div class="section">${m1PaperCardHtml(dv)}</div>`;
       case "trades": return tradesHtml(dv);
-      case "market": return marketHtml(dv);
-      case "metastock": return metaHtml(dv);
-      case "production": return productionHtml(dv);
-      case "lab": return labHtml(dv);
-      case "forward": return forwardHtml(dv);
-      case "data": return dataHtml(dv);
-      case "system": return systemHtml(dv);
-      default: return overviewHtml(dv);
+      case "research": return researchHtml(dv);
+      case "command":
+      default: return commandHtml(dv);
     }
   }
   function morphNode(oldNode, newNode) {
@@ -1956,8 +2085,16 @@
     const act = el.getAttribute("data-act");
     if (act === "modal-close-bg" && e.target !== el) return;
     if (act === "tab" || act === "jump") {
-      const tab = act === "tab" ? el.getAttribute("data-tab") : el.getAttribute("data-target");
-      state.tab = tab || "overview"; location.hash = "#" + state.tab; render(); window.scrollTo({ top: 0, behavior: "smooth" }); return;
+      const raw = act === "tab" ? el.getAttribute("data-tab") : el.getAttribute("data-target");
+      const tab = resolveTab(raw);
+      if (tab === "research" && TAB_ACC[raw]) state.accordion[TAB_ACC[raw]] = true;
+      state.tab = tab || "command"; location.hash = "#" + state.tab; render(); window.scrollTo({ top: 0, behavior: "smooth" }); return;
+    }
+    if (act === "acc-toggle") {
+      const id = el.getAttribute("data-acc") || "";
+      state.accordion[id] = !state.accordion[id];
+      render({ inPlace: true });
+      return;
     }
     if (act === "lang") { state.lang = state.lang === "ar" ? "en" : "ar"; localStorage.setItem("qc_lang", state.lang); render(); return; }
     if (act === "refresh") { refresh(true); return; }
@@ -1987,8 +2124,10 @@
     if (e.key === "Enter" && e.target && e.target.id === "token-input" && (e.ctrlKey || e.metaKey)) { const rem = $("#remember-me"); signInWithToken(e.target.value, rem ? rem.checked : true); }
   });
   window.addEventListener("hashchange", () => {
-    const tab = location.hash.replace("#", "") || "overview";
-    if (tab !== state.tab && ["overview", "paper", "trades", "market", "metastock", "production", "lab", "forward", "data", "system"].includes(tab)) { state.tab = tab; if (state.snapshot) render(); }
+    const raw = location.hash.replace("#", "") || "command";
+    const tab = resolveTab(raw);
+    if (tab === "research" && TAB_ACC[raw]) state.accordion[TAB_ACC[raw]] = true;
+    if (tab !== state.tab && ["command", "paper", "trades", "research"].includes(tab)) { state.tab = tab; if (state.snapshot) render(); }
   });
 
   // ------------------------------------------------------------------ go
