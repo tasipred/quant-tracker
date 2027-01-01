@@ -36,6 +36,7 @@ QUANT_ROOT = Path(os.environ.get("TC_QUANT_ROOT", r"C:\QUANT-CLAUDE"))
 LAB = QUANT_ROOT / "lab"
 DATA_DIR = Path(os.environ.get("TC_SERVER_DAYS", str(QUANT_ROOT / "analysis" / "server_days")))
 V2 = Path(os.environ.get("TC_V2_DIR", str(Path.home() / "quant" / "v2")))
+EXEC_DIR = Path(os.environ.get("TC_EXECUTION_DIR", str(QUANT_ROOT / "execution")))
 TOOLS = Path(os.environ.get("TC_TOOLS_DIR", str(Path.home() / "quant" / "tools")))
 PROFILE = Path(os.environ.get("TC_BROWSER_PROFILE", str(Path.home() / "quant" / "ab-profile")))
 OUT_DIR = Path(os.environ.get("TC_TRACKER_DATA", str(ROOT / "data")))
@@ -1877,6 +1878,194 @@ def build_event_radar(open_rows: list[dict], prod: dict | None, news_path: Path 
 
 
 # ------------------------------------------------------------------------------------------- comprehensive trades log (#trades)
+def build_execution_monitor(exec_dir: Path | None = None, names: dict | None = None) -> dict:
+    """Derayah Execution Monitor (read-only status from C:\\QUANT-CLAUDE\\execution).
+
+    Reads queue_runtime.json, execution_state_700.json, execution_plan_700.json,
+    heartbeat_log.jsonl, heartbeat_alert.json, execution_news_radar_blocks.jsonl,
+    execution_news_radar_warnings.jsonl and execution_config.json. Never returns secrets.
+    """
+    edir = Path(exec_dir or EXEC_DIR)
+    names = names or {}
+    cfg = read_json(edir / "execution_config.json", {}) or {}
+    qr = read_json(edir / "queue_runtime.json", {}) or {}
+    st = read_json(edir / "execution_state_700.json", {}) or {}
+    plan_batch = read_json(edir / "execution_plan_700.json", {}) or {}
+    alert = read_json(edir / "heartbeat_alert.json", {}) or {}
+
+    def tail_jsonl(path: Path, limit: int = 40) -> list[dict]:
+        rows = []
+        try:
+            if not path.exists():
+                return rows
+            for ln in path.read_text(encoding="utf-8", errors="replace").splitlines()[-limit:]:
+                ln = ln.strip()
+                if not ln:
+                    continue
+                try:
+                    o = json.loads(ln)
+                    if isinstance(o, dict):
+                        rows.append(o)
+                except Exception:  # noqa: BLE001
+                    continue
+        except Exception:  # noqa: BLE001
+            pass
+        return rows
+
+    hb_rows = tail_jsonl(edir / "heartbeat_log.jsonl", 80)
+    block_rows = tail_jsonl(edir / "execution_news_radar_blocks.jsonl", 40)
+    warn_rows = tail_jsonl(edir / "execution_news_radar_warnings.jsonl", 20)
+    lc_rows = tail_jsonl(edir / "execution_lifecycle.jsonl", 60)
+    last_hb = hb_rows[-1] if hb_rows else {}
+    last_alive = next((h for h in reversed(hb_rows) if h.get("status") == "ALIVE"), None)
+    alert_active = bool(alert.get("active")) or bool(alert.get("status") == "LOGIN_REQUIRED" and alert.get("active", True) is True)
+    if alert.get("status") == "LOGIN_REQUIRED" and alert.get("active", True):
+        session_status = "LOGIN_REQUIRED"
+    elif last_hb:
+        session_status = str(last_hb.get("status") or "UNKNOWN")
+    else:
+        session_status = "UNKNOWN"
+    bp = _num(last_alive.get("buying_power_sar")) if last_alive else _num(last_hb.get("buying_power_sar"))
+    bp_text = (last_alive or {}).get("buying_power_text") or last_hb.get("buying_power_text") or ""
+
+    # safety + wallet
+    tw = cfg.get("test_wallet") if isinstance(cfg.get("test_wallet"), dict) else {}
+    total = float(tw.get("total_sar", 700.0) or 700.0)
+    slot_size = float(tw.get("slot_size_sar", 220.0) or 220.0)
+    max_slots = int(tw.get("max_concurrent_slots", 3) or 3)
+    gate = cfg.get("live_arm_gate") if isinstance(cfg.get("live_arm_gate"), dict) else {}
+    dry_run = bool(cfg.get("dry_run", True))
+    live_armed = bool(gate.get("armed")) and bool(gate.get("deposit_verified")) and not dry_run
+    mode = "LIVE 700" if live_armed else "DRY_RUN"
+
+    # dry-run reservations from execution_state_700 accepted plans, fallback to plan wallet_summary
+    active_plans = []
+    for p in (st.get("plans") or []):
+        if isinstance(p, dict) and str(p.get("status") or "") == "PLANNED_DRY_RUN":
+            active_plans.append(p)
+    reserved = 0.0
+    for p in active_plans:
+        px = _num(p.get("smart_limit_price")) or 0.0
+        qty = _num(p.get("qty")) or 0
+        reserved += px * qty
+    ws = plan_batch.get("wallet_summary") if isinstance(plan_batch.get("wallet_summary"), dict) else {}
+    if not active_plans and ws:
+        reserved = float(_num(ws.get("reserved_notional_sar")) or 0.0)
+    slots_used = min(max_slots, len(active_plans)) if active_plans else min(max_slots, int(_num(ws.get("open_slots_after_plan")) or 0))
+
+    # queue entries (FIFO lifecycle)
+    queue_entries = []
+    for key, v in (qr.get("orders") or {}).items():
+        if not isinstance(v, dict):
+            continue
+        hist = v.get("history") or []
+        last_state = hist[-1] if hist else {}
+        detail = last_state.get("detail") if isinstance(last_state, dict) else {}
+        queue_entries.append({
+            "id": str(key), "status": str(v.get("status") or "UNKNOWN"),
+            "stage": str(v.get("lifecycle_stage") or "QUEUED"),
+            "updated_at": v.get("updated_at"),
+            "strategy": (detail or {}).get("strategy") if isinstance(detail, dict) else None,
+            "symbol": ((detail or {}).get("symbol") if isinstance(detail, dict) else None) or (str(key).split("-")[-2] if "-" in str(key) else ""),
+            "name": names.get(str(((detail or {}).get("symbol") if isinstance(detail, dict) else "") or "").zfill(4), ""),
+            "reject_reasons": (detail or {}).get("reject_reasons") if isinstance(detail, dict) else None,
+            "titles": (detail or {}).get("titles") if isinstance(detail, dict) else None,
+            "detail": detail if isinstance(detail, dict) else {},
+        })
+    if not queue_entries and active_plans:
+        for p in active_plans:
+            sym = str(p.get("symbol") or "").zfill(4)
+            queue_entries.append({
+                "id": str(p.get("client_order_id") or ""), "status": "PLANNED_DRY_RUN",
+                "stage": "PLANNING", "updated_at": p.get("created_at"),
+                "strategy": None, "symbol": sym, "name": names.get(sym, ""),
+                "reject_reasons": [], "titles": [],
+                "detail": {"symbol": sym, "side": p.get("side"), "quantity": p.get("qty"),
+                           "price": p.get("smart_limit_price"), "notional_sar": round((_num(p.get("smart_limit_price")) or 0) * (_num(p.get("qty")) or 0), 2)},
+            })
+    queue_entries.sort(key=lambda x: str(x.get("updated_at") or ""), reverse=True)
+
+    # automatic News Radar blocks (e.g. 6070 Al-Jouf); fallback to state audit list
+    blocks = []
+    seen_blocks = set()
+    for b in list(reversed(block_rows)) + list(reversed(st.get("news_radar_blocks") or [])):
+        if not isinstance(b, dict):
+            continue
+        sym = str(b.get("symbol") or "").zfill(4)
+        alerts = b.get("alerts") or []
+        titles = [a.get("title") for a in alerts if isinstance(a, dict) and a.get("title")]
+        title = titles[0] if titles else (b.get("title") or "")
+        key = (str(b.get("ts") or ""), sym, title)
+        if key in seen_blocks:
+            continue
+        seen_blocks.add(key)
+        blocks.append({"ts": b.get("ts"), "symbol": sym, "name": names.get(sym, ""),
+                       "client_order_id": b.get("client_order_id"), "strategy": b.get("strategy"),
+                       "status": b.get("status") or "BLOCKED_NEWS_RADAR",
+                       "reason": b.get("reason") or "news_radar_block",
+                       "titles": titles or ([title] if title else []),
+                       "title": title, "source_file": b.get("source_file")})
+        if len(blocks) >= 25:
+            break
+
+    warnings = []
+    for w in list(reversed(warn_rows)) + list(reversed(st.get("news_radar_soft_warnings") or [])):
+        if not isinstance(w, dict):
+            continue
+        ws_items = w.get("warnings") or []
+        titles = [a.get("title") for a in ws_items if isinstance(a, dict) and a.get("title")]
+        sym = str(w.get("symbol") or "").zfill(4)
+        warnings.append({"ts": w.get("ts"), "symbol": sym, "name": names.get(sym, ""),
+                         "strategy": w.get("strategy"), "status": w.get("status") or "SOFT_WARNING",
+                         "titles": titles})
+        if len(warnings) >= 15:
+            break
+
+    lc_tail = [{"ts": x.get("ts"), "client_order_id": x.get("client_order_id"), "state": x.get("state")}
+               for x in lc_rows[-15:]]
+    return {
+        "generated_at": now_r().strftime("%Y-%m-%d %H:%M:%S"),
+        "available": edir.exists(),
+        "source_dir": "C:/QUANT-CLAUDE/execution",
+        "session": {"status": session_status, "needs_login": session_status == "LOGIN_REQUIRED",
+                    "alert_active": bool(alert_active), "alert_message": alert.get("message"),
+                    "alert_ts": alert.get("ts"), "last_heartbeat_ts": last_hb.get("ts") or last_hb.get("timestamp"),
+                    "last_heartbeat_status": last_hb.get("status"),
+                    "buying_power_sar": bp, "buying_power_text": bp_text,
+                    "heartbeat_count": len(hb_rows),
+                    "last_heartbeat": {"ts": last_hb.get("ts"), "status": last_hb.get("status"),
+                                       "buying_power_sar": last_hb.get("buying_power_sar"),
+                                       "orders_tab_clicked": last_hb.get("orders_tab_clicked")} if last_hb else None},
+        "safety": {"mode": mode, "dry_run": dry_run, "live_auto_click_confirm": bool(cfg.get("live_auto_click_confirm", False)),
+                   "live_armed": live_armed, "arm_status": "LIVE_ARMED" if live_armed else "ARM_REFUSED_DRY_RUN_REMAINS",
+                   "llm_temperature": cfg.get("llm_temperature"),
+                   "test_wallet": {"total_sar": total, "slot_size_sar": slot_size, "max_slots": max_slots,
+                                   "slots_used": slots_used, "reserved_sar": round(reserved, 2),
+                                   "remaining_sar": round(max(0.0, total - reserved), 2)}},
+        "queue": {"fifo_count": len(queue_entries), "orders": queue_entries[:25],
+                  "lifecycle_tail": lc_tail},
+        "news_radar": {"blocks_count": len(blocks), "blocks": blocks, "soft_warnings_count": len(warnings),
+                       "soft_warnings": warnings,
+                       "block_log": "execution_news_radar_blocks.jsonl",
+                       "warning_log": "execution_news_radar_warnings.jsonl"},
+        "files": {"queue_runtime": (edir / "queue_runtime.json").exists(),
+                  "execution_state_700": (edir / "execution_state_700.json").exists(),
+                  "heartbeat_log": (edir / "heartbeat_log.jsonl").exists(),
+                  "news_radar_blocks": (edir / "execution_news_radar_blocks.jsonl").exists()},
+    }
+
+
+def _num_exec(v):
+    try:
+        f = float(v)
+        return f if math.isfinite(f) else None
+    except (TypeError, ValueError):
+        return None
+
+
+_num = _num_exec
+
+
 def build_trades_log(prod: dict | None = None) -> dict:
     """Unified trade ledger: production (V3 live ledger + Hazim production log reconstruction), live
     paper sleeves (R5 + R4_Axis4 + M1), and a clearly separated V3 historical Backtest section
@@ -2578,6 +2767,8 @@ def main() -> int:
     fwd, tl3 = build_forward()
     trades_sec = build_trades_log(prod)
     system, tl4, alerts = build_system(sessions, prepare_mod)
+    _exec_names = {str(x.get("sym") or "").zfill(4): x.get("name") or "" for x in (latest_section.get("rows") or []) if isinstance(x, dict)}
+    execution_monitor = build_execution_monitor(EXEC_DIR, names=_exec_names)
 
     timeline = tl1 + tl2 + tl_ms + tl_pr + tl3 + tl4
 
@@ -2676,6 +2867,7 @@ def main() -> int:
         "metastock": ms_meta,
         "paper_room": paper_sec,
         "trades_log": trades_sec,
+        "execution": execution_monitor,
         "forward": fwd,
         "alerts": alerts,
         "timeline": timeline_u,

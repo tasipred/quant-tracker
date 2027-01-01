@@ -725,3 +725,15 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
 .v3-ss-metrics b { color: #f8fafc; }
 .v3-ss-foot { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 7px; font-size: 10.5px; color: #94a3b8; }
 @media (max-width: 700px) { .v3-ss-grid { grid-template-columns: 1fr; } }
+
+/* Derayah Execution Monitor (execution agent status card) */
+.exec-monitor-card { border-color: rgba(34, 211, 238, .35); }
+.exec-monitor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 980px) { .exec-monitor-grid { grid-template-columns: 1fr; } }
+.exec-monitor-panel { background: rgba(15, 23, 42, .45); border: 1px solid rgba(148, 163, 184, .18); border-radius: 12px; padding: 12px; }
+.exec-monitor-title { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; margin-bottom: 10px; color: #e2e8f0; }
+.exec-monitor-title svg { width: 16px; height: 16px; }
+.exec-monitor-alert { margin-top: 10px; }
+.exec-monitor-warn { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 6px 8px; margin-bottom: 6px; border-radius: 8px; background: rgba(251, 191, 36, .08); border: 1px solid rgba(251, 191, 36, .22); }
+.exec-monitor-table td, .exec-monitor-table th { vertical-align: top; }
+.exec-monitor-table .sym { font-weight: 700; }

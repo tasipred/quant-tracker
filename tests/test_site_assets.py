@@ -118,6 +118,20 @@ class TestSiteAssets(unittest.TestCase):
         self.assertIn(".m1-alt", self.styles)
         self.assertIn(".m1-alt-grid", self.styles)
 
+    def test_execution_monitor_card_ui(self):
+        # Derayah Execution Monitor card: exact Arabic/English titles, required status fields, CSS classes
+        for needle in (
+            "مراقب وكيل التنفيذ — دراية أونلاين (Derayah Execution Monitor)",
+            "Derayah Execution Monitor — Derayah Online Agent Monitor",
+            "executionMonitorHtml", "execMonSession", "execMonSafety", "execMonLoginReq",
+            "execMonBuyingPower", "execMonSlots", "execMonReserved", "execMonFifo",
+            "execMonBlocksTitle", "execMonWarningsTitle", "SOFT_WARNING",
+            "execution_news_radar_blocks.jsonl", "heartbeat_log.jsonl", "queue_runtime.json", "execution_state_700.json",
+        ):
+            self.assertIn(needle, self.app)
+        for needle in (".exec-monitor-card", ".exec-monitor-grid", ".exec-monitor-panel", ".exec-monitor-title", ".exec-monitor-alert"):
+            self.assertIn(needle, self.styles)
+
     def test_security_hygiene_in_frontend(self):
         # token kept in browser storage only; never appended to arbitrary URLs
         self.assertIn("localStorage", self.app)

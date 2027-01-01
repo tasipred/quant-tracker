@@ -327,6 +327,87 @@ class TestSnapshot(unittest.TestCase):
         self.assertFalse(_walk_nan(self.d))
         json.dumps(self.d, allow_nan=False)  # must not raise
 
+    def test_execution_monitor_snapshot_contract(self):
+        ex = self.d.get("execution") or {}
+        for k in ("generated_at", "available", "session", "safety", "queue", "news_radar", "files"):
+            self.assertIn(k, ex)
+        ses = ex.get("session") or {}
+        for k in ("status", "needs_login", "alert_active", "last_heartbeat_ts", "buying_power_sar", "heartbeat_count"):
+            self.assertIn(k, ses)
+        safe = ex.get("safety") or {}
+        self.assertIn(safe.get("mode"), ("DRY_RUN", "LIVE 700"))
+        self.assertIs(safe.get("dry_run"), True)
+        self.assertIs(safe.get("live_auto_click_confirm"), False)
+        tw = safe.get("test_wallet") or {}
+        self.assertEqual(tw.get("total_sar"), 700.0)
+        self.assertEqual(tw.get("slot_size_sar"), 220.0)
+        self.assertEqual(tw.get("max_slots"), 3)
+        self.assertLessEqual(int(tw.get("slots_used") or 0), 3)
+        self.assertGreaterEqual(float(tw.get("reserved_sar") or 0.0), 0.0)
+        self.assertIn("orders", ex.get("queue") or {})
+        self.assertIn("blocks", ex.get("news_radar") or {})
+        # execution monitor must never leak telegram secrets / local usernames
+        blob = json.dumps(ex, ensure_ascii=False)
+        self.assertNotIn("telegram_token", blob)
+        self.assertNotIn("swcc2", blob)
+
+
+class TestExecutionMonitorBuilder(unittest.TestCase):
+    """Unit test for build_execution_monitor using a synthetic execution folder (no network)."""
+
+    def test_build_execution_monitor_reads_files_and_blocks(self):
+        import sys, tempfile
+        sys.path.insert(0, str(ROOT / "pipeline"))
+        import export_dashboard as ed
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            (p / "execution_config.json").write_text(json.dumps({
+                "dry_run": True, "live_auto_click_confirm": False, "llm_temperature": 0.0,
+                "test_wallet": {"total_sar": 700.0, "slot_size_sar": 220.0, "max_concurrent_slots": 3},
+                "live_arm_gate": {"armed": False, "deposit_verified": False},
+            }), encoding="utf-8")
+            (p / "execution_state_700.json").write_text(json.dumps({
+                "plans": [{"client_order_id": "X1", "symbol": "6012", "qty": 17, "smart_limit_price": 12.24,
+                           "status": "PLANNED_DRY_RUN", "created_at": "2027-01-03T10:00:00+03:00"}],
+                "news_radar_blocks": [],
+            }), encoding="utf-8")
+            (p / "queue_runtime.json").write_text(json.dumps({
+                "orders": {"LIVE700-X": {"status": "DRY_RUN_STOPPED_BEFORE_FINAL_CONFIRM", "lifecycle_stage": "FILLING",
+                                          "updated_at": "2027-01-03T10:00:01+03:00",
+                                          "history": [{"state": "FILLING", "detail": {"symbol": "6012", "strategy": "هازم الصانع", "reject_reasons": []}}]}}
+            }), encoding="utf-8")
+            (p / "heartbeat_log.jsonl").write_text(json.dumps({
+                "ts": "2027-01-03T10:00:00+03:00", "status": "ALIVE", "buying_power_sar": 700.0,
+                "buying_power_text": "700.00 ر.س", "orders_tab_clicked": True,
+            }, ensure_ascii=False) + "\n", encoding="utf-8")
+            (p / "heartbeat_alert.json").write_text(json.dumps({"active": False, "status": "ALIVE"}), encoding="utf-8")
+            (p / "execution_news_radar_blocks.jsonl").write_text(json.dumps({
+                "ts": "2027-01-03T10:05:00+03:00", "client_order_id": "B1", "strategy": "هازم الصانع",
+                "symbol": "6070", "status": "BLOCKED_NEWS_RADAR", "reason": "news_radar_block",
+                "alerts": [{"title": "اعلان شركة الجوف للتنمية الزراعية عن نشر نشرة إصدار الأسهم"}],
+                "source_file": "news_probe.json",
+            }, ensure_ascii=False) + "\n", encoding="utf-8")
+            ex = ed.build_execution_monitor(p, names={"6070": "الجوف", "6012": "ريدان"})
+            self.assertTrue(ex["available"])
+            self.assertEqual(ex["session"]["status"], "ALIVE")
+            self.assertEqual(ex["session"]["buying_power_sar"], 700.0)
+            self.assertEqual(ex["safety"]["mode"], "DRY_RUN")
+            self.assertEqual(ex["safety"]["test_wallet"]["slots_used"], 1)
+            self.assertAlmostEqual(ex["safety"]["test_wallet"]["reserved_sar"], 208.08, places=2)
+            self.assertEqual(ex["queue"]["fifo_count"], 1)
+            self.assertEqual(ex["queue"]["orders"][0]["symbol"], "6012")
+            self.assertEqual(ex["news_radar"]["blocks_count"], 1)
+            blk = ex["news_radar"]["blocks"][0]
+            self.assertEqual(blk["symbol"], "6070")
+            self.assertEqual(blk["name"], "الجوف")
+            self.assertIn("نشرة إصدار الأسهم", blk["title"])
+            # LOGIN_REQUIRED alert overrides status
+            (p / "heartbeat_alert.json").write_text(json.dumps({"active": True, "status": "LOGIN_REQUIRED",
+                                                                 "message": "OTP required", "ts": "2027-01-03T10:10:00+03:00"}), encoding="utf-8")
+            ex2 = ed.build_execution_monitor(p)
+            self.assertEqual(ex2["session"]["status"], "LOGIN_REQUIRED")
+            self.assertTrue(ex2["session"]["needs_login"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -90,6 +90,15 @@
       execPaper: "المختبر الورقي الحي", execPaperSub: "R5_Liq45k + R4 + M1 · ورقي فقط", execR5Fwd: "R5_Liq45k — الاختبار الأمامي", execR4: "R4_Axis4", execM1: "M1 الورقي",
       execRadar: "رادار الأخبار والأحقيات", execRadarSub: "أي إعلان جوهري أو أحقية قادمة لأسهمنا خلال 48 ساعة", execRadarAlert: "تنبيه نشط", execRadarClear: "لا تنبيهات", execRadarTracked: "سهم مراقب",
       execPulse: "نبض السيرفر", execPulseSub: "المجمع والأرشيف والتحديث الحي", execPulseNext: "الافتتاح القادم", execPulseLast: "آخر تحديث للبيانات",
+      execMonTitle: "مراقب وكيل التنفيذ — دراية أونلاين (Derayah Execution Monitor)", execMonSub: "مراقبة مستقلة لحالة جلسة دراية والنبض والقوة الشرائية ووضع الأمان والخانات وسجل الطابور FIFO والحجب الآلي برادار الأخبار — قراءة فقط",
+      execMonSession: "حالة الجلسة والنبض", execMonSessionStatus: "حالة الجلسة", execMonAlive: "متصل", execMonLoginReq: "يحتاج دخول (LOGIN_REQUIRED)", execMonUnknown: "غير معروف",
+      execMonLastBeat: "آخر نبضة", execMonBuyingPower: "القوة الشرائية الحقيقية", execMonNoBeat: "لا نبضات مسجلة بعد", execMonAlert: "تنبيه جلسة نشط",
+      execMonSafety: "وضع الأمان والخانات", execMonMode: "الوضع", execMonDryRun: "DRY_RUN", execMonLive700: "LIVE 700", execMonSlots: "الخانات المشغولة", execMonSlotsUnit: "خانات × 220 ر.س",
+      execMonReserved: "المبلغ المحجوز", execMonRemaining: "المتبقي من 700", execMonAutoConfirm: "التأكيد التلقائي", execMonOff: "مغلق (False)", execMonOn: "مفعّل (True)",
+      execMonFifo: "سجل الطابور والحجب الآلي (FIFO)", execMonQueueTitle: "آخر أوامر الطابور", execMonBlocksTitle: "الحجب الآلي برادار الأخبار", execMonWarningsTitle: "تنبيهات رادار روتينية (SOFT_WARNING)",
+      execMonQueueEmpty: "لا أوامر مسجلة في الطابور بعد", execMonBlocksEmpty: "لا أوامر محجوبة برادار الأخبار", execMonWarningsEmpty: "لا تنبيهات روتينية مسجلة",
+      execMonTime: "الوقت", execMonStrategy: "الاستراتيجية", execMonSymbol: "الرمز", execMonDecision: "القرار / الحالة", execMonReason: "السبب", execMonDetail: "التفصيل", execMonTitleNews: "عنوان الإعلان",
+      execMonCount: "عدد الأوامر", execMonSoft: "SOFT_WARNING", execMonNoData: "بيانات مراقب التنفيذ غير متاحة بعد", execMonFilesNote: "المصدر: C:\\QUANT-CLAUDE\\execution\\queue_runtime.json · execution_state_700.json · heartbeat_log.jsonl · execution_news_radar_blocks.jsonl",
       todayPlanTitle: "خطة الجلسة القادمة", todayPlanSub: "اختيارات V3 وكمائن هازم الصانع — ببطاقات كبيرة سهلة القراءة", todayV3Title: "اختيارات V3 للمزاد القادم", todayV3Sub: "تُحدَّث بعد 15:11:30 · الخميس بلا دخول", todayHazimTitle: "كمائن هازم الصانع الصباحية", todayHazimSub: "أوامر Limit-On-Open عند سعر الكمين · 10:00–10:55", todayOpenTitle: "المراكز المفتوحة الآن في كل المحافظ", todayOpenSub: "الإنتاج الفعلي + المختبر الورقي الحي", todayNoPicks: "لا توجد اختيارات جديدة لهذه الجلسة", todayNoOpen: "لا توجد مراكز مفتوحة حالياً", todayEntry: "الدخول", todayStop: "الوقف", todayTargetPx: "الهدف / التفعيل", todayUnrealized: "العائد الحالي", todayStrategy: "المحفظة",
       resTitle: "الأبحاث التاريخية والنظام", resSub: "كل الأقسام محفوظة داخل بطاقات قابلة للطي والفتح — اضغط على أي قسم لعرضه", resProd: "الإنتاج الفعلي وباكتيست V3", resProdSub: "خطة V3، هازم، اختبار V3 التاريخي، سجل التلغرام", resMarket: "عدسة السوق والكون المؤهل", resMarketSub: "بيانات الجلسة الأخيرة، الفلاتر، أفضل الفرص", resMeta: "اختبارات ميتاستوك التاريخية", resMetaSub: "501 جلسة · نماذج صارمة · هازم 15 دقيقة/دقيقة", resLab: "المختبر والأبحاث (OOS)", resLabSub: "النتائج، الفرضيات، الملفات المجمدة", resForward: "الاختبار الأمامي", resForwardSub: "سجل الاختبار الأمامي والمرشحات", resData: "البيانات والمجمع والأرشيف", resDataSub: "ملفات الجلسات، المهام المجدولة، حالة الجهاز", resSystem: "صحة النظام والاختبارات", resSystemSub: "فحوص اللقطة، الاختبارات الآلية، السجلات", accExpand: "فتح القسم", accCollapse: "طي القسم",
       paperSummaryTitle: "المحافظ الورقية الحية", paperSummarySub: "بطاقات موحّدة للمحافظ الثلاثة مع أشرطة تقدم واضحة", paperR5Title: "R5_Liq45k — ارتداد الفجوة عالي السيولة", paperR4Title: "R4_Axis4 — المحركان الموحدان", paperM1Title: "M1 الورقي — عودة مزاد الإغلاق", paperProgress: "التقدم", paperSessions: "الجلسات", paperOpenPositions: "مراكز مفتوحة", paperClosedTrades: "صفقات مغلقة", paperTotalPnlShort: "صافي الربح",
@@ -293,6 +302,15 @@
       execPaper: "Live Paper Lab", execPaperSub: "R5_Liq45k + R4 + M1 · paper only", execR5Fwd: "R5_Liq45k — forward test", execR4: "R4_Axis4", execM1: "M1 Paper",
       execRadar: "News & Corporate Actions Radar", execRadarSub: "Material announcements or upcoming ex-dates for our symbols within 48h", execRadarAlert: "active alert", execRadarClear: "No alerts", execRadarTracked: "tracked symbols",
       execPulse: "Server Pulse", execPulseSub: "Collector, archive and live refresh", execPulseNext: "Next open", execPulseLast: "Last data refresh",
+      execMonTitle: "Derayah Execution Monitor — Derayah Online Agent Monitor", execMonSub: "Independent read-only monitor for Derayah session heartbeat, real buying power, safety mode, 220 SAR slots, FIFO queue log and automatic News Radar blocks",
+      execMonSession: "Session & Heartbeat", execMonSessionStatus: "Session status", execMonAlive: "CONNECTED", execMonLoginReq: "LOGIN_REQUIRED", execMonUnknown: "UNKNOWN",
+      execMonLastBeat: "Last heartbeat", execMonBuyingPower: "Real buying power", execMonNoBeat: "No heartbeats recorded yet", execMonAlert: "Active session alert",
+      execMonSafety: "Safety Mode & Slots", execMonMode: "Mode", execMonDryRun: "DRY_RUN", execMonLive700: "LIVE 700", execMonSlots: "Occupied slots", execMonSlotsUnit: "slots × 220 SAR",
+      execMonReserved: "Reserved amount", execMonRemaining: "Remaining of 700", execMonAutoConfirm: "Auto-confirm", execMonOff: "OFF (False)", execMonOn: "ON (True)",
+      execMonFifo: "FIFO Queue & Automatic Blocks Log", execMonQueueTitle: "Latest queue orders", execMonBlocksTitle: "Automatic News Radar blocks", execMonWarningsTitle: "Routine radar warnings (SOFT_WARNING)",
+      execMonQueueEmpty: "No queue orders recorded yet", execMonBlocksEmpty: "No News Radar blocked orders yet", execMonWarningsEmpty: "No routine warnings recorded",
+      execMonTime: "Time", execMonStrategy: "Strategy", execMonSymbol: "Symbol", execMonDecision: "Decision / Status", execMonReason: "Reason", execMonDetail: "Detail", execMonTitleNews: "Announcement title",
+      execMonCount: "Orders count", execMonSoft: "SOFT_WARNING", execMonNoData: "Execution monitor data is not available yet", execMonFilesNote: "Source: C:\\QUANT-CLAUDE\\execution\\queue_runtime.json · execution_state_700.json · heartbeat_log.jsonl · execution_news_radar_blocks.jsonl",
       todayPlanTitle: "Next Session Plan", todayPlanSub: "V3 picks and Hazim traps — large, easy-to-scan cards", todayV3Title: "V3 picks for next auction", todayV3Sub: "Updated after 15:11:30 · Thursday = no entries", todayHazimTitle: "Hazim morning traps", todayHazimSub: "Limit-On-Open at trap price · 10:00–10:55", todayOpenTitle: "Open positions right now across all portfolios", todayOpenSub: "Live production + live paper lab", todayNoPicks: "No new picks for this session", todayNoOpen: "No open positions right now", todayEntry: "Entry", todayStop: "Stop", todayTargetPx: "Target / trigger", todayUnrealized: "Current return", todayStrategy: "Portfolio",
       resTitle: "Research & System", resSub: "Every section is preserved in one-click collapsible cards — click any section to open it", resProd: "Production & V3 Backtest", resProdSub: "V3 plan, Hazim, historical V3 backtest, Telegram log", resMarket: "Market Lens & Eligible Universe", resMarketSub: "Latest session data, filters and top opportunities", resMeta: "MetaStock Historical Studies", resMetaSub: "501 sessions · strict models · Hazim 15min/1min", resLab: "Research Lab (OOS)", resLabSub: "Results, hypotheses and frozen files", resForward: "Forward Validation", resForwardSub: "Forward ledger and candidates", resData: "Data, Collector & Archive", resDataSub: "Session files, scheduled tasks, machine status", resSystem: "System Health & Tests", resSystemSub: "Snapshot checks, unit tests and logs", accExpand: "Open section", accCollapse: "Collapse section",
       paperSummaryTitle: "Live Paper Portfolios", paperSummarySub: "Unified cards for the three paper sleeves with clear progress bars", paperR5Title: "R5_Liq45k — High-Liquidity Gap Fade", paperR4Title: "R4_Axis4 — Unified Dual Engine", paperM1Title: "M1 Paper — Closing-Auction Reversion", paperProgress: "Progress", paperSessions: "Sessions", paperOpenPositions: "Open positions", paperClosedTrades: "Closed trades", paperTotalPnlShort: "Net P&L",
@@ -717,7 +735,8 @@
     const ms = d.metastock || {};
     const pr = d.paper_room || {};
     const tr = d.trades_log || {};
-    return { d, sys, prod, lab, fwd, ls, tests, col, br, tg, v3, v3b, haz, oos, base, testBest, trainBest, sortedSessions, complete, picks, champPicks, ms, pr, tr };
+    const ex = d.execution || {};
+    return { d, sys, prod, lab, fwd, ls, tests, col, br, tg, v3, v3b, haz, oos, base, testBest, trainBest, sortedSessions, complete, picks, champPicks, ms, pr, tr, ex };
   }
   function statusKeyOfCollector(dv) {
     const s = dv.col.collector?.status || dv.col.status;
@@ -2019,9 +2038,75 @@
     </div>
     <div class="section"><div class="section-head"><div><h3 class="section-title">${icon("shield")}${esc(t("todayOpenTitle"))}<span class="en">OPEN NOW</span></h3><div class="section-sub">${esc(t("todayOpenSub"))}</div></div>${badge(t("tlogOpen") + " " + open.length, open.length ? "good" : "muted")}</div><div class="open-big-grid">${openRows}</div></div>`;
   }
+  function executionMonitorHtml(dv) {
+    const ex = dv.ex || {}, ses = ex.session || {}, safe = ex.safety || {}, tw = safe.test_wallet || {};
+    const q = ex.queue || {}, nr = ex.news_radar || {};
+    const st = ses.status || "UNKNOWN";
+    const needsLogin = !!(ses.needs_login || st === "LOGIN_REQUIRED" || ses.alert_active);
+    const statusTxt = needsLogin ? t("execMonLoginReq") : (st === "ALIVE" ? t("execMonAlive") : (st === "UNKNOWN" ? t("execMonUnknown") : st));
+    const statusCls = needsLogin ? "bad" : (st === "ALIVE" ? "good" : "warn");
+    const modeTxt = safe.mode === "LIVE 700" ? t("execMonLive700") : t("execMonDryRun");
+    const modeCls = safe.mode === "LIVE 700" ? "bad" : "info";
+    const slotsUsed = Number(tw.slots_used || 0), maxSlots = Number(tw.max_slots || 3);
+    const reserved = Number(tw.reserved_sar || 0), remaining = tw.remaining_sar != null ? Number(tw.remaining_sar) : Math.max(0, 700 - reserved);
+    const bp = ses.buying_power_sar;
+    const bpTxt = bp == null ? "—" : (nf(bp, 2) + " SAR");
+    const lastBeat = ses.last_heartbeat_ts || (ses.last_heartbeat || {}).ts || "—";
+    const orders = (q.orders || []).slice(0, 12);
+    const blocks = (nr.blocks || []).slice(0, 12);
+    const warnings = (nr.soft_warnings || []).slice(0, 8);
+    const orderRows = orders.length ? orders.map(o => {
+      const d = o.detail || {};
+      const reasons = (o.reject_reasons || d.reject_reasons || []).join(", ");
+      const det = [reasons, d.price != null ? ("px " + nf(d.price, 2)) : "", d.quantity != null ? ("qty " + nf(d.quantity, 0)) : "", o.titles && o.titles.length ? o.titles[0] : ""].filter(Boolean).join(" · ");
+      const cls = /BLOCKED|REJECT|FAILED|WAIT/i.test(String(o.status || "")) ? "amber" : (/FILL|SUBMIT|DRY_RUN_STOPPED/i.test(String(o.status || "")) ? "good" : "info");
+      return `<tr><td class="small mono ltr nowrap">${esc(String(o.updated_at || "").slice(0, 19))}</td><td class="small">${esc(o.strategy || "—")}</td><td><span class="sym">${esc(o.symbol || "—")}</span> <span class="small">${esc(o.name || "")}</span></td><td>${badge(o.status || "—", cls)}</td><td class="small">${esc(det || o.stage || "—")}</td></tr>`;
+    }).join("") : `<tr><td colspan="5"><div class="small muted" style="padding:6px 2px">${esc(t("execMonQueueEmpty"))}</div></td></tr>`;
+    const blockRows = blocks.length ? blocks.map(b => `<tr><td class="small mono ltr nowrap">${esc(String(b.ts || "").slice(0, 19))}</td><td><span class="sym">${esc(b.symbol || "—")}</span> <span class="small">${esc(b.name || "")}</span></td><td class="small">${esc((b.titles || [])[0] || b.title || "—")}</td><td>${badge(t("execMonDecision") + ": " + (b.status || "BLOCKED_NEWS_RADAR"), "bad")}</td></tr>`).join("") : `<tr><td colspan="4"><div class="small muted" style="padding:6px 2px">${esc(t("execMonBlocksEmpty"))}</div></td></tr>`;
+    const warnList = warnings.length ? warnings.map(w => `<div class="exec-monitor-warn"><span class="sym">${esc(w.symbol || "—")}</span> <span class="small">${esc(w.name || "")}</span> ${badge(t("execMonSoft"), "amber")} <span class="small muted">${esc((w.titles || [])[0] || "—")}</span></div>`).join("") : `<div class="small muted">${esc(t("execMonWarningsEmpty"))}</div>`;
+    const noData = !ex.available && !orders.length && !blocks.length && !ses.last_heartbeat_ts;
+    return `<div class="section card exec-monitor-card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("browser")}${esc(t("execMonTitle"))}</div><div class="card-sub">${esc(t("execMonSub"))}</div></div><span class="chip-row">${badge(modeTxt, modeCls, "lock")}${badge(statusTxt, statusCls, needsLogin ? "alert" : "check")}${badge(`${slotsUsed} / ${maxSlots} ${t("execMonSlotsUnit")}`, slotsUsed >= maxSlots ? "amber" : "info")}</span></div>
+      <div class="card-body">
+        ${noData ? `<div class="empty">${esc(t("execMonNoData"))}</div>` : `
+        <div class="exec-monitor-grid">
+          <div class="exec-monitor-panel">
+            <div class="exec-monitor-title">${icon("activity")}${esc(t("execMonSession"))}</div>
+            <div class="stat-strip">
+              <div class="stat"><div class="stat-label">${esc(t("execMonSessionStatus"))}</div><div class="stat-value">${badge(statusTxt, statusCls, needsLogin ? "alert" : "check")}</div></div>
+              <div class="stat"><div class="stat-label">${esc(t("execMonLastBeat"))}</div><div class="stat-value small mono ltr">${esc(lastBeat)}</div></div>
+              <div class="stat"><div class="stat-label">${esc(t("execMonBuyingPower"))}</div><div class="stat-value">${esc(bpTxt)}</div></div>
+            </div>
+            ${needsLogin ? `<div class="note bad exec-monitor-alert">${icon("alert")}<span>${esc(t("execMonAlert"))}: ${esc(ses.alert_message || "LOGIN_REQUIRED — OTP required")}</span></div>` : (ses.last_heartbeat_ts ? "" : `<div class="note warn">${icon("clock")}<span>${esc(t("execMonNoBeat"))}</span></div>`)}
+          </div>
+          <div class="exec-monitor-panel">
+            <div class="exec-monitor-title">${icon("shield")}${esc(t("execMonSafety"))}</div>
+            <div class="stat-strip">
+              <div class="stat"><div class="stat-label">${esc(t("execMonMode"))}</div><div class="stat-value">${badge(modeTxt, modeCls, "lock")}</div></div>
+              <div class="stat"><div class="stat-label">${esc(t("execMonSlots"))}</div><div class="stat-value">${nf(slotsUsed, 0)} <small>/ ${nf(maxSlots, 0)} · ${esc(t("execMonSlotsUnit"))}</small></div></div>
+              <div class="stat"><div class="stat-label">${esc(t("execMonReserved"))}</div><div class="stat-value">${nf(reserved, 2)} <small>SAR</small></div></div>
+              <div class="stat"><div class="stat-label">${esc(t("execMonRemaining"))}</div><div class="stat-value">${nf(remaining, 2)} <small>SAR</small></div></div>
+              <div class="stat"><div class="stat-label">${esc(t("execMonAutoConfirm"))}</div><div class="stat-value small">${esc(safe.live_auto_click_confirm ? t("execMonOn") : t("execMonOff"))}</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="exec-monitor-title mt12">${icon("layers")}${esc(t("execMonFifo"))} ${badge(t("execMonCount") + ": " + nf(q.fifo_count || 0, 0), "muted")} ${badge(t("execMonBlocksTitle") + ": " + nf(nr.blocks_count || 0, 0), (nr.blocks_count || 0) ? "bad" : "good")}</div>
+        <div class="grid2 mt12">
+          <div><div class="card-title mb8">${icon("terminal")}${esc(t("execMonQueueTitle"))}</div>
+            <div class="table-wrap mid"><table class="data exec-monitor-table"><thead><tr><th>${esc(t("execMonTime"))}</th><th>${esc(t("execMonStrategy"))}</th><th>${esc(t("execMonSymbol"))}</th><th>${esc(t("execMonDecision"))}</th><th>${esc(t("execMonDetail"))}</th></tr></thead><tbody>${orderRows}</tbody></table></div></div>
+          <div><div class="card-title mb8">${icon("alert")}${esc(t("execMonBlocksTitle"))}</div>
+            <div class="table-wrap mid"><table class="data exec-monitor-table"><thead><tr><th>${esc(t("execMonTime"))}</th><th>${esc(t("execMonSymbol"))}</th><th>${esc(t("execMonTitleNews"))}</th><th>${esc(t("execMonDecision"))}</th></tr></thead><tbody>${blockRows}</tbody></table></div>
+            <div class="card-title mb8 mt12">${icon("info")}${esc(t("execMonWarningsTitle"))}</div>${warnList}
+          </div>
+        </div>
+        <div class="small muted mt12">${esc(t("execMonFilesNote"))}</div>`}
+      </div>
+    </div>`;
+  }
   function commandHtml(dv) {
     return `<div class="section-head"><div><h2 class="section-title">${icon("activity")}${esc(t("nav_command"))}<span class="en">COMMAND ROOM</span></h2><div class="section-sub">${esc(t("todayPlanSub"))}</div></div><span class="chip-row">${badge((dv.v3.planned_for_next_session?.session_date || dv.haz.next_session || "—"), "info", "clock")}${badge(t("shadow"), "violet")}</span></div>
       ${todayPlanBigHtml(dv)}
+      ${executionMonitorHtml(dv)}
       ${overviewHtml(dv)}`;
   }
   function paperSummaryHtml(dv) {
