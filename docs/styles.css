@@ -498,6 +498,20 @@ html[dir="rtl"] .tl-time { text-align: right; }
 .cand-stat .v { font-family: var(--mono); font-size: 12.5px; font-weight: 700; direction: ltr; }
 .meter { height: 6px; border-radius: 4px; background: rgba(148, 163, 184, .1); overflow: hidden; margin-top: 5px; }
 .meter > span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--cyan), var(--violet)); }
+.r5-fwd { border-radius: 13px; border: 1px solid rgba(251, 191, 36, .28); background: linear-gradient(160deg, rgba(40, 28, 8, .45), rgba(10, 18, 33, .7)); padding: 12px 13px; margin-bottom: 12px; }
+.r5-fwd.ready { border-color: rgba(52, 211, 153, .45); background: linear-gradient(160deg, rgba(8, 40, 32, .6), rgba(10, 18, 33, .7)); box-shadow: 0 14px 34px -24px rgba(52, 211, 153, .55); }
+.r5-fwd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.r5-fwd-title { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; }
+.r5-fwd-title svg.ic { width: 15px; height: 15px; color: var(--amber); }
+.r5-fwd.ready .r5-fwd-title svg.ic { color: var(--green); }
+.r5-fwd-meter { height: 10px; border-radius: 6px; background: rgba(148, 163, 184, .12); overflow: hidden; margin-bottom: 6px; }
+.r5-fwd-meter > span { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--amber), var(--cyan)); transition: width .4s ease; }
+.r5-fwd.ready .r5-fwd-meter > span { background: linear-gradient(90deg, var(--green), var(--cyan)); }
+.r5-fwd-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.r5-fwd-stat { padding: 7px 8px; border-radius: 8px; background: rgba(6, 10, 18, .42); border: 1px solid rgba(148, 163, 184, .08); }
+.r5-fwd-stat .l { color: var(--faint); font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.r5-fwd-stat .v { font-family: var(--mono); font-size: 13px; font-weight: 700; direction: ltr; }
+@media (max-width: 780px) { .r5-fwd-stats { grid-template-columns: repeat(2, 1fr); } }
 .checks-summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .ring { --p: 100; width: 58px; height: 58px; border-radius: 50%; background: conic-gradient(var(--green) calc(var(--p) * 1%), rgba(148, 163, 184, .14) 0); display: grid; place-items: center; position: relative; flex: 0 0 auto; }
 .ring::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: #0c1526; }

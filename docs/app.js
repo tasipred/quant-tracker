@@ -59,11 +59,16 @@
       r4Equity: "قيمة السليف", r4Return: "العائد على 10k", r4OpenTitle: "المراكز المفتوحة — R4_Axis4", r4ClosedTitle: "آخر الصفقات المغلقة — R4_Axis4",
       r4NoOpen: "لا توجد مراكز مفتوحة حالياً", r4NoClosed: "لا صفقات مغلقة بعد", r4BookM1: "M1_TOP3 (مسائي)", r4BookGap: "GAP_IDLE (صباحي)",
       r4Waiting: "السليف جاهز — يبدأ صباح 2026-12-31: الذراع الصباحي 10:00 على الكاش الخامل ثم ذراع M1 عند 15:11:30.", r4LastSession: "آخر جلسة", r4Ledger: "السجل: ~/quant/v2/run/r4_axis4_paper.json — مستقل تماماً",
-      r5Title: "R5 — ارتداد الفجوة النشط (5 حصص × 2,000 ر.س — اختبار حي بالثانية)", r5Sub: "سليف ورقي مستقل 10,000 ر.س: 5 حصص × 2,000 · دخول 10:00–10:05 عند open ≥ 8 بعد prev_aucj ≤ 0 وفجوة ≤ −1% (أعمق الفجوات أولاً) · خروج على last/تنفيذ bid من 10:15 حتى 15:00: هدف +0.8% / وقف −3% / خروج وقتي 15:00 من الجلسة التالية · عمولة 0.31%",
+      r5Title: "R5 — ارتداد الفجوة عالي السيولة (Liq ≥ 45k)", r5Sub: "سليف ورقي مستقل 10,000 ر.س: 5 حصص × 2,000 · دخول 10:00–10:05 عند open ≥ 8 بعد prev_aucj ≤ 0 وفجوة ≤ −1% وprev_askwall ≥ 45,000 ر.س (درع سيولة الدفتر، بدء 2027-01-03) · خروج على last/تنفيذ bid من 10:15 حتى 15:00: هدف +0.8% / وقف −3% / خروج وقتي 15:00 من الجلسة التالية · عمولة 0.31%",
       r5PaperOnly: "ورقي فقط — بلا أوامر وبلا تيليجرام", r5Capital: "رأس المال", r5Slots: "الحصص (مشغولة / حرة)", r5SlotSize: "حجم الحصة", r5Open: "مراكز مفتوحة", r5Closed: "صفقات مغلقة", r5TotalPnl: "صافي الربح التراكمي",
       r5Equity: "قيمة السليف", r5Return: "العائد على 10k", r5OpenTitle: "المراكز المفتوحة — R5", r5ClosedTitle: "آخر الصفقات المغلقة — R5",
-      r5NoOpen: "لا توجد مراكز مفتوحة حالياً", r5NoClosed: "لا صفقات مغلقة بعد", r5Waiting: "السليف جاهز — يبدأ صباح 2026-12-31: دخول الفجوة 10:00–10:05 ثم مراقبة المخارج 10:15–15:00 في يوم الدخول والجلسة التالية.",
+      r5NoOpen: "لا توجد مراكز مفتوحة حالياً", r5NoClosed: "لا صفقات مغلقة بعد", r5Waiting: "السليف جاهز — اختبار R5_Liq45k الأمامي يبدأ صباح الأحد 2027-01-03 بشرط prev_askwall ≥ 45,000 ر.س.",
       r5LastSession: "آخر جلسة", r5Ledger: "السجل: ~/quant/v2/run/r5_gap_paper.json — مستقل تماماً",
+      r5Askwall: "prev_askwall",
+      r5FwdTitle: "عدّاد جاهزية الترقية إلى الإنتاج", r5FwdSessions: "الجلسات الحية المنقضية", r5FwdOf: "من 10 جلسات اختبار أمامي",
+      r5FwdWr: "نسبة الفوز التراكمية", r5FwdPf: "معامل الربح التراكمي", r5FwdNet: "صافي الربح المغلق",
+      r5FwdGate: "بوابة الأمان: WR ≥ 75% · PF ≥ 1.80 · صافي ربح موجب", r5FwdStart: "بداية الاختبار: 2027-01-03",
+      r5FwdCollecting: "قيد الاختبار الأمامي — لم تكتمل البوابة بعد", r5FwdReady: "✅ جاهز للترقية إلى الإنتاج الفعلي (تفعيل تيليجرام)",
       nav_trades: "سجل الصفقات", tlogTitle: "سجل الصفقات الشامل (#trades)", tlogSub: "كل الصفقات من الإنتاج الفعلي والمختبر الورقي الحي — مرتبة من الأحدث للأقدم · الإحصائيات بعد العمولات",
       tlogProd: "الإنتاج الفعلي (V3 + هازم الصانع)", tlogLab: "المختبر الورقي الحي (R5 + R4_Axis4 + M1)", tlogGrand: "الإجمالي الكلي (Grand Total)",
       tlogOpen: "مفتوحة", tlogClosed: "مغلقة", tlogWr: "نسبة الفوز", tlogPf: "معامل الربح PF", tlogNet: "صافي الربح (ر.س)",
@@ -242,11 +247,16 @@
       r4Equity: "Sleeve equity", r4Return: "Return on 10k", r4OpenTitle: "Open positions — R4_Axis4", r4ClosedTitle: "Recent closed trades — R4_Axis4",
       r4NoOpen: "No open positions right now", r4NoClosed: "No closed trades yet", r4BookM1: "M1_TOP3 (evening)", r4BookGap: "GAP_IDLE (morning)",
       r4Waiting: "Sleeve ready — starts 2026-12-31 morning: gap arm at 10:00 on idle cash, then M1 arm at 15:11:30.", r4LastSession: "Last session", r4Ledger: "Ledger: ~/quant/v2/run/r4_axis4_paper.json — fully independent",
-      r5Title: "R5 — Active Gap Fade (5 slots × 2,000 SAR — live second-by-second test)", r5Sub: "Independent 10,000 SAR paper sleeve: 5 × 2,000 slots · entry 10:00–10:05 when open ≥ 8 after prev_aucj ≤ 0 and gap ≤ −1% (deepest gaps first) · exits on last/bid from 10:15 to 15:00: target +0.8% / stop −3% / time exit 15:00 of next session · 0.31% cost",
+      r5Title: "R5 — High-Liquidity Gap Fade (Liq ≥ 45k)", r5Sub: "Independent 10,000 SAR paper sleeve: 5 × 2,000 slots · entry 10:00–10:05 when open ≥ 8 after prev_aucj ≤ 0, gap ≤ −1% and prev_askwall ≥ 45,000 SAR (order-book liquidity shield, from 2027-01-03) · exits on last/bid from 10:15 to 15:00: target +0.8% / stop −3% / time exit 15:00 of next session · 0.31% cost",
       r5PaperOnly: "Paper only — no orders, no Telegram", r5Capital: "Capital", r5Slots: "Slots (used / free)", r5SlotSize: "Slot size", r5Open: "Open positions", r5Closed: "Closed trades", r5TotalPnl: "Cumulative net P&L",
       r5Equity: "Sleeve equity", r5Return: "Return on 10k", r5OpenTitle: "Open positions — R5", r5ClosedTitle: "Recent closed trades — R5",
-      r5NoOpen: "No open positions right now", r5NoClosed: "No closed trades yet", r5Waiting: "Sleeve ready — starts 2026-12-31 morning: gap entry 10:00–10:05, then exit monitoring 10:15–15:00 on entry day and the next session.",
+      r5NoOpen: "No open positions right now", r5NoClosed: "No closed trades yet", r5Waiting: "Sleeve ready — R5_Liq45k forward test starts Sunday 2027-01-03 morning with prev_askwall ≥ 45,000 SAR.",
       r5LastSession: "Last session", r5Ledger: "Ledger: ~/quant/v2/run/r5_gap_paper.json — fully independent",
+      r5Askwall: "prev_askwall",
+      r5FwdTitle: "Production-promotion readiness counter", r5FwdSessions: "Live sessions elapsed", r5FwdOf: "of 10 forward-test sessions",
+      r5FwdWr: "Cumulative win rate", r5FwdPf: "Cumulative profit factor", r5FwdNet: "Closed net P&L",
+      r5FwdGate: "Safety gate: WR ≥ 75% · PF ≥ 1.80 · positive net P&L", r5FwdStart: "Test start: 2027-01-03",
+      r5FwdCollecting: "Forward testing — gate not yet met", r5FwdReady: "✅ Ready to promote to live production (enable Telegram)",
       nav_trades: "Trades Log", tlogTitle: "Comprehensive Trades Log (#trades)", tlogSub: "All trades from production and live lab paper sleeves — newest to oldest · statistics after commissions",
       tlogProd: "Production (V3 + Hazim Al-Sane)", tlogLab: "Live Lab Paper (R5 + R4_Axis4 + M1)", tlogGrand: "Grand Total",
       tlogOpen: "Open", tlogClosed: "Closed", tlogWr: "Win rate", tlogPf: "Profit factor PF", tlogNet: "Net P&L (SAR)",
@@ -1402,24 +1412,47 @@
       </div>
     </div>`;
     const r5 = p.r5_gap || {};
+    const r5Fwd = r5.forward_test || {};
+    const r5FwdPct = Math.max(0, Math.min(100, Number(r5Fwd.progress_pct) || 0));
+    const r5FwdSessions = Number(r5Fwd.live_sessions) || 0;
+    const r5FwdTarget = Number(r5Fwd.target_sessions) || 10;
+    const r5FwdChecks = r5Fwd.checks || {};
+    const r5FwdReady = r5Fwd.ready === true;
+    const r5FwdAskwallCell = v => `<td class="tnum mono ltr">${v == null ? "—" : nf(v, 0)}</td>`;
+    const r5FwdHtml = `<div class="r5-fwd ${r5FwdReady ? "ready" : ""}">
+      <div class="r5-fwd-head">
+        <div><div class="r5-fwd-title">${icon("award")}${esc(t("r5FwdTitle"))}</div>
+          <div class="small muted">${esc(t("r5FwdGate"))} · ${esc(t("r5FwdStart"))}</div></div>
+        ${r5FwdReady ? badge(t("r5FwdReady"), "good", "check") : badge(t("r5FwdCollecting"), "warn", "clock")}
+      </div>
+      <div class="r5-fwd-meter"><span style="width:${r5FwdPct}%"></span></div>
+      <div class="small muted mb8">${esc(t("r5FwdSessions"))}: <b class="mono ltr">${r5FwdSessions} / ${r5FwdTarget}</b> ${esc(t("r5FwdOf"))} · ${r5FwdPct}%</div>
+      <div class="r5-fwd-stats">
+        <div class="r5-fwd-stat"><div class="l">${esc(t("r5FwdWr"))}</div><div class="v ${r5FwdChecks.win_rate ? "pos" : ""}">${r5Fwd.win_rate_pct == null ? "—" : nf(r5Fwd.win_rate_pct, 2) + "%"}</div></div>
+        <div class="r5-fwd-stat"><div class="l">${esc(t("r5FwdPf"))}</div><div class="v ${r5FwdChecks.profit_factor ? "pos" : ""}">${r5Fwd.profit_factor == null ? "—" : (Number(r5Fwd.profit_factor) >= 999 ? "999*" : nf(r5Fwd.profit_factor, 2))}</div></div>
+        <div class="r5-fwd-stat"><div class="l">${esc(t("r5FwdNet"))}</div><div class="v ${clsOf(r5Fwd.net_pnl)}">${sgn(r5Fwd.net_pnl, 2)} <span class="small">SAR</span></div></div>
+        <div class="r5-fwd-stat"><div class="l">${esc(t("r5Closed"))}</div><div class="v">${nf(r5Fwd.closed_trades, 0)}</div></div>
+      </div>
+    </div>`;
     const r5Open = (r5.open_positions || []).slice().sort((a, b) => String(b.entry_date || "").localeCompare(String(a.entry_date || "")) || String(b.entry_time || "").localeCompare(String(a.entry_time || ""))), r5Closed = r5.closed_recent || [];
     const r5OpenRows = r5Open.length ? r5Open.map(x => `<tr>
       <td><span class="sym">${esc(x.sym)}</span></td><td class="small">${esc(x.name || "")}</td>
       <td class="small mono ltr">${esc(x.entry_date || "")} ${esc(x.entry_time || "")}</td>
-      <td class="tnum">${nf(x.gap, 2)}%</td><td class="tnum">${nf(x.entry, 2)}</td><td class="tnum">${nf(x.qty, 0)}</td><td class="tnum">${nf(x.invested, 2)}</td>
+      <td class="tnum">${nf(x.gap, 2)}%</td>${r5FwdAskwallCell(x.prev_askwall)}<td class="tnum">${nf(x.entry, 2)}</td><td class="tnum">${nf(x.qty, 0)}</td><td class="tnum">${nf(x.invested, 2)}</td>
       <td class="tnum">${nf(x.last_mark ?? x.entry, 2)}</td>
       <td class="tnum ${clsOf(x.unrealized_sar)}">${sgn(x.unrealized_sar, 2)} <span class="small">(${sgn(x.unrealized_pct, 2)}%)</span></td>
-      <td class="tnum">${nf(x.target, 2)} / ${nf(x.stop, 2)}</td></tr>`).join("") : `<tr><td colspan="10"><div class="small muted" style="padding:6px 2px">${esc(t("r5NoOpen"))}</div></td></tr>`;
+      <td class="tnum">${nf(x.target, 2)} / ${nf(x.stop, 2)}</td></tr>`).join("") : `<tr><td colspan="11"><div class="small muted" style="padding:6px 2px">${esc(t("r5NoOpen"))}</div></td></tr>`;
     const r5ClosedRows = r5Closed.length ? r5Closed.slice(0, 20).map(x => `<tr>
       <td class="small mono ltr">${esc(x.exit_date || "")} ${esc(x.exit_time || "")}</td>
-      <td><span class="sym">${esc(x.sym)}</span></td><td class="small">${esc(x.name || "")}</td>
+      <td><span class="sym">${esc(x.sym)}</span></td><td class="small">${esc(x.name || "")}</td>${r5FwdAskwallCell(x.prev_askwall)}
       <td class="tnum">${nf(x.entry, 2)} → ${nf(x.exit_price, 2)}</td>
       <td>${badge(x.exit_reason || "", x.exit_reason === "target" ? "good" : x.exit_reason === "stop" ? "bad" : x.exit_reason === "time" ? "amber" : "violet")}</td>
-      <td class="tnum ${clsOf(x.net_pct)}">${sgn(x.net_pct, 3)}%</td><td class="tnum ${clsOf(x.net_pnl)}">${sgn(x.net_pnl, 2)}</td></tr>`).join("") : `<tr><td colspan="7"><div class="small muted" style="padding:6px 2px">${esc(t("r5NoClosed"))}</div></td></tr>`;
+      <td class="tnum ${clsOf(x.net_pct)}">${sgn(x.net_pct, 3)}%</td><td class="tnum ${clsOf(x.net_pnl)}">${sgn(x.net_pnl, 2)}</td></tr>`).join("") : `<tr><td colspan="8"><div class="small muted" style="padding:6px 2px">${esc(t("r5NoClosed"))}</div></td></tr>`;
     const r5Card = `<div class="section card">
       <div class="card-head bordered"><div><div class="card-title">${icon("bolt")}${esc(t("r5Title"))}<span class="en">R5 · PAPER ONLY</span></div><div class="card-sub">${esc(t("r5Sub"))}</div></div>
         <span class="chip-row">${badge(t("r5PaperOnly"), "violet", "lock")}${badge(`${t("paperUpdated")}: ${r5.updated || "—"}`, "info", "clock")}${badge(r5.identity_ok ? "accounting ✓" : "check accounting", r5.identity_ok ? "good" : "warn")}</span></div>
       <div class="card-body">
+        ${r5FwdHtml}
         ${r5.exists ? `<div class="stat-strip mb12">
           <div class="stat"><div class="stat-label">${esc(t("r5Capital"))}</div><div class="stat-value">${nf(r5.capital, 0)} <span class="small">SAR</span></div></div>
           <div class="stat"><div class="stat-label">${esc(t("r5Slots"))}</div><div class="stat-value">${nf(r5.slots_used, 0)} / ${nf(r5.slots_total, 0)} <span class="small">(${esc(t("r5SlotSize"))} ${nf(r5.slot_size, 0)})</span></div></div>
@@ -1430,9 +1463,9 @@
           <div class="stat"><div class="stat-label">${esc(t("r5Return"))}</div><div class="stat-value ${clsOf(r5.total_pnl)}">${sgn(r5.return_pct, 2)}%</div></div>
         </div>
         <div class="small muted mb12">${esc(t("r5Ledger"))}${r5.last_session && r5.last_session.date ? ` · ${esc(t("r5LastSession"))}: <b class="mono ltr">${esc(r5.last_session.date)}</b>` : ` · ${esc(t("r5Waiting"))}`}</div>
-        <div class="table-wrap mb12"><table class="data"><thead><tr><th>${esc(t("symbol"))}</th><th>${esc(t("name"))}</th><th>${esc(t("date"))}</th><th class="tnum">gap %</th><th class="tnum">${esc(t("entry"))}</th><th class="tnum">${esc(t("qty"))}</th><th class="tnum">${esc(t("paperInvested"))}</th><th class="tnum">${esc(t("paperMark"))}</th><th class="tnum">${esc(t("paperUnrCol"))}</th><th class="tnum">${esc(t("target"))} / ${esc(t("stop"))}</th></tr></thead><tbody>${r5OpenRows}</tbody></table></div>
+        <div class="table-wrap mb12"><table class="data"><thead><tr><th>${esc(t("symbol"))}</th><th>${esc(t("name"))}</th><th>${esc(t("date"))}</th><th class="tnum">gap %</th><th class="tnum">${esc(t("r5Askwall"))}</th><th class="tnum">${esc(t("entry"))}</th><th class="tnum">${esc(t("qty"))}</th><th class="tnum">${esc(t("paperInvested"))}</th><th class="tnum">${esc(t("paperMark"))}</th><th class="tnum">${esc(t("paperUnrCol"))}</th><th class="tnum">${esc(t("target"))} / ${esc(t("stop"))}</th></tr></thead><tbody>${r5OpenRows}</tbody></table></div>
         <div class="card-title" style="font-size:12px;margin:8px 0 4px">${icon("check")}${esc(t("r5ClosedTitle"))}</div>
-        <div class="table-wrap mid"><table class="data"><thead><tr><th>${esc(t("exit"))}</th><th>${esc(t("symbol"))}</th><th>${esc(t("name"))}</th><th class="tnum">${esc(t("entry"))} → ${esc(t("exit"))}</th><th>${esc(t("reason"))}</th><th class="tnum">%</th><th class="tnum">${esc(t("msPort"))}</th></tr></thead><tbody>${r5ClosedRows}</tbody></table></div>`
+        <div class="table-wrap mid"><table class="data"><thead><tr><th>${esc(t("exit"))}</th><th>${esc(t("symbol"))}</th><th>${esc(t("name"))}</th><th class="tnum">${esc(t("r5Askwall"))}</th><th class="tnum">${esc(t("entry"))} → ${esc(t("exit"))}</th><th>${esc(t("reason"))}</th><th class="tnum">%</th><th class="tnum">${esc(t("msPort"))}</th></tr></thead><tbody>${r5ClosedRows}</tbody></table></div>`
         : `<div class="empty"><b>${esc(t("r5Waiting"))}</b></div>`}
       </div>
     </div>`;

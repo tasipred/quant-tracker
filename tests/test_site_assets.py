@@ -81,6 +81,18 @@ class TestSiteAssets(unittest.TestCase):
                 if p.exists():
                     self.assertNotIn("metastock", p.read_text(encoding="utf-8", errors="ignore").lower(), f"{fn} references MetaStock")
 
+    def test_r5_liq45k_card_and_readiness_ui(self):
+        # R5_Liq45k card: Arabic title, readiness progress counter, auto-green gate text
+        self.assertIn("R5 — ارتداد الفجوة عالي السيولة (Liq ≥ 45k)", self.app)
+        self.assertIn("R5 — High-Liquidity Gap Fade (Liq ≥ 45k)", self.app)
+        self.assertIn("✅ جاهز للترقية إلى الإنتاج الفعلي (تفعيل تيليجرام)", self.app)
+        self.assertIn("✅ Ready to promote to live production (enable Telegram)", self.app)
+        self.assertIn("forward_test", self.app)
+        self.assertIn("r5-fwd", self.app)
+        self.assertIn(".r5-fwd", self.styles)
+        self.assertIn(".r5-fwd-meter", self.styles)
+        self.assertIn("prev_askwall", self.app)
+
     def test_security_hygiene_in_frontend(self):
         # token kept in browser storage only; never appended to arbitrary URLs
         self.assertIn("localStorage", self.app)

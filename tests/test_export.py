@@ -168,14 +168,28 @@ class TestSnapshot(unittest.TestCase):
         self.assertIs(r5.get("orders"), False)
         self.assertIs(r5.get("telegram"), False)
         self.assertEqual(float(r5.get("capital") or 0), 10000.0)
-        self.assertEqual(r5.get("model"), "R5_GapMultiDay_PrevAucj0_Slots5")
+        self.assertEqual(r5.get("model"), "R5_Liq45k_Slots5")
         self.assertEqual(int(r5.get("slots_total") or 0), 5)
         self.assertEqual(float(r5.get("slot_size") or 0), 2000.0)
         self.assertIn("r5_gap_paper.json", str(r5.get("ledger") or ""))
         self.assertIs(r5.get("identity_ok"), True)
+        # forward-test readiness counter (R5_Liq45k, start 2027-01-03, 10 sessions, WR>=75, PF>=1.80, net>0)
+        ft = r5.get("forward_test") or {}
+        self.assertEqual(ft.get("start_date"), "2027-01-03")
+        self.assertEqual(int(ft.get("target_sessions") or 0), 10)
+        self.assertEqual(int(ft.get("live_sessions") or 0) + int(ft.get("sessions_remaining") or 0), 10)
+        self.assertEqual((ft.get("thresholds") or {}).get("win_rate_pct"), 75.0)
+        self.assertEqual((ft.get("thresholds") or {}).get("profit_factor"), 1.80)
+        self.assertEqual(set((ft.get("checks") or {}).keys()), {"sessions", "win_rate", "profit_factor", "positive_net"})
+        self.assertIs(ft.get("ready"), all((ft.get("checks") or {}).values()))
         for p in (r5.get("open_positions") or []):
             self.assertEqual(p.get("book"), "R5_GAP")
+            self.assertEqual(p.get("liq_45k_ok"), True)
+            self.assertGreaterEqual(float(p.get("prev_askwall") or 0), 45000.0)
             self.assertFalse(str(p.get("id", "")).startswith("pv3:"), "R5 paper position leaked into V3 paper book")
+        for p in (r5.get("closed_recent") or []):
+            self.assertEqual(p.get("liq_45k_ok"), True)
+            self.assertGreaterEqual(float(p.get("prev_askwall") or 0), 45000.0)
 
     def test_trades_log_unified_summary_and_sources(self):
         tl = self.d.get("trades_log") or {}

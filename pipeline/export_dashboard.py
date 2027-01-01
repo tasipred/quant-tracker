@@ -1295,17 +1295,87 @@ def build_r4_axis4_paper() -> dict:
 
 
 # ------------------------------------------------------------------------------------------- R5 gap live paper sleeve
+R5_FORWARD_START = "2027-01-03"
+R5_FORWARD_TARGET_SESSIONS = 10
+R5_FORWARD_WR_MIN = 75.0
+R5_FORWARD_PF_MIN = 1.80
+
+
+def build_r5_forward_gate(positions: list[dict], sessions: list[dict], now: datetime | None = None) -> dict:
+    """R5_Liq45k forward-test promotion counter (paper only).
+
+    Live sessions are completed trading sessions from R5_FORWARD_START whose morning sweep ran
+    (morning_done=True) and whose date is before today, or today after 15:00 Riyadh. Gate:
+    10 live sessions + cumulative closed-trade WR >= 75% + PF >= 1.80 + positive net P&L.
+    """
+    now = now or now_r()
+    today = now.strftime("%Y-%m-%d")
+    after_close = (now.hour, now.minute) >= (15, 0)
+    live_dates = set()
+    for s in sessions or []:
+        if not isinstance(s, dict):
+            continue
+        d = str(s.get("date") or "")
+        if not d or d < R5_FORWARD_START or d > today:
+            continue
+        if d == today and not after_close:
+            continue
+        if s.get("morning_done"):
+            live_dates.add(d)
+    live_sessions = len(live_dates)
+    closed = [p for p in (positions or [])
+              if isinstance(p, dict) and p.get("status") == "closed"
+              and str(p.get("entry_date") or "") >= R5_FORWARD_START]
+    pnls = [float(p.get("net_pnl") or 0.0) for p in closed]
+    wins = [x for x in pnls if x > 0]
+    losses = [x for x in pnls if x < 0]
+    gp = sum(wins)
+    gl = -sum(losses)
+    wr = round(len(wins) / len(pnls) * 100.0, 2) if pnls else None
+    if gl > 0:
+        pf = round(gp / gl, 3)
+    elif gp > 0:
+        pf = 999.0          # same sentinel as lab (no losing trades in sample)
+    else:
+        pf = None
+    net_pnl = round(sum(pnls), 2)
+    checks = {
+        "sessions": live_sessions >= R5_FORWARD_TARGET_SESSIONS,
+        "win_rate": wr is not None and wr >= R5_FORWARD_WR_MIN,
+        "profit_factor": pf is not None and pf >= R5_FORWARD_PF_MIN,
+        "positive_net": len(pnls) > 0 and net_pnl > 0,
+    }
+    return {
+        "start_date": R5_FORWARD_START,
+        "target_sessions": R5_FORWARD_TARGET_SESSIONS,
+        "live_sessions": live_sessions,
+        "sessions_remaining": max(0, R5_FORWARD_TARGET_SESSIONS - live_sessions),
+        "progress_pct": round(min(100.0, live_sessions / R5_FORWARD_TARGET_SESSIONS * 100.0), 1),
+        "closed_trades": len(closed),
+        "wins": len(wins),
+        "losses": len(losses),
+        "win_rate_pct": wr,
+        "profit_factor": pf,
+        "net_pnl": net_pnl,
+        "thresholds": {"win_rate_pct": R5_FORWARD_WR_MIN, "profit_factor": R5_FORWARD_PF_MIN},
+        "checks": checks,
+        "ready": all(checks.values()),
+        "status": "ready" if all(checks.values()) else "collecting",
+    }
+
+
 def build_r5_gap_paper() -> dict:
-    """Read-only snapshot of the independent R5 gap-fade live paper sleeve run/r5_gap_paper.json (paper only)."""
+    """Read-only snapshot of the independent R5_Liq45k live paper sleeve run/r5_gap_paper.json (paper only)."""
     path = V2 / "run" / "r5_gap_paper.json"
     initial, slots, slot_size = 10000.0, 5, 2000.0
     base = {"exists": False, "paper_only": True, "orders": False, "telegram": False,
-            "ledger": "~/quant/v2/run/r5_gap_paper.json", "model": "R5_GapMultiDay_PrevAucj0_Slots5",
+            "ledger": "~/quant/v2/run/r5_gap_paper.json", "model": "R5_Liq45k_Slots5",
             "capital": initial, "cash": initial, "invested": 0.0, "market_value": 0.0, "equity": initial,
             "realized_pnl": 0.0, "unrealized_pnl": 0.0, "total_pnl": 0.0, "return_pct": 0.0,
             "slots_total": slots, "slot_size": slot_size, "slots_used": 0, "slots_free": slots, "slots_spendable": slots,
             "identity_ok": True, "open_positions": [], "closed_recent": [], "closed_today": [], "daily": [],
-            "sessions": [], "counts": {"open": 0, "closed": 0}, "last_session": {}}
+            "sessions": [], "counts": {"open": 0, "closed": 0}, "last_session": {},
+            "forward_test": build_r5_forward_gate([], [])}
     if not path.exists():
         return base
     st = read_json(path, {}) or {}
@@ -1315,11 +1385,16 @@ def build_r5_gap_paper() -> dict:
     for p in (st.get("positions") or []):
         if not isinstance(p, dict):
             continue
+        pa = r(p.get("prev_askwall"), 2)
+        liq_ok = p.get("liq_45k_ok")
+        if liq_ok is None and pa is not None:
+            liq_ok = pa >= 45000.0
         positions.append({
             "id": p.get("id"), "book": p.get("book", "R5_GAP"), "paper": True, "sym": str(p.get("sym", "")),
             "name": p.get("name", ""), "entry_date": p.get("entry_date"), "entry_time": p.get("entry_time"),
             "entry": r(p.get("entry"), 4), "slot": r(p.get("slot"), 2), "qty": p.get("qty"), "invested": r(p.get("invested"), 2),
             "gap": r(p.get("gap"), 3), "prev_close": r(p.get("prev_close"), 4), "prev_aucj": r(p.get("prev_aucj"), 4),
+            "prev_askwall": pa, "liq_45k_ok": (bool(liq_ok) if liq_ok is not None else None),
             "target": r(p.get("target"), 4), "stop_initial": r(p.get("stop_initial"), 4), "stop": r(p.get("stop"), 4),
             "status": p.get("status"), "exit_date": p.get("exit_date"), "exit_time": p.get("exit_time"),
             "exit_price": r(p.get("exit_price"), 4), "exit_bid": r(p.get("exit_bid"), 4), "exit_last": r(p.get("exit_last"), 4),
@@ -1367,6 +1442,7 @@ def build_r5_gap_paper() -> dict:
         "open_positions": openp, "closed_recent": list(reversed(closed[-60:])), "closed_today": list(reversed(closed_today)),
         "daily": daily, "sessions": sessions[-60:], "counts": {"open": len(openp), "closed": len(closed)},
         "last_session": (sessions[-1] if sessions else {}),
+        "forward_test": build_r5_forward_gate(positions, sessions),
     }
 
 
