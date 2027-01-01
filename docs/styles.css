@@ -531,3 +531,15 @@ html[dir="rtl"] .tl-time { text-align: right; }
 hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
 .mt0 { margin-top: 0 !important; } .mt8 { margin-top: 8px; } .mt12 { margin-top: 12px; } .mt16 { margin-top: 16px; } .mb8 { margin-bottom: 8px; } .mb12 { margin-bottom: 12px; }
 .flex { display: flex; } .between { justify-content: space-between; } .center { align-items: center; } .wrap { flex-wrap: wrap; } .gap6 { gap: 6px; } .gap10 { gap: 10px; } .gap16 { gap: 16px; } .grow { flex: 1 1 auto; }
+/* Event & Corporate Actions Radar (#trades) */
+.event-radar.has-alert { border-color: rgba(56, 189, 248, .38); box-shadow: 0 0 0 1px rgba(56, 189, 248, .08) inset; }
+.event-radar.has-alert .card-head { background: linear-gradient(90deg, rgba(245, 158, 11, .12), rgba(56, 189, 248, .06)); }
+.event-radar.no-data { border-color: var(--border); }
+.event-radar-list { display: flex; flex-direction: column; gap: 8px; }
+.event-radar-item { padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); border-inline-start: 3px solid var(--amber); background: rgba(245, 158, 11, .06); }
+.event-radar-item.ca { border-inline-start-color: var(--violet); background: rgba(167, 139, 250, .07); }
+.event-radar-main { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 12.5px; }
+.event-radar-title { margin-top: 5px; font-size: 12px; line-height: 1.55; color: var(--text); }
+.event-radar-tags { margin-top: 6px; display: flex; gap: 5px; flex-wrap: wrap; }
+.event-radar-src { margin-top: 9px; font-size: 10.5px; }
+.event-radar .card-head .chip-row { justify-content: flex-end; }

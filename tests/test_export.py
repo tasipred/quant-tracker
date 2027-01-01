@@ -63,10 +63,45 @@ class TestSnapshot(unittest.TestCase):
         self.assertGreaterEqual(counts[0], counts[-1])
 
     def test_v3_replay_matches_official(self):
+        import re
+        from datetime import datetime
         p = self.d["production"]["v3"]
-        self.assertTrue(p["planned_for_next_session"]["matches_official_open_picks"],
-                        "V3 replay picks differ from the official backtest open picks")
-        picks = p["planned_for_next_session"]["picks"]
+        planned = p["planned_for_next_session"]
+        source = str(planned.get("source") or "")
+        m = re.search(r"replay of (\d{4}-\d{2}-\d{2})", source)
+        plan_day = m.group(1) if m else None
+        is_thursday = False
+        if plan_day:
+            try:
+                is_thursday = datetime.strptime(plan_day, "%Y-%m-%d").weekday() == 3  # Python: Thursday=3
+            except ValueError:
+                is_thursday = False
+        if is_thursday:
+            # Thursday is an official no-entry day for V3: zero new picks after 15:11:30.
+            self.assertEqual(planned.get("picks") or [], [],
+                             "Thursday must have zero new V3 picks (official no-entry day)")
+            bt = p.get("backtest") or {}
+            active = bt.get("active_session_replay") or {}
+            self.assertTrue(active.get("is_thursday_plan_day"), "Thursday fallback metadata missing")
+            active_day = active.get("session_date")
+            self.assertIsNotNone(active_day, "last active Sun-Wed session missing for Thursday fallback")
+            self.assertNotEqual(datetime.strptime(active_day, "%Y-%m-%d").weekday(), 3,
+                                "active replay fallback must not be a Thursday")
+            # it must be the last completed Sun-Wed session before the Thursday plan day
+            earlier = [s["date"] for s in (self.d.get("sessions") or [])
+                       if s.get("core_complete") and str(s.get("date")) < str(plan_day)
+                       and datetime.strptime(str(s.get("date")), "%Y-%m-%d").weekday() != 3]
+            self.assertEqual(active_day, max(earlier) if earlier else None)
+            self.assertTrue(active.get("matches_official_open_picks"),
+                            f"V3 replay picks differ from official open picks on last active session {active_day}")
+            self.assertEqual(sorted(active.get("replay_open_picks") or []),
+                             sorted(active.get("official_open_picks") or []))
+            self.assertLessEqual(len(active.get("replay_open_picks") or []), 4)
+            picks = planned.get("picks") or []
+        else:
+            self.assertTrue(planned.get("matches_official_open_picks"),
+                            "V3 replay picks differ from the official backtest open picks")
+            picks = planned.get("picks") or []
         self.assertLessEqual(len(picks), 4)
         for x in picks:
             self.assertLessEqual(x["alloc"], 4000.0 + 1e-6)
@@ -219,6 +254,20 @@ class TestSnapshot(unittest.TestCase):
             if t.get("status") == "closed":
                 self.assertIsNotNone(t.get("net_pct"))
                 self.assertIsNotNone(t.get("pnl"))
+        # Event & Corporate Actions Radar attached to #trades
+        radar = tl.get("event_radar") or {}
+        for k in ("generated_at", "window", "tracked", "alerts", "counts", "status"):
+            self.assertIn(k, radar)
+        self.assertIn(radar.get("status"), ("alert", "clear", "no_data"))
+        self.assertEqual(radar["counts"]["alerts"], len(radar.get("alerts") or []))
+        self.assertEqual(radar["counts"]["tracked_symbols"], len(radar.get("tracked") or []))
+        for a in (radar.get("alerts") or []):
+            self.assertIn(a.get("kind"), ("announcement", "corporate_action"))
+            self.assertRegex(str(a.get("sym") or ""), r"^\d{4}$")
+            self.assertRegex(str(a.get("date") or ""), r"^\d{4}-\d{2}-\d{2}$")
+            self.assertTrue(a.get("title"))
+            self.assertTrue((a.get("open_in") or a.get("planned_in")),
+                            f"radar alert {a.get('sym')} is not tied to any open/planned symbol")
 
     def test_tests_green_and_size(self):
         t = self.d["tests"]

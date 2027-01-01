@@ -78,6 +78,9 @@
       tlogReason: "سبب الخروج", tlogNetPct: "العائد الصافي %", tlogPnl: "الربح/الخسارة (ر.س)", tlogNoRows: "لا توجد صفقات مطابقة للفلتر",
       tlogNote: "ملاحظة: صفقات هازم الإنتاج مُستخرجة من سجل المجمع بمخصص افتراضي 1,000 ر.س لكل كمين وعمولة 0.310% (لا يوجد سجل وسيط منفصل لهازم) · صفقات V3 من v3_positions.json · المختبر الورقي من سجلات R5 وR4 وM1 المستقلة.",
       tlogHist: "V3 تاريخي — Backtest (ليس ضمن الإجمالي الحي)", tlogBacktest: "تاريخي · Backtest", tlogHistNote: "صفقات V3 التاريخية من إعادة تشغيل الأرشيف (production.v3.backtest.trades) معروضة للمراجعة فقط؛ لا تدخل في بطاقة الإنتاج الفعلي ولا في الإجمالي الحي (Grand Total) ولا في المختبر الورقي.",
+      radarTitle: "درع الأخبار والأحقيات — Event & Corporate Actions Radar", radarSub: "إعلانات جوهرية حديثة (آخر 48 ساعة) وتواريخ أحقية/توزيعات/حقوق أولوية قادمة (خلال 48 ساعة) للأسهم المفتوحة حالياً في أي محفظة أو كمائن الغد المخططة",
+      radarClear: "لا تنبيهات حالياً للأسهم المفتوحة أو كمائن الغد المخططة", radarAlerts: "تنبيه", radarAnnouncement: "إعلان جوهري حديث", radarCorporateAction: "أحقية/توزيعات قادمة",
+      radarForOpen: "مفتوح في", radarForPlanned: "مخطط غداً", radarTracked: "أسهم المراقبة", radarOpen: "مفتوحة", radarPlanned: "مخططة", radarWindow: "نافذة 48 ساعة", radarNoData: "ملف نشرة الأخبار والأحقيات غير متوفر", radarSource: "المصدر: lab/ws_unified/news_probe.json",
       refresh: "تحديث", signout: "خروج", langBtn: "EN", autoRefresh: "تحديث تلقائي", lastSync: "آخر مزامنة", sync: "مزامنة",
       liveBadge: "مباشر", liveUpdated: "آخر تحديث", liveError: "تعذّر التحديث",
       localMode: "وضع محلي — لم يُربط مستودع البيانات الخاص على GitHub بعد؛ البيانات من ملف محلي.",
@@ -266,6 +269,9 @@
       tlogReason: "Exit reason", tlogNetPct: "Net return %", tlogPnl: "P&L (SAR)", tlogNoRows: "No trades match the filter",
       tlogNote: "Note: production Hazim trades are reconstructed from collector logs with a fixed 1,000 SAR notional per trap and 0.310% cost (no separate broker ledger) · V3 trades from v3_positions.json · lab paper from the independent R5, R4 and M1 ledgers.",
       tlogHist: "V3 Historical — Backtest (excluded from live Grand Total)", tlogBacktest: "Historical · Backtest", tlogHistNote: "V3 historical trades from the archive replay (production.v3.backtest.trades) are shown for review only; they are NOT included in production, live lab or Grand Total statistics.",
+      radarTitle: "Event & Corporate Actions Radar", radarSub: "Recent material announcements (last 48h) and upcoming ex-dates / dividends / rights (next 48h) for symbols open in any portfolio or planned for tomorrow's entries",
+      radarClear: "No alerts right now for open positions or planned tomorrow traps", radarAlerts: "alert", radarAnnouncement: "Recent material announcement", radarCorporateAction: "Upcoming corporate action",
+      radarForOpen: "Open in", radarForPlanned: "Planned tomorrow", radarTracked: "Tracked symbols", radarOpen: "open", radarPlanned: "planned", radarWindow: "48h window", radarNoData: "News & corporate-actions probe file is not available", radarSource: "Source: lab/ws_unified/news_probe.json",
       refresh: "Refresh", signout: "Sign out", langBtn: "ع", autoRefresh: "Auto-refresh", lastSync: "Last sync", sync: "Sync",
       liveBadge: "Live", liveUpdated: "Updated", liveError: "Update failed",
       localMode: "Local mode — GitHub private data repo is not configured yet; showing the local snapshot file.",
@@ -1528,6 +1534,30 @@
     const strategies = tr.strategies || [{ key: "all", label: "الكل", label_en: "All" }];
     const stratBtns = strategies.map(x => `<button class="seg-btn ${f.strategy === x.key ? "active" : ""}" data-act="tlog-strategy" data-filter="${escAttr(x.key)}">${esc(state.lang === "ar" ? (x.label || x.key) : (x.label_en || x.label || x.key))}</button>`).join("");
     const statusBtns = [["all", "tlogStatusAll"], ["open", "tlogOpenStatus"], ["closed", "tlogClosedStatus"]].map(([k, key]) => `<button class="seg-btn ${f.status === k ? "active" : ""}" data-act="tlog-status" data-filter="${k}">${esc(t(key))}</button>`).join("");
+    const radarHtml = (rad) => {
+      if (!rad) return "";
+      const cnt = rad.counts || {};
+      const alerts = rad.alerts || [];
+      const st = rad.status || (alerts.length ? "alert" : "clear");
+      if (st === "no_data") return `<div class="section card event-radar no-data"><div class="card-body"><div class="note">${icon("info")}<span>${esc(t("radarNoData"))}</span></div></div></div>`;
+      const kindBadge = a => a.kind === "corporate_action" ? badge(t("radarCorporateAction"), "violet", "clock") : badge(t("radarAnnouncement"), "amber", "alert");
+      const tagBadges = a => {
+        const arr = [];
+        for (const x of (a.open_in || [])) arr.push(badge(`${t("radarForOpen")}: ${x}`, "info"));
+        for (const x of (a.planned_in || [])) arr.push(badge(`${t("radarForPlanned")}: ${x}`, "good"));
+        return arr.join(" ");
+      };
+      const body = alerts.length ? `<div class="event-radar-list">${alerts.map(a => `<div class="event-radar-item ${a.kind === "corporate_action" ? "ca" : "ann"}">
+          <div class="event-radar-main"><span class="sym">${esc(a.sym || "")}</span> <b>${esc(a.name || "")}</b> ${kindBadge(a)} <span class="mono ltr">${esc(a.date || "")}</span> <span class="small muted">${esc(a.category || "")}${a.event_type && a.event_type !== a.category ? " · " + esc(a.event_type) : ""}</span></div>
+          <div class="event-radar-title">${esc(a.title || "")}</div>
+          <div class="event-radar-tags">${tagBadges(a)}</div>
+        </div>`).join("")}</div>` : `<div class="small muted">${esc(t("radarClear"))}</div>`;
+      return `<div class="section card event-radar ${alerts.length ? "has-alert" : "clear"}">
+        <div class="card-head bordered"><div><div class="card-title">${icon("shield")}${esc(t("radarTitle"))}</div><div class="card-sub">${esc(t("radarSub"))}</div></div>
+        <span class="chip-row">${alerts.length ? badge(`${alerts.length} ${t("radarAlerts")}`, "bad", "alert") : badge(t("radarClear"), "good", "check")}${badge(`${t("radarTracked")}: ${nf(cnt.tracked_symbols, 0)} (${nf(cnt.open_symbols, 0)} ${t("radarOpen")} · ${nf(cnt.planned_symbols, 0)} ${t("radarPlanned")})`, "muted")}${badge(t("radarWindow"), "info", "clock")}<span class="small muted ltr mono">${esc(rad.window?.recent_since || "")} → ${esc(rad.window?.upcoming_until || "")}</span></span></div>
+        <div class="card-body">${body}<div class="event-radar-src small muted">${esc(t("radarSource"))}${rad.news_generated_at ? " · " + esc(rad.news_generated_at) : ""}</div></div>
+      </div>`;
+    };
     const rows = list.length ? list.map(x => {
       const isOpen = x.status === "open";
       const targetTxt = [x.target, x.trigger].filter(v => v !== null && v !== undefined).map(v => nf(v, 2)).join(" / ");
@@ -1545,6 +1575,7 @@
         <td class="tnum ${clsOf(x.pnl)}">${x.pnl == null ? "—" : sgn(x.pnl, 2)}</td></tr>`;
     }).join("") : `<tr><td colspan="12"><div class="small muted" style="padding:6px 2px">${esc(t("tlogNoRows"))}</div></td></tr>`;
     return `<div class="section-head"><div><h2 class="section-title">${icon("book")}${esc(t("tlogTitle"))}<span class="en">#TRADES</span></h2><div class="section-sub">${esc(t("tlogSub"))}</div></div><span class="chip-row">${badge(`${nf(list.length, 0)} / ${nf(all.length, 0)}`, "muted")}${badge(tr.generated_at || "—", "info", "clock")}</span></div>
+    ${radarHtml(tr.event_radar)}
     <div class="section grid2">
       ${sumCard(t("tlogProd"), prod, "target")}
       ${sumCard(t("tlogLab"), lab, "flask")}

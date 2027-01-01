@@ -646,6 +646,53 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
             official_open = full.get("open_plans_without_exit_yet") or []
     official_open_syms = [str(p.get("sym")) for p in official_open if isinstance(p, dict)]
 
+    # Integrity replay on the last ACTIVE entry session (Sunday-Wednesday). Thursday is an official
+    # no-entry day for V3 (0 new picks after 15:11:30), so on Thursday exports fall back to the
+    # previous completed Sun-Wed session instead of comparing empty-to-empty.
+    active_day = plan_day
+    try:
+        plan_wd = datetime.strptime(str(plan_day), "%Y-%m-%d").weekday() if plan_day else None
+    except Exception:  # noqa: BLE001
+        plan_wd = None
+    is_thursday_plan = (plan_wd == 3)  # Python Monday=0 ... Thursday=3
+    if is_thursday_plan:
+        for _s in reversed(sessions):
+            _d = str(_s.get("date") or "")
+            if not _d or _d >= str(plan_day) or not _s.get("core_complete"):
+                continue
+            try:
+                if datetime.strptime(_d, "%Y-%m-%d").weekday() != 3:
+                    active_day = _d
+                    break
+            except Exception:  # noqa: BLE001
+                continue
+    if active_day == plan_day:
+        active_replay_syms = list(replay_syms)
+        active_official_syms = list(official_open_syms)
+        active_open_full = official_open
+    else:
+        active_replay_syms = []
+        active_open_full = []
+        if active_day and prepare_mod is not None:
+            try:
+                _af = build_latest_features(prepare_mod, active_day, names)
+                _au = universe_payload(_af, constants, champion_spec, active_day)
+                active_replay_syms = [str(p.get("sym")) for p in (_au.get("v3_picks", []) or []) if isinstance(p, dict)]
+            except Exception:  # noqa: BLE001
+                active_replay_syms = []
+        if active_day:
+            active_open_full = [p for p in live_positions if str(p.get("entry_date")) == str(active_day)]
+            if not active_open_full:
+                active_open_full = full.get(f"open_picks_{str(active_day).replace('-', '_')}") or []
+            if not active_open_full:
+                active_open_full = [t for t in (full.get("trades") or [])
+                                    if str(t.get("entry_date")) == str(active_day)]
+        active_official_syms = [str(p.get("sym")) for p in active_open_full if isinstance(p, dict)]
+    if active_day and (active_official_syms or active_replay_syms):
+        active_match = (sorted(active_replay_syms) == sorted(active_official_syms))
+    else:
+        active_match = None
+
     # Hazim candidates for the next session
     hazim_mod = engine_mods.get("hazim")
     hazim_cands, hazim_prev = [], None
@@ -765,6 +812,15 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
                 "open_picks_official": official_open,
                 "replay_open_picks": replay_syms,
                 "replay_matches_official": (sorted(replay_syms) == sorted(official_open_syms)) if official_open_syms else None,
+                "active_session_replay": {
+                    "session_date": active_day,
+                    "plan_day": plan_day,
+                    "is_thursday_plan_day": bool(is_thursday_plan),
+                    "replay_open_picks": active_replay_syms,
+                    "official_open_picks": active_official_syms,
+                    "matches_official_open_picks": active_match,
+                    "note": "Last active Sun-Wed V3 entry session; Thursday is an official no-entry day (0 new picks after 15:11:30).",
+                },
             },
             "live": {
                 "positions_file_exists": pos_file.exists(),
@@ -1540,12 +1596,149 @@ def build_paper_room() -> tuple[dict, list[dict]]:
     return pr, timeline
 
 
+# ------------------------------------------------------------------------------------------- event & corporate actions radar (#trades)
+NEWS_PROBE_FILE = LAB / "ws_unified" / "news_probe.json"
+RADAR_MATERIAL_ANNOUNCEMENT_CATS = {"إعلان جوهري", "نتائج مالية", "عقد", "توزيعات وأحقية"}
+
+
+def _radar_date(s) -> "datetime.date | None":
+    try:
+        return datetime.strptime(str(s)[:10], "%Y-%m-%d").date()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def build_event_radar(open_rows: list[dict], prod: dict | None, news_path: Path | None = None) -> dict:
+    """Radar for recent material announcements (last 48h) and upcoming corporate actions (next 48h)
+    affecting any symbol currently open in any production/paper sleeve or planned for tomorrow
+    (V3 picks + Hazim trap candidates). Date-only endpoints, all windows in Riyadh time."""
+    now = now_r()
+    today = now.date()
+    recent_since = (now - timedelta(hours=48)).date()
+    upcoming_until = (now + timedelta(hours=48)).date()
+    path = news_path or NEWS_PROBE_FILE
+    probe = read_json(path, {}) or {}
+    records = probe.get("records") if isinstance(probe, dict) else None
+    if not isinstance(records, list):
+        records = []
+
+    tracked: dict[str, dict] = {}
+
+    def _add(sym, name, kind: str, label: str):
+        s = str(sym or "").strip()
+        if not s:
+            return
+        rec = tracked.setdefault(s, {"sym": s, "name": "", "open_in": [], "planned_in": []})
+        if name and not rec["name"]:
+            rec["name"] = str(name)
+        if kind == "open":
+            if label not in rec["open_in"]:
+                rec["open_in"].append(label)
+        else:
+            if label not in rec["planned_in"]:
+                rec["planned_in"].append(label)
+
+    for row in (open_rows or []):
+        if not isinstance(row, dict):
+            continue
+        _add(row.get("sym"), row.get("name"), "open",
+             row.get("strategy_label") or row.get("strategy") or "portfolio")
+    v3_plan = (((prod or {}).get("v3") or {}).get("planned_for_next_session") or {})
+    for p in (v3_plan.get("picks") or []):
+        if isinstance(p, dict):
+            _add(p.get("sym"), p.get("name"), "planned", "V3")
+        else:
+            _add(p, None, "planned", "V3")
+    hz = ((prod or {}).get("hazim") or {})
+    for c in (hz.get("candidates") or []):
+        if isinstance(c, dict):
+            _add(c.get("sym"), c.get("name"), "planned", "Hazim")
+        else:
+            _add(c, None, "planned", "Hazim")
+
+    alerts = []
+    seen = set()
+    for rec in records:
+        if not isinstance(rec, dict):
+            continue
+        sym = str(rec.get("symbol") or "").strip()
+        if sym not in tracked:
+            continue
+        source = str(rec.get("source") or "")
+        event_group = str(rec.get("event_group") or "").lower()
+        category = str(rec.get("category") or "")
+        src_l = source.lower()
+        kind = None
+        event_date = None
+        title = str(rec.get("title") or rec.get("description") or "").strip()
+        if event_group == "announcement" or "announcement" in src_l:
+            d = _radar_date(rec.get("date") or rec.get("datetime"))
+            if d is None or not (recent_since <= d <= today):
+                continue
+            if category and category not in RADAR_MATERIAL_ANNOUNCEMENT_CATS:
+                continue
+            kind, event_date = "announcement", d.isoformat()
+        elif event_group == "corporate_action" or "corporate" in src_l:
+            d = _radar_date(rec.get("ex_or_action_date") or rec.get("date") or rec.get("datetime"))
+            if d is None or not (today <= d <= upcoming_until):
+                continue
+            raw_cat = str(rec.get("raw_category") or rec.get("description") or "")
+            if category != "توزيعات وأحقية" and not any(k in raw_cat for k in ("توزيع", "حقوق", "منحة", "انقسام")):
+                continue
+            kind, event_date = "corporate_action", d.isoformat()
+        else:
+            continue
+        key = (kind, sym, event_date, title)
+        if key in seen:
+            continue
+        seen.add(key)
+        tr = tracked[sym]
+        alerts.append({
+            "kind": kind, "sym": sym, "name": tr.get("name") or rec.get("name") or "",
+            "date": event_date, "category": category,
+            "event_type": rec.get("event_type") or rec.get("raw_category") or category,
+            "title": title, "source": source,
+            "open_in": list(tr.get("open_in") or []), "planned_in": list(tr.get("planned_in") or []),
+        })
+
+    # Upcoming corporate actions first (soonest date), then recent material announcements (newest first).
+    alerts.sort(key=lambda a: (0 if a["kind"] == "corporate_action" else 1,
+                               a.get("date") or "" if a["kind"] == "corporate_action" else "",
+                               a.get("date") or "" if a["kind"] != "corporate_action" else ""),
+                reverse=False)
+    # Explicit stable order: corporate actions by date ascending, then announcements date descending.
+    ca = sorted([a for a in alerts if a["kind"] == "corporate_action"], key=lambda a: (a.get("date") or "", a.get("sym") or ""))
+    an = sorted([a for a in alerts if a["kind"] == "announcement"], key=lambda a: (a.get("date") or "", a.get("sym") or ""), reverse=True)
+    alerts = ca + an
+
+    open_syms = sorted([s for s, v in tracked.items() if v.get("open_in")])
+    planned_syms = sorted([s for s, v in tracked.items() if v.get("planned_in")])
+    return {
+        "generated_at": now.strftime("%Y-%m-%d %H:%M:%S"),
+        "news_generated_at": probe.get("generated_at") if isinstance(probe, dict) else None,
+        "news_file": "lab/ws_unified/news_probe.json",
+        "window": {"recent_since": recent_since.isoformat(), "today": today.isoformat(),
+                   "upcoming_until": upcoming_until.isoformat(), "hours": 48,
+                   "timezone": "Asia/Riyadh (UTC+3)"},
+        "tracked": [tracked[s] for s in sorted(tracked)],
+        "alerts": alerts,
+        "counts": {
+            "tracked_symbols": len(tracked), "open_symbols": len(open_syms), "planned_symbols": len(planned_syms),
+            "alerts": len(alerts), "announcements": sum(1 for a in alerts if a["kind"] == "announcement"),
+            "corporate_actions": sum(1 for a in alerts if a["kind"] == "corporate_action"),
+        },
+        "status": ("alert" if alerts else ("clear" if records else "no_data")),
+        "note": "Recent material TAD announcements (last 48h) + upcoming corporate actions / ex-dates (next 48h) for open portfolio symbols and tomorrow's planned V3/Hazim symbols. Date-only feed; windows in Riyadh time.",
+    }
+
+
 # ------------------------------------------------------------------------------------------- comprehensive trades log (#trades)
 def build_trades_log(prod: dict | None = None) -> dict:
     """Unified trade ledger: production (V3 live ledger + Hazim production log reconstruction), live
     paper sleeves (R5 + R4_Axis4 + M1), and a clearly separated V3 historical Backtest section
     (excluded from production/grand live statistics). Read-only; no secrets."""
     import re
+    prod_section = prod
     rows = []
 
     def _ts_time(ts):
@@ -1765,6 +1958,8 @@ def build_trades_log(prod: dict | None = None) -> dict:
     by_strategy = {}
     for key in ("v3_prod", "hazim_prod", "r5", "r4", "m1", "v3_hist"):
         by_strategy[key] = _summ([x for x in rows if x.get("strategy") == key])
+    open_rows = [x for x in live_rows if x.get("status") == "open"]
+    event_radar = build_event_radar(open_rows, prod_section)
     return {
         "generated_at": now_r().strftime("%Y-%m-%d %H:%M:%S"),
         "ledger_note": "Production: V3 from run/v3_positions.json; Hazim reconstructed from collector logs with fixed 1,000 SAR notional and 0.310% cost (no broker ledger). Lab paper: R5 + R4 + M1 from their independent ledgers. V3 Historical (Backtest) is shown separately from production.v3.backtest.trades and is NOT included in production/lab/grand live statistics. Closed-trade stats are after commissions.",
@@ -1780,6 +1975,7 @@ def build_trades_log(prod: dict | None = None) -> dict:
             {"key": "m1", "label": "M1 الورقي", "label_en": "M1 Paper"},
             {"key": "v3_hist", "label": "V3 تاريخي (Backtest)", "label_en": "V3 Historical (Backtest)"},
         ],
+        "event_radar": event_radar,
         "trades": rows[:2000],
     }
 
@@ -2172,12 +2368,23 @@ def run_checks(sessions: list[dict], snapshot_without_checks: dict, engine_mods:
         "markdown" in snapshot_without_checks.get("forward", {}),
         f"status={snapshot_without_checks.get('forward', {}).get('status')} · sessions={len(snapshot_without_checks.get('forward', {}).get('sessions', []))}")
 
-    # replay vs official open picks
+    # replay vs official open picks (on Thursday check the last active Sun-Wed session)
     v3 = snapshot_without_checks.get("production", {}).get("v3", {})
+    bt_chk = v3.get("backtest", {}) or {}
     latest_day_chk = str((snapshot_without_checks.get("latest_session") or {}).get("date") or "")
-    add("v3_replay_match", "production", f"V3 replay matches official open picks ({latest_day_chk})",
-        bool(v3.get("backtest", {}).get("replay_matches_official")),
-        f"replay={v3.get('backtest', {}).get('replay_open_picks')} · official={[p.get('sym') for p in (v3.get('backtest', {}).get('open_picks_official') or []) if isinstance(p, dict)]}", warn=True)
+    active_chk = bt_chk.get("active_session_replay") or {}
+    if active_chk.get("is_thursday_plan_day") and active_chk.get("session_date"):
+        _replay_ok = bool(active_chk.get("matches_official_open_picks"))
+        _replay_syms_chk = active_chk.get("replay_open_picks") or []
+        _official_syms_chk = active_chk.get("official_open_picks") or []
+        _chk_day = active_chk.get("session_date")
+    else:
+        _replay_ok = bool(bt_chk.get("replay_matches_official"))
+        _replay_syms_chk = bt_chk.get("replay_open_picks") or []
+        _official_syms_chk = [p.get("sym") for p in (bt_chk.get("open_picks_official") or []) if isinstance(p, dict)]
+        _chk_day = latest_day_chk
+    add("v3_replay_match", "production", f"V3 replay matches official open picks ({_chk_day})",
+        _replay_ok, f"replay={_replay_syms_chk} · official={_official_syms_chk}", warn=True)
 
     # privacy + structure (after building payload below)
     return {"generated_at": now_r().strftime("%Y-%m-%d %H:%M:%S"), "checks": checks}
@@ -2237,7 +2444,10 @@ def main() -> int:
     col = system["collector"]
     base = next((e for e in lab.get("oos", []) if e.get("run_id") == "baseline"), None)
     test_best = max(lab.get("oos", []), key=lambda e: (e["test"].get("net") or -1e9), default=None)
-    replay_match = prod["v3"]["backtest"].get("replay_matches_official")
+    _v3bt = (prod.get("v3") or {}).get("backtest") or {}
+    replay_match = _v3bt.get("replay_matches_official")
+    if replay_match is None:
+        replay_match = (_v3bt.get("active_session_replay") or {}).get("matches_official_open_picks")
     pipeline = [
         {"id": "browser", "label": "Agent-Browser", "label_ar": "المتصفح الآلي", "icon": "browser",
          "status": "ok" if ab.get("binary_exists") and ab.get("profile_exists") else "warn",
