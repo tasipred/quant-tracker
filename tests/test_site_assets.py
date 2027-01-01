@@ -99,10 +99,18 @@ class TestSiteAssets(unittest.TestCase):
                        "الدمج الذهبي (كلاهما معاً)", "Overnight elite (vol_ratio ≥ 0.673)",
                        "Balanced (vol_asym ≤ 0)", "Golden combo (both)"):
             self.assertIn(needle, self.app)
-        for needle in ("observation_branches", "r5-obs", "golden_combo", "vol_asym_balanced", "vol_ratio_elite"):
+        for needle in ("observation_branches", "r5-obs", "golden_combo", "vol_asym_balanced", "vol_ratio_elite", "tal_heavy_buy"):
             self.assertIn(needle, self.app)
+        self.assertIn("مفارقة TAL الأمس (ExecBuy ≥ 60%)", self.app)
+        self.assertIn("Yesterday TAL paradox (ExecBuy ≥ 60%)", self.app)
         self.assertIn(".r5-obs", self.styles)
         self.assertIn(".r5-obs-grid", self.styles)
+        # Depth L6..L20 radar card
+        self.assertIn("رادار عمق الـ 20 أمراً (L6..L20)", self.app)
+        self.assertIn("✅ اكتملت 15 جلسة عمق — جاهز لاختبار استراتيجية L6..L20", self.app)
+        self.assertIn("depthRadarHtml", self.app)
+        self.assertIn(".depth-radar", self.styles)
+        self.assertIn(".depth-radar-meter", self.styles)
         # M1 card: silent +1.50% alternative target comparison box
         self.assertIn("رصد الهدف البديل +1.50% (Round 31 — مقارنة صامتة)", self.app)
         self.assertIn("Alternative +1.50% target monitor (Round 31 — silent comparison)", self.app)

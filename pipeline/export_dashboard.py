@@ -1452,7 +1452,7 @@ def build_r5_gap_paper() -> dict:
             "forward_test": build_r5_forward_gate([], []),
             "observation_branches": {k: {"signals": 0, "closed": 0, "open": 0, "win_rate_pct": None,
                                          "profit_factor": None, "net_pnl": 0.0}
-                                     for k in ("vol_ratio_elite", "vol_asym_balanced", "golden_combo")}}
+                                     for k in ("vol_ratio_elite", "vol_asym_balanced", "golden_combo", "tal_heavy_buy")}}
     if not path.exists():
         return base
     st = read_json(path, {}) or {}
@@ -1473,6 +1473,7 @@ def build_r5_gap_paper() -> dict:
             "gap": r(p.get("gap"), 3), "prev_close": r(p.get("prev_close"), 4), "prev_aucj": r(p.get("prev_aucj"), 4),
             "prev_askwall": pa, "liq_45k_ok": (bool(liq_ok) if liq_ok is not None else None),
             "vol_ratio_on_id": r(p.get("vol_ratio_on_id"), 4), "vol_asym_prev": r(p.get("vol_asym_prev"), 4),
+            "prev_tal_execbuy_pct": r(p.get("prev_tal_execbuy_pct"), 3),
             "target": r(p.get("target"), 4), "stop_initial": r(p.get("stop_initial"), 4), "stop": r(p.get("stop"), 4),
             "status": p.get("status"), "exit_date": p.get("exit_date"), "exit_time": p.get("exit_time"),
             "exit_price": r(p.get("exit_price"), 4), "exit_bid": r(p.get("exit_bid"), 4), "exit_last": r(p.get("exit_last"), 4),
@@ -1537,11 +1538,15 @@ def build_r5_gap_paper() -> dict:
     def _asym_val(p):
         return p.get("vol_asym_prev")
 
+    def _tal_val(p):
+        return p.get("prev_tal_execbuy_pct")
+
     obs_branches = {
         "vol_ratio_elite": _obs_branch(lambda p: _ratio_val(p) is not None and float(_ratio_val(p)) >= 0.673),
         "vol_asym_balanced": _obs_branch(lambda p: _asym_val(p) is not None and float(_asym_val(p)) <= 0.0),
         "golden_combo": _obs_branch(lambda p: _ratio_val(p) is not None and _asym_val(p) is not None
                                     and float(_ratio_val(p)) >= 0.673 and float(_asym_val(p)) <= 0.0),
+        "tal_heavy_buy": _obs_branch(lambda p: _tal_val(p) is not None and float(_tal_val(p)) >= 60.0),
     }
     return {
         "exists": True, "paper_only": True, "orders": False, "telegram": False, "updated": st.get("updated"),
@@ -1560,15 +1565,55 @@ def build_r5_gap_paper() -> dict:
 
 
 # ------------------------------------------------------------------------------------------- paper room section
+def build_depth_radar(target: int = 15) -> dict:
+    """Auto-count completed MBP10 depth files (depth_MBP10_YYYY-MM-DD.jsonl + completed summary).
+
+    Scans the requested lab/ws_unified/data dir and the actual recorder daily dir.
+    """
+    dirs = [LAB / "ws_unified" / "data", LAB / "ws_unified" / "daily"]
+    found = {}
+    for base in dirs:
+        if not base.exists():
+            continue
+        for fp in base.glob("depth_MBP10_*.jsonl"):
+            m = re.match(r"^depth_MBP10_(\d{4}-\d{2}-\d{2})\.jsonl$", fp.name)
+            if not m:
+                continue
+            date = m.group(1)
+            if fp.stat().st_size <= 0:
+                continue
+            sp = fp.with_name(f"depth_MBP10_{date}_summary.json")
+            completed = False
+            events = 0
+            if sp.exists():
+                sj = read_json(sp, {}) or {}
+                completed = str(sj.get("status", "")).lower() == "completed"
+                try:
+                    events = int((sj.get("totals") or {}).get("events") or 0)
+                except (TypeError, ValueError):
+                    events = 0
+            if completed:
+                found[date] = {"date": date, "events": events}
+    dates = sorted(found)
+    count = len(dates)
+    return {"completed": count, "target": int(target),
+            "progress_pct": round(min(100.0, count / float(target) * 100.0), 1) if target else 0.0,
+            "ready": count >= int(target), "sessions": dates,
+            "directories": [str(d) for d in dirs if d.exists()],
+            "definition": "completed depth_MBP10_YYYY-MM-DD.jsonl with summary status=completed"}
+
+
 def build_paper_room() -> tuple[dict, list[dict]]:
     path = V2 / "run" / "paper_portfolio.json"
     initial = {"V3": 10000.0, "Hazim": 10000.0, "total": 20000.0}
+    depth_radar = build_depth_radar()
     if not path.exists():
         return {"exists": False, "paper_only": True, "initial": initial, "cash": {"V3": 10000.0, "Hazim": 10000.0, "total": 20000.0},
                 "invested": 0.0, "market_value": 0.0, "equity": 20000.0, "realized_pnl": 0.0, "unrealized_pnl": 0.0,
                 "total_pnl": 0.0, "return_pct": 0.0, "open_positions": [], "closed_today": [], "closed_recent": [],
                 "daily": [], "books": {}, "counts": {"open": 0, "closed": 0, "closed_today": 0},
-                "r4_axis4": build_r4_axis4_paper(), "r5_gap": build_r5_gap_paper()}, []
+                "r4_axis4": build_r4_axis4_paper(), "r5_gap": build_r5_gap_paper(),
+                "depth_radar": depth_radar}, []
     st = read_json(path, {}) or {}
     if not isinstance(st, dict):
         st = {}
@@ -1644,6 +1689,7 @@ def build_paper_room() -> tuple[dict, list[dict]]:
                           "filled": len(hs.get("filled") or []), "budget_per": hs.get("budget_per")},
         "r4_axis4": build_r4_axis4_paper(),
         "r5_gap": build_r5_gap_paper(),
+        "depth_radar": depth_radar,
     }
     timeline = []
     if pr["counts"]["open"] or pr["counts"]["closed"]:

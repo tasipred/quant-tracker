@@ -70,7 +70,8 @@
       r5FwdWr: "نسبة الفوز التراكمية", r5FwdPf: "معامل الربح التراكمي", r5FwdNet: "صافي الربح المغلق",
       r5FwdGate: "بوابة الأمان: WR ≥ 75% · PF ≥ 1.80 · صافي ربح موجب", r5FwdStart: "بداية الاختبار: 2027-01-03",
       r5FwdCollecting: "قيد الاختبار الأمامي — لم تكتمل البوابة بعد", r5FwdReady: "✅ جاهز للترقية إلى الإنتاج الفعلي (تفعيل تيليجرام)",
-      r5ObsTitle: "أداء الفروع المرصودة حياً (Round 22 — رصد صامت بلا تغيير للدخول)", r5ObsElite: "النخبة الليلية (vol_ratio ≥ 0.673)", r5ObsBalanced: "المتوازنة (vol_asym ≤ 0)", r5ObsGolden: "الدمج الذهبي (كلاهما معاً)", r5ObsSignals: "إشارات", r5ObsClosed: "مغلقة",
+      r5ObsTitle: "أداء الفروع المرصودة حياً (Round 22 — رصد صامت بلا تغيير للدخول)", r5ObsElite: "النخبة الليلية (vol_ratio ≥ 0.673)", r5ObsBalanced: "المتوازنة (vol_asym ≤ 0)", r5ObsGolden: "الدمج الذهبي (كلاهما معاً)", r5ObsTal: "مفارقة TAL الأمس (ExecBuy ≥ 60%)", r5ObsSignals: "إشارات", r5ObsClosed: "مغلقة",
+      depthRadarTitle: "رادار عمق الـ 20 أمراً (L6..L20)", depthRadarSub: "عدّاد تلقائي لجلسات MBP10 + QO المكتملة — بعد 15 جلسة تُختبر استراتيجية L6..L20 آلياً", depthRadarSessions: "جلسة مكتملة", depthRadarReady: "✅ اكتملت 15 جلسة عمق — جاهز لاختبار استراتيجية L6..L20", depthRadarCollecting: "قيد التجميع — ننتظر اكتمال 15 جلسة عمق",
       nav_trades: "سجل الصفقات", tlogTitle: "سجل الصفقات الشامل (#trades)", tlogSub: "كل الصفقات من الإنتاج الفعلي والمختبر الورقي الحي — مرتبة من الأحدث للأقدم · الإحصائيات بعد العمولات",
       tlogProd: "الإنتاج الفعلي (V3 + هازم الصانع)", tlogLab: "المختبر الورقي الحي (R5 + R4_Axis4 + M1)", tlogGrand: "الإجمالي الكلي (Grand Total)",
       tlogOpen: "مفتوحة", tlogClosed: "مغلقة", tlogWr: "نسبة الصفقات الرابحة", tlogPf: "معامل الربح", tlogNet: "صافي الربح (ر.س)",
@@ -271,7 +272,8 @@
       r5FwdWr: "Cumulative win rate", r5FwdPf: "Cumulative profit factor", r5FwdNet: "Closed net P&L",
       r5FwdGate: "Safety gate: WR ≥ 75% · PF ≥ 1.80 · positive net P&L", r5FwdStart: "Test start: 2027-01-03",
       r5FwdCollecting: "Forward testing — gate not yet met", r5FwdReady: "✅ Ready to promote to live production (enable Telegram)",
-      r5ObsTitle: "Live observation branches (Round 22 — silent monitor, no entry change)", r5ObsElite: "Overnight elite (vol_ratio ≥ 0.673)", r5ObsBalanced: "Balanced (vol_asym ≤ 0)", r5ObsGolden: "Golden combo (both)", r5ObsSignals: "Signals", r5ObsClosed: "Closed",
+      r5ObsTitle: "Live observation branches (Round 22 — silent monitor, no entry change)", r5ObsElite: "Overnight elite (vol_ratio ≥ 0.673)", r5ObsBalanced: "Balanced (vol_asym ≤ 0)", r5ObsGolden: "Golden combo (both)", r5ObsTal: "Yesterday TAL paradox (ExecBuy ≥ 60%)", r5ObsSignals: "Signals", r5ObsClosed: "Closed",
+      depthRadarTitle: "20-order depth radar (L6..L20)", depthRadarSub: "Auto-counter for completed MBP10 + QO sessions — after 15 sessions the L6..L20 strategy is tested automatically", depthRadarSessions: "sessions completed", depthRadarReady: "✅ 15 depth sessions completed — ready to test the L6..L20 strategy", depthRadarCollecting: "Collecting — waiting for 15 depth sessions",
       nav_trades: "Trades Log", tlogTitle: "Comprehensive Trades Log (#trades)", tlogSub: "All trades from production and live lab paper sleeves — newest to oldest · statistics after commissions",
       tlogProd: "Production (V3 + Hazim Al-Sane)", tlogLab: "Live Lab Paper (R5 + R4_Axis4 + M1)", tlogGrand: "Grand Total",
       tlogOpen: "Open", tlogClosed: "Closed", tlogWr: "Winning trades %", tlogPf: "Profit factor", tlogNet: "Net P&L (SAR)",
@@ -1044,6 +1046,27 @@
     </div>`;
   }
 
+  // ------------------------------------------------------------------ Depth L6..L20 radar card
+  function depthRadarHtml(dv) {
+    const dr = (dv.pr || {}).depth_radar || {};
+    const cnt = Number(dr.completed) || 0, target = Number(dr.target) || 15;
+    const pct = Math.max(0, Math.min(100, Number(dr.progress_pct != null ? dr.progress_pct : (cnt / target * 100))));
+    const ready = dr.ready === true || cnt >= target;
+    const sessions = Array.isArray(dr.sessions) ? dr.sessions : [];
+    return `<div class="section card">
+      <div class="card-head bordered"><div><div class="card-title">${icon("layers")}${esc(t("depthRadarTitle"))} — <span class="mono ltr">${cnt} / ${target}</span> ${esc(t("depthRadarSessions"))}</div><div class="card-sub">${esc(t("depthRadarSub"))}</div></div>
+        <span class="chip-row">${ready ? badge(t("depthRadarReady"), "good", "check") : badge(t("depthRadarCollecting"), "warn", "clock")}</span></div>
+      <div class="card-body">
+        <div class="depth-radar ${ready ? "ready" : ""}">
+          <div class="depth-radar-head"><b>${icon("layers")}${esc(t("depthRadarTitle"))}: <span class="mono ltr">${cnt} / ${target}</span> ${esc(t("depthRadarSessions"))}</b>
+            <span class="${ready ? "pos" : "muted"}">${esc(ready ? t("depthRadarReady") : t("depthRadarCollecting"))}</span></div>
+          <div class="depth-radar-meter"><span style="width:${pct.toFixed(1)}%"></span></div>
+          <div class="small muted">${sessions.length ? sessions.map(s => `<span class="mono ltr">${esc(s)}</span>`).join(" · ") : "—"}</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
   // ------------------------------------------------------------------ M1 paper forward card
   function m1PaperCardHtml(dv) {
     const m = (dv.prod && dv.prod.m1_paper) || {};
@@ -1560,6 +1583,7 @@
         ${r5ObsItem("vol_ratio_elite", t("r5ObsElite"), "elite")}
         ${r5ObsItem("vol_asym_balanced", t("r5ObsBalanced"), "balanced")}
         ${r5ObsItem("golden_combo", t("r5ObsGolden"), "golden")}
+        ${r5ObsItem("tal_heavy_buy", t("r5ObsTal"), "tal")}
       </div>
     </div>`;
     const r5Open = (r5.open_positions || []).slice().sort((a, b) => String(b.entry_date || "").localeCompare(String(a.entry_date || "")) || String(b.entry_time || "").localeCompare(String(a.entry_time || ""))), r5Closed = r5.closed_recent || [];
@@ -2018,7 +2042,7 @@
   // ------------------------------------------------------------------ render
   function tabContent(dv) {
     switch (state.tab) {
-      case "paper": return `${paperSummaryHtml(dv)}${paperHtml(dv)}<div class="section">${m1PaperCardHtml(dv)}</div>`;
+      case "paper": return `${paperSummaryHtml(dv)}${paperHtml(dv)}${depthRadarHtml(dv)}<div class="section">${m1PaperCardHtml(dv)}</div>`;
       case "trades": return tradesHtml(dv);
       case "research": return researchHtml(dv);
       case "command":
