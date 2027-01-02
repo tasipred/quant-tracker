@@ -737,3 +737,13 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
 .exec-monitor-warn { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 6px 8px; margin-bottom: 6px; border-radius: 8px; background: rgba(251, 191, 36, .08); border: 1px solid rgba(251, 191, 36, .22); }
 .exec-monitor-table td, .exec-monitor-table th { vertical-align: top; }
 .exec-monitor-table .sym { font-weight: 700; }
+
+/* Round 45 Filter A silent observation box (R5_Liq45k + M1 cards) */
+.filter-a-box { margin: 12px 0; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(34, 211, 238, .32); background: rgba(8, 47, 73, .35); }
+.filter-a-title { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; color: #e0f2fe; margin-bottom: 4px; }
+.filter-a-title svg { width: 15px; height: 15px; }
+.filter-a-grid { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; }
+.filter-a-grid b { font-weight: 700; }
+.exec-monitor-wisdom { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(250, 204, 21, .28); background: rgba(66, 32, 6, .28); }
+.exec-monitor-wisdom-head { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 5px; }
+.exec-monitor-wisdom-chips { display: flex; flex-wrap: wrap; gap: 6px; }

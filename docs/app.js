@@ -73,6 +73,8 @@
       r5FwdCollecting: "قيد الاختبار الأمامي — لم تكتمل البوابة بعد", r5FwdReady: "✅ جاهز للترقية إلى الإنتاج الفعلي (تفعيل تيليجرام)",
       r5ObsTitle: "أداء الفروع المرصودة حياً (Round 22 — رصد صامت بلا تغيير للدخول)", r5ObsElite: "النخبة الليلية (vol_ratio ≥ 0.673)", r5ObsBalanced: "المتوازنة (vol_asym ≤ 0)", r5ObsGolden: "الدمج الذهبي (كلاهما معاً)", r5ObsTal: "مفارقة TAL الأمس (ExecBuy ≥ 60%)", r5ObsSignals: "إشارات", r5ObsClosed: "مغلقة",
       depthRadarTitle: "رادار عمق الـ 20 أمراً (L6..L20)", depthRadarSub: "عدّاد تلقائي لجلسات MBP10 + QO المكتملة — بعد 15 جلسة تُختبر استراتيجية L6..L20 آلياً", depthRadarSessions: "جلسة مكتملة", depthRadarReady: "✅ اكتملت 15 جلسة عمق — جاهز لاختبار استراتيجية L6..L20", depthRadarCollecting: "قيد التجميع — ننتظر اكتمال 15 جلسة عمق",
+      filterATitle: "مدى قريب ساخن (Filter A — Round 45)", filterASub: "فرع رصد صامت بلا تغيير لقواعد الدخول أو الخروج: السهم حقق +1.50% داخل اليوم (high/open) في ≥2 من آخر 3 جلسات أو ≥3 من آخر 5 جلسات (بيانات أرشيف مكتملة قبل يوم الدخول فقط)", filterASignals: "إشارات", filterAClosed: "مغلقة", filterAOpen: "مفتوحة", filterAWr: "نسبة الفوز", filterAPf: "معامل الربح PF", filterANet: "صافي الربح", filterATarget: "هدف الفلتر",
+      execMonWisdom: "الوعي الفيزيائي", execMonWisdomShort: "نقاط الوعي", execMonWisdomNone: "لا توجد أوامر بعد لعرض بصمة الوعي الفيزيائي", execMonWisdomBreak: "تفصيل الوعي الفيزيائي",
       nav_trades: "سجل الصفقات", tlogTitle: "سجل الصفقات الشامل (#trades)", tlogSub: "كل الصفقات من الإنتاج الفعلي والمختبر الورقي الحي — مرتبة من الأحدث للأقدم · الإحصائيات بعد العمولات",
       tlogProd: "الإنتاج الفعلي (V3 + هازم الصانع)", tlogLab: "المختبر الورقي الحي (R5 + R4_Axis4 + M1)", tlogGrand: "الإجمالي الكلي (Grand Total)",
       tlogOpen: "مفتوحة", tlogClosed: "مغلقة", tlogWr: "نسبة الصفقات الرابحة", tlogPf: "معامل الربح", tlogNet: "صافي الربح (ر.س)",
@@ -285,6 +287,8 @@
       r5FwdCollecting: "Forward testing — gate not yet met", r5FwdReady: "✅ Ready to promote to live production (enable Telegram)",
       r5ObsTitle: "Live observation branches (Round 22 — silent monitor, no entry change)", r5ObsElite: "Overnight elite (vol_ratio ≥ 0.673)", r5ObsBalanced: "Balanced (vol_asym ≤ 0)", r5ObsGolden: "Golden combo (both)", r5ObsTal: "Yesterday TAL paradox (ExecBuy ≥ 60%)", r5ObsSignals: "Signals", r5ObsClosed: "Closed",
       depthRadarTitle: "20-order depth radar (L6..L20)", depthRadarSub: "Auto-counter for completed MBP10 + QO sessions — after 15 sessions the L6..L20 strategy is tested automatically", depthRadarSessions: "sessions completed", depthRadarReady: "✅ 15 depth sessions completed — ready to test the L6..L20 strategy", depthRadarCollecting: "Collecting — waiting for 15 depth sessions",
+      filterATitle: "Hot Short-Range (Filter A — Round 45)", filterASub: "Silent observation branch with no entry/exit rule change: symbol reached +1.50% intraday (high/open) on >=2 of last 3 sessions OR >=3 of last 5 sessions (completed archive strictly before entry date only)", filterASignals: "Signals", filterAClosed: "Closed", filterAOpen: "Open", filterAWr: "Win rate", filterAPf: "Profit factor (PF)", filterANet: "Net P&L", filterATarget: "Filter target",
+      execMonWisdom: "Market Wisdom", execMonWisdomShort: "Wisdom score", execMonWisdomNone: "No orders yet to show the Market Wisdom Context", execMonWisdomBreak: "Wisdom breakdown",
       nav_trades: "Trades Log", tlogTitle: "Comprehensive Trades Log (#trades)", tlogSub: "All trades from production and live lab paper sleeves — newest to oldest · statistics after commissions",
       tlogProd: "Production (V3 + Hazim Al-Sane)", tlogLab: "Live Lab Paper (R5 + R4_Axis4 + M1)", tlogGrand: "Grand Total",
       tlogOpen: "Open", tlogClosed: "Closed", tlogWr: "Winning trades %", tlogPf: "Profit factor", tlogNet: "Net P&L (SAR)",
@@ -1089,6 +1093,24 @@
   }
 
   // ------------------------------------------------------------------ M1 paper forward card
+  function filterABoxHtml(branch) {
+    const b = branch || {};
+    const pf = b.profit_factor == null ? "—" : (Number(b.profit_factor) >= 999 ? "999*" : nf(b.profit_factor, 2));
+    const wr = b.win_rate_pct == null ? "—" : nf(b.win_rate_pct, 1) + "%";
+    return `<div class="filter-a-box">
+      <div class="filter-a-title">${icon("bolt")}${esc(t("filterATitle"))}</div>
+      <div class="small muted mb8">${esc(t("filterASub"))}</div>
+      <div class="filter-a-grid">
+        <span>${esc(t("filterASignals"))}: <b class="mono ltr">${nf(b.signals != null ? b.signals : (Number(b.trades || 0) + Number(b.open || 0)), 0)}</b></span>
+        <span>${esc(t("filterAOpen"))}: <b class="mono ltr">${nf(b.open, 0)}</b></span>
+        <span>${esc(t("filterAClosed"))}: <b class="mono ltr">${nf(b.closed != null ? b.closed : b.trades, 0)}</b></span>
+        <span>${esc(t("filterAWr"))}: <b class="mono ltr">${wr}</b></span>
+        <span>${esc(t("filterAPf"))}: <b class="mono ltr">${pf}</b></span>
+        <span>${esc(t("filterANet"))}: <b class="mono ltr ${clsOf(b.net_pnl != null ? b.net_pnl : b.net_sar)}">${sgn(b.net_pnl != null ? b.net_pnl : b.net_sar, 2)} SAR</b></span>
+        <span>${esc(t("filterATarget"))}: <b class="mono ltr">+${nf(b.target_pct != null ? b.target_pct : 1.5, 2)}%</b></span>
+      </div>
+    </div>`;
+  }
   function m1PaperCardHtml(dv) {
     const m = (dv.prod && dv.prod.m1_paper) || {};
     const met = m.metrics || {};
@@ -1112,6 +1134,7 @@
           <div class="stat"><div class="stat-label">${esc(t("msPort"))}</div><div class="stat-value ${clsOf(met.total_net_sar)}">${sgn(met.total_net_sar, 2)}</div></div>
           <div class="stat"><div class="stat-label">${esc(t("maxDD"))}</div><div class="stat-value">${nf(met.max_drawdown_pct, 2)}<small>%</small></div></div>
         </div>
+        ${filterABoxHtml(m.range_filter_a)}
         <div class="m1-alt">
           <div class="m1-alt-title">${icon("activity")}${esc(t("m1AltTitle"))}</div>
           <div class="small muted mb8">${esc(t("m1AltSub"))}</div>
@@ -1645,6 +1668,7 @@
         <span class="chip-row">${badge(t("r5PaperOnly"), "violet", "lock")}${badge(`${t("paperUpdated")}: ${r5.updated || "—"}`, "info", "clock")}${badge(r5.identity_ok ? "accounting ✓" : "check accounting", r5.identity_ok ? "good" : "warn")}</span></div>
       <div class="card-body">
         ${r5FwdHtml}
+        ${filterABoxHtml(r5Obs.range_filter_a)}
         ${r5ObsHtml}
         ${r5.exists ? `<div class="stat-strip mb12">
           <div class="stat"><div class="stat-label">${esc(t("r5Capital"))}</div><div class="stat-value">${nf(r5.capital, 0)} <span class="small">SAR</span></div></div>
@@ -2060,8 +2084,10 @@
       const reasons = (o.reject_reasons || d.reject_reasons || []).join(", ");
       const det = [reasons, d.price != null ? ("px " + nf(d.price, 2)) : "", d.quantity != null ? ("qty " + nf(d.quantity, 0)) : "", o.titles && o.titles.length ? o.titles[0] : ""].filter(Boolean).join(" · ");
       const cls = /BLOCKED|REJECT|FAILED|WAIT/i.test(String(o.status || "")) ? "amber" : (/FILL|SUBMIT|DRY_RUN_STOPPED/i.test(String(o.status || "")) ? "good" : "info");
-      return `<tr><td class="small mono ltr nowrap">${esc(String(o.updated_at || "").slice(0, 19))}</td><td class="small">${esc(o.strategy || "—")}</td><td><span class="sym">${esc(o.symbol || "—")}</span> <span class="small">${esc(o.name || "")}</span></td><td>${badge(o.status || "—", cls)}</td><td class="small">${esc(det || o.stage || "—")}</td></tr>`;
-    }).join("") : `<tr><td colspan="5"><div class="small muted" style="padding:6px 2px">${esc(t("execMonQueueEmpty"))}</div></td></tr>`;
+      const wis = (o.wisdom_summary && typeof o.wisdom_summary === "object") ? o.wisdom_summary : {};
+      const wScore = o.wisdom_score != null ? o.wisdom_score : wis.score;
+      return `<tr><td class="small mono ltr nowrap">${esc(String(o.updated_at || "").slice(0, 19))}</td><td class="small">${esc(o.strategy || "—")}</td><td><span class="sym">${esc(o.symbol || "—")}</span> <span class="small">${esc(o.name || "")}</span></td><td>${badge(o.status || "—", cls)}</td><td class="small">${esc(det || o.stage || "—")}</td><td class="small"><b class="mono ltr">${wScore == null ? "—" : (nf(wScore, 0) + "/100")}</b>${(wis.reasons || []).length ? `<div class="small muted">${esc((wis.reasons || [])[0])}</div>` : ""}</td></tr>`;
+    }).join("") : `<tr><td colspan="6"><div class="small muted" style="padding:6px 2px">${esc(t("execMonQueueEmpty"))}</div></td></tr>`;
     const blockRows = blocks.length ? blocks.map(b => `<tr><td class="small mono ltr nowrap">${esc(String(b.ts || "").slice(0, 19))}</td><td><span class="sym">${esc(b.symbol || "—")}</span> <span class="small">${esc(b.name || "")}</span></td><td class="small">${esc((b.titles || [])[0] || b.title || "—")}</td><td>${badge(t("execMonDecision") + ": " + (b.status || "BLOCKED_NEWS_RADAR"), "bad")}</td></tr>`).join("") : `<tr><td colspan="4"><div class="small muted" style="padding:6px 2px">${esc(t("execMonBlocksEmpty"))}</div></td></tr>`;
     const warnList = warnings.length ? warnings.map(w => `<div class="exec-monitor-warn"><span class="sym">${esc(w.symbol || "—")}</span> <span class="small">${esc(w.name || "")}</span> ${badge(t("execMonSoft"), "amber")} <span class="small muted">${esc((w.titles || [])[0] || "—")}</span></div>`).join("") : `<div class="small muted">${esc(t("execMonWarningsEmpty"))}</div>`;
     const noData = !ex.available && !orders.length && !blocks.length && !ses.last_heartbeat_ts;
@@ -2093,12 +2119,13 @@
         <div class="exec-monitor-title mt12">${icon("layers")}${esc(t("execMonFifo"))} ${badge(t("execMonCount") + ": " + nf(q.fifo_count || 0, 0), "muted")} ${badge(t("execMonBlocksTitle") + ": " + nf(nr.blocks_count || 0, 0), (nr.blocks_count || 0) ? "bad" : "good")}</div>
         <div class="grid2 mt12">
           <div><div class="card-title mb8">${icon("terminal")}${esc(t("execMonQueueTitle"))}</div>
-            <div class="table-wrap mid"><table class="data exec-monitor-table"><thead><tr><th>${esc(t("execMonTime"))}</th><th>${esc(t("execMonStrategy"))}</th><th>${esc(t("execMonSymbol"))}</th><th>${esc(t("execMonDecision"))}</th><th>${esc(t("execMonDetail"))}</th></tr></thead><tbody>${orderRows}</tbody></table></div></div>
+            <div class="table-wrap mid"><table class="data exec-monitor-table"><thead><tr><th>${esc(t("execMonTime"))}</th><th>${esc(t("execMonStrategy"))}</th><th>${esc(t("execMonSymbol"))}</th><th>${esc(t("execMonDecision"))}</th><th>${esc(t("execMonDetail"))}</th><th>${esc(t("execMonWisdom"))}</th></tr></thead><tbody>${orderRows}</tbody></table></div></div>
           <div><div class="card-title mb8">${icon("alert")}${esc(t("execMonBlocksTitle"))}</div>
             <div class="table-wrap mid"><table class="data exec-monitor-table"><thead><tr><th>${esc(t("execMonTime"))}</th><th>${esc(t("execMonSymbol"))}</th><th>${esc(t("execMonTitleNews"))}</th><th>${esc(t("execMonDecision"))}</th></tr></thead><tbody>${blockRows}</tbody></table></div>
             <div class="card-title mb8 mt12">${icon("info")}${esc(t("execMonWarningsTitle"))}</div>${warnList}
           </div>
         </div>
+        ${(() => { const lw = (ex.wisdom && typeof ex.wisdom === "object") ? ex.wisdom : null; if (!lw) return `<div class="small muted mt12">${esc(t("execMonWisdomNone"))}</div>`; return `<div class="exec-monitor-wisdom"><div class="exec-monitor-wisdom-head">${icon("bolt")}${esc(t("execMonWisdomBreak"))} — <span class="mono ltr">${nf(lw.score, 0)}/100</span> <span class="small muted">(${esc(lw.strategy || "")} ${esc(lw.symbol || "")})</span></div><div class="exec-monitor-wisdom-chips">${(lw.reasons || []).map(r => badge(r, "amber")).join("") || badge(t("execMonWisdomNone"), "muted")}</div></div>`; })()}
         <div class="small muted mt12">${esc(t("execMonFilesNote"))}</div>`}
       </div>
     </div>`;

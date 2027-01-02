@@ -726,8 +726,21 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
     m1_state = read_json(m1_path, {}) if m1_path.exists() else {}
     if not isinstance(m1_state, dict):
         m1_state = {"positions": m1_state} if isinstance(m1_state, list) else {}
+    m1_positions_src = m1_state.get("positions", []) or []
+    m1_summary_state = m1_state.get("summary") if isinstance(m1_state.get("summary"), dict) else {}
+    try:
+        if str(V2) not in sys.path:
+            sys.path.insert(0, str(V2))
+        import m1_paper as _m1mod  # read-only normalization in memory; never saved by exporter
+        _m1_norm = _m1mod.load_state(m1_path)
+        if isinstance(_m1_norm.get("positions"), list):
+            m1_positions_src = _m1_norm["positions"]
+        if isinstance(_m1_norm.get("summary"), dict) and _m1_norm["summary"]:
+            m1_summary_state = _m1_norm["summary"]
+    except Exception:  # noqa: BLE001
+        pass
     m1_positions = []
-    for p in (m1_state.get("positions", []) or []):
+    for p in m1_positions_src:
         if not isinstance(p, dict):
             continue
         m1_positions.append({
@@ -740,6 +753,9 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
             "exit_reason": p.get("exit_reason"), "gross_pct": r(p.get("gross_pct"), 3),
             "net_pct": r(p.get("net_pct"), 3), "pnl_net": r(p.get("pnl_net"), 2), "exit_ts": p.get("exit_ts"),
             "alt_target_150": p.get("alt_target_150") if isinstance(p.get("alt_target_150"), dict) else None,
+            "range_filter_a": bool(p.get("range_filter_a", False)),
+            "range_filter_a_hits_3": p.get("range_filter_a_hits_3"),
+            "range_filter_a_hits_5": p.get("range_filter_a_hits_5"),
         })
     m1_open = [p for p in m1_positions if p.get("status") == "open"]
     m1_closed = sorted([p for p in m1_positions if p.get("status") == "closed"],
@@ -763,7 +779,7 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
         "total_net_sar": round(sum(float(p.get("pnl_net") or 0) for p in m1_closed), 2),
         "max_drawdown_pct": round(m1_dd_pct, 3), "open_positions": len(m1_open),
     }
-    alt_summary = (m1_state.get("summary") or {}).get("alt_target_150")
+    alt_summary = m1_summary_state.get("alt_target_150")
     if not isinstance(alt_summary, dict):
         # fallback: derive from per-position alt observations when summary not yet written
         alt_rows = [p.get("alt_target_150") for p in m1_closed if isinstance(p.get("alt_target_150"), dict)]
@@ -779,6 +795,23 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
         else:
             alt_summary = {"target_pct": 1.5, "trades": 0, "wins": 0, "losses": 0,
                            "win_rate_pct": 0.0, "net_sar": 0.0, "profit_factor": None}
+    range_summary = m1_summary_state.get("range_filter_a") if isinstance(m1_summary_state.get("range_filter_a"), dict) else None
+    if not isinstance(range_summary, dict):
+        ra_closed = [p for p in m1_closed if p.get("range_filter_a") is True]
+        ra_open = [p for p in m1_open if p.get("range_filter_a") is True]
+        rw = [p for p in ra_closed if float(p.get("net_pct") or 0) > 0]
+        rl = [p for p in ra_closed if float(p.get("net_pct") or 0) <= 0]
+        rgp = sum(float(p.get("pnl_net") or 0) for p in rw)
+        rgl = abs(sum(float(p.get("pnl_net") or 0) for p in rl))
+        range_summary = {"trades": len(ra_closed), "open": len(ra_open), "signals": len(ra_closed) + len(ra_open),
+                         "wins": len(rw), "losses": len(rl),
+                         "win_rate_pct": round(len(rw) / len(ra_closed) * 100.0, 2) if ra_closed else 0.0,
+                         "avg_net_pct": round(sum(float(p.get("net_pct") or 0) for p in ra_closed) / len(ra_closed), 3) if ra_closed else 0.0,
+                         "net_sar": round(sum(float(p.get("pnl_net") or 0) for p in ra_closed), 2),
+                         "profit_factor": round(rgp / rgl, 3) if rgl > 0 else None}
+    range_summary = dict(range_summary)
+    range_summary["target_pct"] = 1.50
+    range_summary.setdefault("definition", "Round 45 Filter A silent branch: prior +1.50% intraday high/open reach in >=2 of last 3 sessions OR >=3 of last 5 sessions (archive strictly before entry date); live M1 rules unchanged")
     m1_section = {
         "exists": m1_path.exists(), "paper_only": True, "orders": False, "telegram": False,
         "model_id": "M1_auction_reversion_aucj12",
@@ -791,7 +824,7 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
         "first_eval_date": m1_sessions[0].get("date") if m1_sessions else None,
         "last_eval_date": m1_sessions[-1].get("date") if m1_sessions else None,
         "sessions": m1_sessions[-15:], "open_positions": m1_open, "closed_positions": m1_closed[-60:],
-        "metrics": m1_metrics, "alt_target_150": alt_summary,
+        "metrics": m1_metrics, "alt_target_150": alt_summary, "range_filter_a": range_summary,
         "ledger": "~/quant/v2/run/m1_paper.json",
         "updated": m1_state.get("updated"),
     }
@@ -1453,7 +1486,7 @@ def build_r5_gap_paper() -> dict:
             "forward_test": build_r5_forward_gate([], []),
             "observation_branches": {k: {"signals": 0, "closed": 0, "open": 0, "win_rate_pct": None,
                                          "profit_factor": None, "net_pnl": 0.0}
-                                     for k in ("vol_ratio_elite", "vol_asym_balanced", "golden_combo", "tal_heavy_buy")}}
+                                     for k in ("range_filter_a", "vol_ratio_elite", "vol_asym_balanced", "golden_combo", "tal_heavy_buy")}}
     if not path.exists():
         return base
     st = read_json(path, {}) or {}
@@ -1474,6 +1507,9 @@ def build_r5_gap_paper() -> dict:
             "gap": r(p.get("gap"), 3), "prev_close": r(p.get("prev_close"), 4), "prev_aucj": r(p.get("prev_aucj"), 4),
             "prev_askwall": pa, "liq_45k_ok": (bool(liq_ok) if liq_ok is not None else None),
             "vol_ratio_on_id": r(p.get("vol_ratio_on_id"), 4), "vol_asym_prev": r(p.get("vol_asym_prev"), 4),
+            "range_filter_a": bool(p.get("range_filter_a", False)),
+            "range_filter_a_hits_3": p.get("range_filter_a_hits_3"),
+            "range_filter_a_hits_5": p.get("range_filter_a_hits_5"),
             "prev_tal_execbuy_pct": r(p.get("prev_tal_execbuy_pct"), 3),
             "target": r(p.get("target"), 4), "stop_initial": r(p.get("stop_initial"), 4), "stop": r(p.get("stop"), 4),
             "status": p.get("status"), "exit_date": p.get("exit_date"), "exit_time": p.get("exit_time"),
@@ -1543,6 +1579,7 @@ def build_r5_gap_paper() -> dict:
         return p.get("prev_tal_execbuy_pct")
 
     obs_branches = {
+        "range_filter_a": _obs_branch(lambda p: p.get("range_filter_a") is True),
         "vol_ratio_elite": _obs_branch(lambda p: _ratio_val(p) is not None and float(_ratio_val(p)) >= 0.673),
         "vol_asym_balanced": _obs_branch(lambda p: _asym_val(p) is not None and float(_asym_val(p)) <= 0.0),
         "golden_combo": _obs_branch(lambda p: _ratio_val(p) is not None and _asym_val(p) is not None
@@ -1970,6 +2007,8 @@ def build_execution_monitor(exec_dir: Path | None = None, names: dict | None = N
             "name": names.get(str(((detail or {}).get("symbol") if isinstance(detail, dict) else "") or "").zfill(4), ""),
             "reject_reasons": (detail or {}).get("reject_reasons") if isinstance(detail, dict) else None,
             "titles": (detail or {}).get("titles") if isinstance(detail, dict) else None,
+            "wisdom_score": (detail or {}).get("wisdom_score") if isinstance(detail, dict) else None,
+            "wisdom_summary": (detail or {}).get("wisdom_summary") if isinstance(detail, dict) else None,
             "detail": detail if isinstance(detail, dict) else {},
         })
     if not queue_entries and active_plans:
@@ -1984,6 +2023,7 @@ def build_execution_monitor(exec_dir: Path | None = None, names: dict | None = N
                            "price": p.get("smart_limit_price"), "notional_sar": round((_num(p.get("smart_limit_price")) or 0) * (_num(p.get("qty")) or 0), 2)},
             })
     queue_entries.sort(key=lambda x: str(x.get("updated_at") or ""), reverse=True)
+    latest_wisdom = next((x.get("wisdom_summary") for x in queue_entries if isinstance(x.get("wisdom_summary"), dict)), None)
 
     # automatic News Radar blocks (e.g. 6070 Al-Jouf); fallback to state audit list
     blocks = []
@@ -2044,6 +2084,7 @@ def build_execution_monitor(exec_dir: Path | None = None, names: dict | None = N
                                    "remaining_sar": round(max(0.0, total - reserved), 2)}},
         "queue": {"fifo_count": len(queue_entries), "orders": queue_entries[:25],
                   "lifecycle_tail": lc_tail},
+        "wisdom": latest_wisdom,
         "news_radar": {"blocks_count": len(blocks), "blocks": blocks, "soft_warnings_count": len(warnings),
                        "soft_warnings": warnings,
                        "block_log": "execution_news_radar_blocks.jsonl",

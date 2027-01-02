@@ -131,6 +131,12 @@ class TestSiteAssets(unittest.TestCase):
             self.assertIn(needle, self.app)
         for needle in (".exec-monitor-card", ".exec-monitor-grid", ".exec-monitor-panel", ".exec-monitor-title", ".exec-monitor-alert"):
             self.assertIn(needle, self.styles)
+        # Round 45 Filter A silent box + Market Wisdom column in execution monitor
+        for needle in ("filterABoxHtml", "مدى قريب ساخن (Filter A — Round 45)", "Hot Short-Range (Filter A — Round 45)",
+                       "filter-a-box", "execMonWisdom", "exec-monitor-wisdom"):
+            self.assertIn(needle, self.app)
+        for needle in (".filter-a-box", ".filter-a-grid", ".exec-monitor-wisdom"):
+            self.assertIn(needle, self.styles)
 
     def test_security_hygiene_in_frontend(self):
         # token kept in browser storage only; never appended to arbitrary URLs

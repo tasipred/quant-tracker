@@ -220,7 +220,7 @@ class TestSnapshot(unittest.TestCase):
         self.assertIs(ft.get("ready"), all((ft.get("checks") or {}).values()))
         # Round 22 silent observation branches (no entry-rule change)
         obs = r5.get("observation_branches") or {}
-        self.assertEqual(set(obs.keys()), {"vol_ratio_elite", "vol_asym_balanced", "golden_combo", "tal_heavy_buy"})
+        self.assertEqual(set(obs.keys()), {"range_filter_a", "vol_ratio_elite", "vol_asym_balanced", "golden_combo", "tal_heavy_buy"})
         for b in obs.values():
             for k in ("signals", "closed", "win_rate_pct", "profit_factor", "net_pnl"):
                 self.assertIn(k, b)
@@ -350,6 +350,13 @@ class TestSnapshot(unittest.TestCase):
         blob = json.dumps(ex, ensure_ascii=False)
         self.assertNotIn("telegram_token", blob)
         self.assertNotIn("swcc2", blob)
+        # Round 45 Filter A silent branch present in R5 + M1 cards data
+        r5 = (self.d.get("paper_room") or {}).get("r5_gap") or {}
+        self.assertIn("range_filter_a", r5.get("observation_branches") or {})
+        m1 = ((self.d.get("production") or {}).get("m1_paper") or {})
+        self.assertIn("range_filter_a", m1)
+        self.assertEqual(m1["range_filter_a"].get("target_pct"), 1.5)
+        self.assertIn("Filter A", m1["range_filter_a"].get("definition", ""))
 
 
 class TestExecutionMonitorBuilder(unittest.TestCase):
@@ -374,7 +381,8 @@ class TestExecutionMonitorBuilder(unittest.TestCase):
             (p / "queue_runtime.json").write_text(json.dumps({
                 "orders": {"LIVE700-X": {"status": "DRY_RUN_STOPPED_BEFORE_FINAL_CONFIRM", "lifecycle_stage": "FILLING",
                                           "updated_at": "2027-01-03T10:00:01+03:00",
-                                          "history": [{"state": "FILLING", "detail": {"symbol": "6012", "strategy": "هازم الصانع", "reject_reasons": []}}]}}
+                                          "history": [{"state": "FILLING", "detail": {"symbol": "6012", "strategy": "هازم الصانع", "reject_reasons": [],
+                                                                                      "wisdom_score": 75, "wisdom_summary": {"score": 75, "strategy": "R5_Liq45k", "symbol": "6012", "reasons": ["Round45 Filter_A hot 3/5-day range (+30)"]}}}]}}
             }), encoding="utf-8")
             (p / "heartbeat_log.jsonl").write_text(json.dumps({
                 "ts": "2027-01-03T10:00:00+03:00", "status": "ALIVE", "buying_power_sar": 700.0,
@@ -396,6 +404,9 @@ class TestExecutionMonitorBuilder(unittest.TestCase):
             self.assertAlmostEqual(ex["safety"]["test_wallet"]["reserved_sar"], 208.08, places=2)
             self.assertEqual(ex["queue"]["fifo_count"], 1)
             self.assertEqual(ex["queue"]["orders"][0]["symbol"], "6012")
+            self.assertEqual(ex["queue"]["orders"][0]["wisdom_score"], 75)
+            self.assertEqual((ex.get("wisdom") or {}).get("score"), 75)
+            self.assertIn("Filter_A", (ex.get("wisdom") or {}).get("reasons", [""])[0])
             self.assertEqual(ex["news_radar"]["blocks_count"], 1)
             blk = ex["news_radar"]["blocks"][0]
             self.assertEqual(blk["symbol"], "6070")
