@@ -744,6 +744,20 @@ hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
 .filter-a-title svg { width: 15px; height: 15px; }
 .filter-a-grid { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; }
 .filter-a-grid b { font-weight: 700; }
+/* Round 46 Ask Spoof Relief silent observation box (V3 paper + M1 paper cards) */
+.ask-spoof-box { margin: 12px 0; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(52, 211, 153, .32); background: linear-gradient(160deg, rgba(6, 47, 36, .40), rgba(10, 18, 33, .58)); }
+.ask-spoof-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+.ask-spoof-head b { display: inline-flex; align-items: center; gap: 6px; color: #a7f3d0; }
+.ask-spoof-head b svg.ic { width: 14px; height: 14px; }
+.ask-spoof-head .hint { color: var(--muted, #94a3b8); font-size: 11px; }
+.ask-spoof-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ask-spoof-col { border-radius: 10px; padding: 8px 9px; background: rgba(148, 163, 184, .07); border: 1px solid rgba(148, 163, 184, .14); }
+.ask-spoof-col.with { border-color: rgba(52, 211, 153, .32); background: rgba(8, 40, 32, .30); }
+.ask-spoof-col-title { font-size: 11px; font-weight: 700; color: #e2e8f0; margin-bottom: 5px; }
+.ask-spoof-metrics { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #cbd5e1; }
+.ask-spoof-metrics b { color: #f8fafc; }
+.ask-spoof-foot { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 7px; font-size: 10.5px; color: #94a3b8; }
+@media (max-width: 700px) { .ask-spoof-grid { grid-template-columns: 1fr; } }
 .exec-monitor-wisdom { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(250, 204, 21, .28); background: rgba(66, 32, 6, .28); }
 .exec-monitor-wisdom-head { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 5px; }
 .exec-monitor-wisdom-chips { display: flex; flex-wrap: wrap; gap: 6px; }

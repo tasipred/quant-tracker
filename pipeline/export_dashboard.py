@@ -756,6 +756,8 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
             "range_filter_a": bool(p.get("range_filter_a", False)),
             "range_filter_a_hits_3": p.get("range_filter_a_hits_3"),
             "range_filter_a_hits_5": p.get("range_filter_a_hits_5"),
+            "has_ask_spoof": p.get("has_ask_spoof"),
+            "ask_spoof": p.get("ask_spoof"),
         })
     m1_open = [p for p in m1_positions if p.get("status") == "open"]
     m1_closed = sorted([p for p in m1_positions if p.get("status") == "closed"],
@@ -812,6 +814,30 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
     range_summary = dict(range_summary)
     range_summary["target_pct"] = 1.50
     range_summary.setdefault("definition", "Round 45 Filter A silent branch: prior +1.50% intraday high/open reach in >=2 of last 3 sessions OR >=3 of last 5 sessions (archive strictly before entry date); live M1 rules unchanged")
+    ask_summary = m1_summary_state.get("ask_spoof_relief") if isinstance(m1_summary_state.get("ask_spoof_relief"), dict) else None
+    if not isinstance(ask_summary, dict):
+        ask_closed = [p for p in m1_closed if p.get("has_ask_spoof") is True]
+        ask_open = [p for p in m1_open if p.get("has_ask_spoof") is True]
+        noask_closed = [p for p in m1_closed if p.get("has_ask_spoof") is False]
+        noask_open = [p for p in m1_open if p.get("has_ask_spoof") is False]
+        def _ask_branch(cl, op):
+            w = [p for p in cl if float(p.get("net_pct") or 0) > 0]
+            l = [p for p in cl if float(p.get("net_pct") or 0) <= 0]
+            gp = sum(float(p.get("pnl_net") or 0) for p in w)
+            gl = abs(sum(float(p.get("pnl_net") or 0) for p in l))
+            return {"trades": len(cl), "open": len(op), "signals": len(cl) + len(op), "wins": len(w), "losses": len(l),
+                    "win_rate_pct": round(len(w) / len(cl) * 100.0, 2) if cl else 0.0,
+                    "avg_net_pct": round(sum(float(p.get("net_pct") or 0) for p in cl) / len(cl), 3) if cl else 0.0,
+                    "net_sar": round(sum(float(p.get("pnl_net") or 0) for p in cl), 2),
+                    "profit_factor": round(gp / gl, 3) if gl > 0 else None}
+        ask_summary = {**_ask_branch(ask_closed, ask_open), "no_ask_spoof": _ask_branch(noask_closed, noask_open),
+                       "full": _ask_branch(m1_closed, m1_open),
+                       "unknown": len([p for p in m1_closed + m1_open if p.get("has_ask_spoof") not in (True, False)])}
+    ask_summary = dict(ask_summary)
+    ask_summary.setdefault("threshold", 8478.6)
+    ask_summary.setdefault("window", "14:30:00-15:10:00")
+    ask_summary.setdefault("definition", "Round 46 Ask Spoof Relief silent branch: pre-entry totaskvol decreases with delta invol == 0 in 14:30:00-15:10:00 (archive rows up to 15:10 only); threshold = frozen train P70 for M1 (8,478.6); live M1 rules unchanged")
+    ask_summary.setdefault("note", "silent observation only — live M1 entry/exit rules unchanged")
     m1_section = {
         "exists": m1_path.exists(), "paper_only": True, "orders": False, "telegram": False,
         "model_id": "M1_auction_reversion_aucj12",
@@ -825,6 +851,7 @@ def build_production(sessions: list[dict], split: dict, engine_mods: dict, prepa
         "last_eval_date": m1_sessions[-1].get("date") if m1_sessions else None,
         "sessions": m1_sessions[-15:], "open_positions": m1_open, "closed_positions": m1_closed[-60:],
         "metrics": m1_metrics, "alt_target_150": alt_summary, "range_filter_a": range_summary,
+        "ask_spoof_relief": ask_summary,
         "ledger": "~/quant/v2/run/m1_paper.json",
         "updated": m1_state.get("updated"),
     }
@@ -1679,6 +1706,21 @@ def build_v3_shooting_star(positions: list[dict]) -> dict:
             "note": "Silent observation only — V3 entry/exit rules unchanged"}
 
 
+def build_v3_ask_spoof(positions: list[dict]) -> dict:
+    """Round 46 silent observation: V3 paper closed trades split by pre-entry Ask Spoof Relief."""
+    closed = [p for p in positions if isinstance(p, dict) and p.get("book") == "V3" and p.get("status") == "closed"]
+    with_spoof = [p for p in closed if p.get("has_ask_spoof") is True]
+    without = [p for p in closed if p.get("has_ask_spoof") is False]
+    unknown = [p for p in closed if p.get("has_ask_spoof") not in (True, False)]
+    return {"exists": True, "paper_only": True, "silent": True, "round": 46,
+            "title": "رفع الكبت البيعي الوهمي (Ask Spoof — Round 46)",
+            "threshold": 41032.0, "window": "14:30:00-15:10:00",
+            "definition": "Ask Spoof Relief = pre-entry totaskvol decreases with delta invol == 0 (Round 46); threshold = frozen train P70 for V3 (41,032)",
+            "full": _v3_closed_stats(closed), "ask_spoof": _v3_closed_stats(with_spoof),
+            "no_ask_spoof": _v3_closed_stats(without), "unknown_trades": len(unknown),
+            "note": "Silent observation only — V3 entry/exit rules unchanged"}
+
+
 def build_paper_room() -> tuple[dict, list[dict]]:
     path = V2 / "run" / "paper_portfolio.json"
     initial = {"V3": 10000.0, "Hazim": 10000.0, "total": 20000.0}
@@ -1690,7 +1732,8 @@ def build_paper_room() -> tuple[dict, list[dict]]:
                 "daily": [], "books": {}, "counts": {"open": 0, "closed": 0, "closed_today": 0},
                 "r4_axis4": build_r4_axis4_paper(), "r5_gap": build_r5_gap_paper(),
                 "depth_radar": depth_radar,
-                "v3_shooting_star": {"exists": False, "paper_only": True, "silent": True, "round": 43}}, []
+                "v3_shooting_star": {"exists": False, "paper_only": True, "silent": True, "round": 43},
+                "v3_ask_spoof": {"exists": False, "paper_only": True, "silent": True, "round": 46}}, []
     st = read_json(path, {}) or {}
     if not isinstance(st, dict):
         st = {}
@@ -1706,6 +1749,7 @@ def build_paper_room() -> tuple[dict, list[dict]]:
             "peak": r(p.get("peak"), 4), "activated": bool(p.get("activated")),
             "arms": p.get("arms"), "arm_names": p.get("arm_names"), "aucj": r(p.get("aucj"), 4),
             "has_shooting_star": p.get("has_shooting_star"),
+            "has_ask_spoof": p.get("has_ask_spoof"), "ask_spoof": p.get("ask_spoof"),
             "trap": r(p.get("trap"), 4), "yc": r(p.get("yc"), 3), "auc_drop": r(p.get("auc_drop"), 3),
             "status": p.get("status"), "exit_date": p.get("exit_date"), "exit_time": p.get("exit_time"),
             "exit_price": r(p.get("exit_price"), 4), "exit_bid": r(p.get("exit_bid"), 4), "exit_last": r(p.get("exit_last"), 4),
@@ -1715,6 +1759,26 @@ def build_paper_room() -> tuple[dict, list[dict]]:
             "unrealized_sar": r(p.get("unrealized_sar"), 2), "unrealized_pct": r(p.get("unrealized_pct"), 3),
             "exit_ts": p.get("exit_ts"),
         })
+    # Round 46: enrich V3 paper positions in memory with the causal Ask Spoof Relief flag if the ledger predates the field.
+    try:
+        need_ask: dict[str, set] = {}
+        for p in positions:
+            if p.get("book") == "V3" and not isinstance(p.get("has_ask_spoof"), bool):
+                d = str(p.get("entry_date") or "")
+                if d:
+                    need_ask.setdefault(d, set()).add(str(p.get("sym", "")))
+        if need_ask:
+            import paper_room as _prmod  # read-only helper; never saves the ledger
+            flags = {d: _prmod._ask_spoof_flags_for_day(d, ss) for d, ss in need_ask.items()}
+            for p in positions:
+                if p.get("book") != "V3" or isinstance(p.get("has_ask_spoof"), bool):
+                    continue
+                row = flags.get(str(p.get("entry_date") or ""), {}).get(str(p.get("sym", "")))
+                if isinstance(row, dict):
+                    p["has_ask_spoof"] = bool(row.get("has_ask_spoof"))
+                    p["ask_spoof"] = row.get("ask_spoof")
+    except Exception:  # noqa: BLE001
+        pass
     openp = [p for p in positions if p.get("status") == "open"]
     closed = sorted([p for p in positions if p.get("status") == "closed"], key=lambda x: (x.get("exit_ts") or 0, x.get("exit_date") or ""))
     # refresh live mark/unrealized from last_mark
@@ -1769,6 +1833,7 @@ def build_paper_room() -> tuple[dict, list[dict]]:
         "r5_gap": build_r5_gap_paper(),
         "depth_radar": depth_radar,
         "v3_shooting_star": build_v3_shooting_star(positions),
+        "v3_ask_spoof": build_v3_ask_spoof(positions),
     }
     timeline = []
     if pr["counts"]["open"] or pr["counts"]["closed"]:

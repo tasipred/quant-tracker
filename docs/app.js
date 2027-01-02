@@ -74,6 +74,7 @@
       r5ObsTitle: "أداء الفروع المرصودة حياً (Round 22 — رصد صامت بلا تغيير للدخول)", r5ObsElite: "النخبة الليلية (vol_ratio ≥ 0.673)", r5ObsBalanced: "المتوازنة (vol_asym ≤ 0)", r5ObsGolden: "الدمج الذهبي (كلاهما معاً)", r5ObsTal: "مفارقة TAL الأمس (ExecBuy ≥ 60%)", r5ObsSignals: "إشارات", r5ObsClosed: "مغلقة",
       depthRadarTitle: "رادار عمق الـ 20 أمراً (L6..L20)", depthRadarSub: "عدّاد تلقائي لجلسات MBP10 + QO المكتملة — بعد 15 جلسة تُختبر استراتيجية L6..L20 آلياً", depthRadarSessions: "جلسة مكتملة", depthRadarReady: "✅ اكتملت 15 جلسة عمق — جاهز لاختبار استراتيجية L6..L20", depthRadarCollecting: "قيد التجميع — ننتظر اكتمال 15 جلسة عمق",
       filterATitle: "مدى قريب ساخن (Filter A — Round 45)", filterASub: "فرع رصد صامت بلا تغيير لقواعد الدخول أو الخروج: السهم حقق +1.50% داخل اليوم (high/open) في ≥2 من آخر 3 جلسات أو ≥3 من آخر 5 جلسات (بيانات أرشيف مكتملة قبل يوم الدخول فقط)", filterASignals: "إشارات", filterAClosed: "مغلقة", filterAOpen: "مفتوحة", filterAWr: "نسبة الفوز", filterAPf: "معامل الربح PF", filterANet: "صافي الربح", filterATarget: "هدف الفلتر",
+      askSpoofTitle: "رفع الكبت البيعي الوهمي (Ask Spoof — Round 46)", askSpoofSub: "فرع رصد صامت بلا تغيير لقواعد الدخول أو الخروج: تناقص totaskvol مع Δinvol == 0 في نافذة ما قبل الدخول 14:30–15:10 (Round 46)", askSpoofFull: "كامل الصفقات", askSpoofWith: "مع Ask Spoof Relief", askSpoofWithout: "بدون Ask Spoof Relief", askSpoofTrades: "صفقات", askSpoofWr: "نسبة الفوز", askSpoofPf: "معامل الربح PF", askSpoofNet: "صافي الربح", askSpoofUnknown: "غير معروف",
       execMonWisdom: "الوعي الفيزيائي", execMonWisdomShort: "نقاط الوعي", execMonWisdomNone: "لا توجد أوامر بعد لعرض بصمة الوعي الفيزيائي", execMonWisdomBreak: "تفصيل الوعي الفيزيائي",
       nav_trades: "سجل الصفقات", tlogTitle: "سجل الصفقات الشامل (#trades)", tlogSub: "كل الصفقات من الإنتاج الفعلي والمختبر الورقي الحي — مرتبة من الأحدث للأقدم · الإحصائيات بعد العمولات",
       tlogProd: "الإنتاج الفعلي (V3 + هازم الصانع)", tlogLab: "المختبر الورقي الحي (R5 + R4_Axis4 + M1)", tlogGrand: "الإجمالي الكلي (Grand Total)",
@@ -288,6 +289,7 @@
       r5ObsTitle: "Live observation branches (Round 22 — silent monitor, no entry change)", r5ObsElite: "Overnight elite (vol_ratio ≥ 0.673)", r5ObsBalanced: "Balanced (vol_asym ≤ 0)", r5ObsGolden: "Golden combo (both)", r5ObsTal: "Yesterday TAL paradox (ExecBuy ≥ 60%)", r5ObsSignals: "Signals", r5ObsClosed: "Closed",
       depthRadarTitle: "20-order depth radar (L6..L20)", depthRadarSub: "Auto-counter for completed MBP10 + QO sessions — after 15 sessions the L6..L20 strategy is tested automatically", depthRadarSessions: "sessions completed", depthRadarReady: "✅ 15 depth sessions completed — ready to test the L6..L20 strategy", depthRadarCollecting: "Collecting — waiting for 15 depth sessions",
       filterATitle: "Hot Short-Range (Filter A — Round 45)", filterASub: "Silent observation branch with no entry/exit rule change: symbol reached +1.50% intraday (high/open) on >=2 of last 3 sessions OR >=3 of last 5 sessions (completed archive strictly before entry date only)", filterASignals: "Signals", filterAClosed: "Closed", filterAOpen: "Open", filterAWr: "Win rate", filterAPf: "Profit factor (PF)", filterANet: "Net P&L", filterATarget: "Filter target",
+      askSpoofTitle: "Ask Spoof Relief (Round 46)", askSpoofSub: "Silent observation branch with no entry/exit rule change: totaskvol decreases with Δinvol == 0 in the pre-entry 14:30–15:10 window (Round 46)", askSpoofFull: "All trades", askSpoofWith: "With Ask Spoof Relief", askSpoofWithout: "Without Ask Spoof Relief", askSpoofTrades: "Trades", askSpoofWr: "Win rate", askSpoofPf: "Profit factor (PF)", askSpoofNet: "Net P&L", askSpoofUnknown: "Unknown",
       execMonWisdom: "Market Wisdom", execMonWisdomShort: "Wisdom score", execMonWisdomNone: "No orders yet to show the Market Wisdom Context", execMonWisdomBreak: "Wisdom breakdown",
       nav_trades: "Trades Log", tlogTitle: "Comprehensive Trades Log (#trades)", tlogSub: "All trades from production and live lab paper sleeves — newest to oldest · statistics after commissions",
       tlogProd: "Production (V3 + Hazim Al-Sane)", tlogLab: "Live Lab Paper (R5 + R4_Axis4 + M1)", tlogGrand: "Grand Total",
@@ -1093,6 +1095,24 @@
   }
 
   // ------------------------------------------------------------------ M1 paper forward card
+  function askSpoofBoxHtml(branch) {
+    if (!branch || !branch.exists) return "";
+    const f = branch.full || {}, w = branch.ask_spoof || (branch.trades != null ? branch : {}), wo = branch.no_ask_spoof || {};
+    const pfTxt = x => x.pf == null ? "—" : (Number(x.pf) >= 999 ? "999*" : nf(x.pf, 2));
+    const wrTxt = x => x.win_rate_pct == null ? "—" : nf(x.win_rate_pct, 1) + "%";
+    const col = (title, x, cls) => `<div class="ask-spoof-col ${cls}"><div class="ask-spoof-col-title">${esc(title)}</div>
+      <div class="ask-spoof-metrics">
+        <span>${esc(t("askSpoofTrades"))}: <b>${nf(x.trades, 0)}</b></span>
+        <span>${esc(t("askSpoofWr"))}: <b>${wrTxt(x)}</b></span>
+        <span>${esc(t("askSpoofPf"))}: <b>${pfTxt(x)}</b></span>
+        <span>${esc(t("askSpoofNet"))}: <b class="${clsOf(x.net_pnl != null ? x.net_pnl : x.net_sar)}">${sgn(x.net_pnl != null ? x.net_pnl : x.net_sar, 2)}</b> <small>SAR</small></span>
+      </div></div>`;
+    return `<div class="ask-spoof-box">
+      <div class="ask-spoof-head"><b>${icon("bolt")}${esc(t("askSpoofTitle"))}</b><span class="hint">${esc(t("askSpoofSub"))}</span></div>
+      <div class="ask-spoof-grid">${col(t("askSpoofFull"), f, "full")}${col(t("askSpoofWith"), w, "with")}${col(t("askSpoofWithout"), wo, "without")}</div>
+      <div class="ask-spoof-foot"><span>${esc(t("askSpoofUnknown"))}: ${nf(branch.unknown_trades != null ? branch.unknown_trades : branch.unknown, 0)}</span><span class="muted">${esc(branch.definition || "")}</span></div>
+    </div>`;
+  }
   function filterABoxHtml(branch) {
     const b = branch || {};
     const pf = b.profit_factor == null ? "—" : (Number(b.profit_factor) >= 999 ? "999*" : nf(b.profit_factor, 2));
@@ -1135,6 +1155,7 @@
           <div class="stat"><div class="stat-label">${esc(t("maxDD"))}</div><div class="stat-value">${nf(met.max_drawdown_pct, 2)}<small>%</small></div></div>
         </div>
         ${filterABoxHtml(m.range_filter_a)}
+        ${askSpoofBoxHtml(m.ask_spoof_relief)}
         <div class="m1-alt">
           <div class="m1-alt-title">${icon("activity")}${esc(t("m1AltTitle"))}</div>
           <div class="small muted mb8">${esc(t("m1AltSub"))}</div>
@@ -1550,7 +1571,7 @@
         <div class="stat"><div class="stat-label">${esc(t("paperUnrealized"))}</div><div class="stat-value ${clsOf(b.unrealized_pnl)}">${sgn(b.unrealized_pnl, 2)}</div></div>
         <div class="stat"><div class="stat-label">${esc(t("paperTotalPnl"))}</div><div class="stat-value ${clsOf(b.total_pnl)}">${sgn(b.total_pnl, 2)}</div></div>
         <div class="stat"><div class="stat-label">${esc(t("paperReturn"))}</div><div class="stat-value ${clsOf(b.total_pnl)}">${sgn(b.total_pnl / (b.capital || 1) * 100, 2)}%</div></div>
-      </div>${bk === "V3" ? v3SSBox(p.v3_shooting_star) : ""}</div></div>`;
+      </div>${bk === "V3" ? v3SSBox(p.v3_shooting_star) + askSpoofBoxHtml(p.v3_ask_spoof) : ""}</div></div>`;
     };
     const openRows = open.length ? open.map(x => `<tr>
       <td>${badge(x.book || "", x.book === "V3" ? "info" : x.book === "Hazim" ? "amber" : "violet")}</td>

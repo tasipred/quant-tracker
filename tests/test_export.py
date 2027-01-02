@@ -357,6 +357,19 @@ class TestSnapshot(unittest.TestCase):
         self.assertIn("range_filter_a", m1)
         self.assertEqual(m1["range_filter_a"].get("target_pct"), 1.5)
         self.assertIn("Filter A", m1["range_filter_a"].get("definition", ""))
+        # Round 46 Ask Spoof Relief silent branch present in V3 paper + M1 paper data
+        pr = self.d.get("paper_room") or {}
+        v3ask = pr.get("v3_ask_spoof") or {}
+        for k in ("exists", "full", "ask_spoof", "no_ask_spoof", "unknown_trades"):
+            self.assertIn(k, v3ask)
+        self.assertEqual(v3ask.get("round"), 46)
+        self.assertEqual(v3ask["full"]["trades"], v3ask["ask_spoof"]["trades"] + v3ask["no_ask_spoof"]["trades"] + int(v3ask.get("unknown_trades") or 0))
+        m1ask = m1.get("ask_spoof_relief") or {}
+        for k in ("full", "no_ask_spoof", "threshold", "window", "definition"):
+            self.assertIn(k, m1ask)
+        self.assertAlmostEqual(float(m1ask.get("threshold") or 0.0), 8478.6, places=1)
+        self.assertIn("Ask Spoof", m1ask.get("definition", ""))
+        self.assertIn("has_ask_spoof", m1.get("closed_positions", [{}])[0])
 
 
 class TestExecutionMonitorBuilder(unittest.TestCase):

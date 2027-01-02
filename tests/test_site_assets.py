@@ -137,6 +137,12 @@ class TestSiteAssets(unittest.TestCase):
             self.assertIn(needle, self.app)
         for needle in (".filter-a-box", ".filter-a-grid", ".exec-monitor-wisdom"):
             self.assertIn(needle, self.styles)
+        # Round 46 Ask Spoof Relief silent box (V3 paper + M1 paper cards)
+        for needle in ("askSpoofBoxHtml", "رفع الكبت البيعي الوهمي (Ask Spoof — Round 46)",
+                       "Ask Spoof Relief (Round 46)", "ask-spoof-box", "askSpoofWith", "askSpoofWithout"):
+            self.assertIn(needle, self.app)
+        for needle in (".ask-spoof-box", ".ask-spoof-grid", ".ask-spoof-col.with"):
+            self.assertIn(needle, self.styles)
 
     def test_security_hygiene_in_frontend(self):
         # token kept in browser storage only; never appended to arbitrary URLs
